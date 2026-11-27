@@ -83,13 +83,13 @@ BY_COMPLEXITY = {name: (lambda g, a=a, b=b: a <= hours.complexity(g["b"]) < b) f
 MEASURES = {"checkouts": "c", "all_out": "p"}  # the chart code's names for them
 
 
-def facets(measure, groups=None, n=10):
-    """Data for a chart of top games: a panel per group, or one panel of everything.
+def top_games(measure, by=None, n=10):
+    """The n top games on a measure, for charts.facets: a panel per group in by, or one panel of everything.
 
-    measure: "checkouts", or "all_out" (share of the con with every copy out).
+    measure: "checkouts", or "all_out" (share of the con with every copy out). by: BY_TYPE, BY_YEAR or BY_COMPLEXITY.
     """
     measure = MEASURES[measure]
-    panels = [[name, top(measure, keep, n)] for name, keep in groups.items()] if groups else [["", top(measure, n=n)]]
+    panels = [[name, top(measure, keep, n)] for name, keep in by.items()] if by else [["", top(measure, n=n)]]
     return dict(by=measure, panels=panels)
 
 

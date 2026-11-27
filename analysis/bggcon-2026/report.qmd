@@ -112,41 +112,73 @@ charts.game_map(
 [Most checked out and most in demand.]
 
 ```{python}
-charts.facets(data.facets("checkouts", n=100), title="Most checked out", subtitle="Checkouts")
+charts.facets(
+    data.top_games("checkouts", n=100),
+    title="Most checked out",
+    subtitle="Checkouts",
+)
 ```
 
 ```{python}
-charts.facets(data.facets("all_out", n=100), title="Most in demand", subtitle="Share of the con when every copy was out")
+charts.facets(
+    data.top_games("all_out", n=100),
+    title="Most in demand",
+    subtitle="Share of the con when every copy was out",
+)
 ```
 
 [By type.]
 
 ```{python}
-charts.facets(data.facets("checkouts", data.BY_TYPE), title="Most checked out, by type", subtitle="Checkouts")
+charts.facets(
+    data.top_games("checkouts", by=data.BY_TYPE),
+    title="Most checked out, by type",
+    subtitle="Checkouts",
+)
 ```
 
 ```{python}
-charts.facets(data.facets("all_out", data.BY_TYPE), title="Most in demand, by type", subtitle="Share of the con when every copy was out")
+charts.facets(
+    data.top_games("all_out", by=data.BY_TYPE),
+    title="Most in demand, by type",
+    subtitle="Share of the con when every copy was out",
+)
 ```
 
 [By year.]
 
 ```{python}
-charts.facets(data.facets("checkouts", data.BY_YEAR), title="Most checked out, by year published", subtitle="Checkouts")
+charts.facets(
+    data.top_games("checkouts", by=data.BY_YEAR),
+    title="Most checked out, by year published",
+    subtitle="Checkouts",
+)
 ```
 
 ```{python}
-charts.facets(data.facets("all_out", data.BY_YEAR), title="Most in demand, by year published", subtitle="Share of the con when every copy was out")
+charts.facets(
+    data.top_games("all_out", by=data.BY_YEAR),
+    title="Most in demand, by year published",
+    subtitle="Share of the con when every copy was out",
+)
 ```
 
 [By complexity.]
 
 ```{python}
-charts.facets(data.facets("checkouts", data.BY_COMPLEXITY), title="Most checked out, by complexity", subtitle="Checkouts")
+charts.facets(
+    data.top_games("checkouts", by=data.BY_COMPLEXITY),
+    title="Most checked out, by complexity",
+    subtitle="Checkouts",
+)
 ```
 
 ```{python}
-charts.facets(data.facets("all_out", data.BY_COMPLEXITY), title="Most in demand, by complexity", subtitle="Share of the con when every copy was out")
+charts.facets(
+    data.top_games("all_out", by=data.BY_COMPLEXITY),
+    title="Most in demand, by complexity",
+    subtitle="Share of the con when every copy was out",
+)
 ```
 
 ## The most in-demand games
