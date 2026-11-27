@@ -281,8 +281,11 @@ function gameTable(el, { ids, height = 560 }) {
     table = make('table', 'gt', box);
   box.style.maxHeight = `min(${height}px, 80vh)`;
   box.onscroll = hide;
-  const bar = (v, max, fill, label) =>
-    `<span class="gv">${label}</span><span class="gb"><i style="width:${((100 * (v ?? 0)) / max).toFixed(1)}%;background:${fill}"></i></span>`;
+  // each value sits in a slot as wide as its column's widest value, so the header lines up with the numbers
+  const slotC = String(maxC).length + 'ch',
+    slotP = (maxP >= 99.5 ? 4 : 3) + 'ch';
+  const bar = (v, max, fill, label, slot) =>
+    `<span class="gv" style="width:${slot}">${label}</span><span class="gb"><i style="width:${((100 * (v ?? 0)) / max).toFixed(1)}%;background:${fill}"></i></span>`;
   const draw = () => {
     const col = cols.find((c) => c.key === sortBy),
       other = sortBy === 'p' ? 'c' : 'p',
@@ -305,8 +308,8 @@ function gameTable(el, { ids, height = 560 }) {
         .map(
           (g, i) =>
             `<tr data-b="${g.b}"><td class="r m">${i + 1}</td><td class="n${g.hot ? ' hotname' : ''}">${esc(g.n)}</td><td class="r">${g.k ?? '–'}</td>` +
-            `<td class="bc">${bar(g.c, maxC, 'var(--lit)', g.c)}</td>` +
-            `<td class="bc">${g.p == null ? '<span class="gv m">–</span>' : bar(g.p, maxP, 'var(--hot)', g.p.toFixed(0) + '%')}</td></tr>`,
+            `<td class="bc">${bar(g.c, maxC, 'var(--lit)', g.c, slotC)}</td>` +
+            `<td class="bc">${g.p == null ? `<span class="gv m" style="width:${slotP}">–</span>` : bar(g.p, maxP, 'var(--hot)', g.p.toFixed(0) + '%', slotP)}</td></tr>`,
         )
         .join('') +
       '</tbody>';
