@@ -35,6 +35,13 @@ def timeline(checkouts):
     return [[t, n.get(t, 0)] for a, b in OPEN_SPANS for t in range(int(a), int(b), 15)]
 
 
+def running_totals(checkouts):
+    """[start minute, checkouts in those 15 minutes, checkouts so far, different games so far] for each 15 minutes of library time."""
+    out = np.sort(((checkouts["out"] - START).dt.total_microseconds() / 60e6).to_numpy())
+    first = np.sort(((checkouts.group_by("game").agg(pl.col("out").min())["out"] - START).dt.total_microseconds() / 60e6).to_numpy())
+    return [[t, n, int(np.searchsorted(out, t + 15)), int(np.searchsorted(first, t + 15))] for t, n in timeline(checkouts)]
+
+
 def busiest_hour(checkouts):
     """The clock hour with the most checkouts: (day, hour, checkouts)."""
     day, hour, n = (checkouts.group_by(day=CHICAGO.dt.strftime("%a"), hour=CHICAGO.dt.hour(), maintain_order=True).len()

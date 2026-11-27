@@ -103,6 +103,67 @@ function timeline(el, bins) {
   el.onpointerleave = hide;
 }
 
+// The timeline replayed on a loop: bars light up through the con while counters beside it run up.
+// bins: [[start minute, checkouts, checkouts so far, games so far]]. Holds the whole con for a moment, then starts over.
+function replay(el, { bins }) {
+  const wrap = make('div', 'replay', el),
+    chart = make('div', 'rc', wrap),
+    side = make('div', 'rt', wrap);
+  side.innerHTML =
+    '<div><b data-n="c">0</b><span>checkouts</span></div><div><b data-n="g">0</b><span>different games</span></div><div class="when"></div>';
+  const [checkouts, games] = side.querySelectorAll('b'),
+    when = side.querySelector('.when');
+  const left = 32,
+    top = 8,
+    bottom = 26,
+    most = Math.ceil(Math.max(...bins.map((b) => b[1])) / 20) * 20;
+  plot(chart, {
+    heights: [170, 210],
+    left,
+    top,
+    bottom,
+    y: [0, most],
+    marks: ({ width, height }) => {
+      const A = axis(left, width, 6),
+        quarter = 15 * A.k,
+        barWidth = quarter < 3 ? quarter + 0.2 : quarter - 0.7;
+      const quarters = bins.map(([t, n], i) => {
+        const s = A.seg.find((s) => t >= s.a && t < s.b),
+          x1 = s.x + (t - s.a) * A.k;
+        return { i, x1, x2: x1 + barWidth, n };
+      });
+      const days = A.seg.map((s) => ({ x: s.x, text: DN[s.i] }));
+      return [
+        ...gridLines([0, most / 2, most], (v) => v),
+        bottomText(days, 20, { textAnchor: 'start' }),
+        Plot.rect(quarters, { x1: 'x1', x2: 'x2', y1: 0, y2: 'n', fill: 'var(--never)' }),
+        Plot.rect(quarters, { x1: 'x1', x2: 'x2', y1: 0, y2: 'n', fill: 'var(--lit)', className: 'lit' }),
+        raw(hatch('ht-rp') + bars(A, CON.U, 'url(#ht-rp)', top, height - bottom - top)),
+      ];
+    },
+  });
+  const stamp = (t) => `${DN[Math.floor(t / 1440)]} ${hr(Math.floor((t % 1440) / 60)).replace(' ', `:${String(t % 60).padStart(2, '0')} `)}`;
+  const frame = (k) => {
+    chart.querySelectorAll('g.lit rect').forEach((r, i) => (r.style.display = i <= k ? '' : 'none'));
+    const [t, , c, g] = bins[k];
+    checkouts.textContent = c.toLocaleString();
+    games.textContent = g.toLocaleString();
+    when.textContent = stamp(t + 15);
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return frame(bins.length - 1);
+  const SECONDS = 14, // one pass through the con
+    HOLD = 2.5; // the whole con, before starting over
+  let start = null;
+  const tick = (ts) => {
+    if (start === null) start = ts;
+    const s = (ts - start) / 1000;
+    if (s > SECONDS + HOLD) start = ts;
+    frame(Math.min(bins.length - 1, Math.floor((Math.min(s, SECONDS) / SECONDS) * bins.length)));
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 // Bars: [[label, value, tooltip label]]
 function barChart(el, { items, what, muted = 0 }) {
   const data = items.map(([label, value], i) => ({ i, label, value, fill: i < muted ? 'var(--never)' : 'var(--lit)' })),

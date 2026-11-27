@@ -15,7 +15,7 @@ _json = lambda d: json.dumps(d, ensure_ascii=False, separators=(",", ":")).repla
 # The chart code, in load order; one closure, so the files share names.
 _CODE = ["base.js", "plots.js", "games.js", "dots.js"]
 _LIBRARIES = ["d3-7.9.0.min.js", "plot-0.6.17.min.js"]  # Observable Plot, and D3, which it needs
-_EXPORTS = "data, seg, fit, show, hide, row, timeline, games, lookup, barChart, dots, share, hourly, facets, gameTable, dumbbell, trends, eachDay, stack"
+_EXPORTS = "data, seg, fit, show, hide, row, timeline, replay, games, lookup, barChart, dots, share, hourly, facets, gameTable, dumbbell, trends, eachDay, stack"
 
 
 def _code():
@@ -48,6 +48,11 @@ def exhibit(kind, data, title, subtitle="", note=""):
 def timeline(counts, *, title, subtitle="", note=""):
     """Checkouts over the con. counts: descriptive.timeline()."""
     return exhibit("timeline", counts, title, subtitle, note)
+
+
+def replay(totals, *, title, subtitle="", note=""):
+    """The timeline drawing itself on a loop, with running counts beside it. totals: descriptive.running_totals()."""
+    return exhibit("replay", dict(bins=totals), title, subtitle, note)
 
 
 def bar_chart(items, *, what, title, subtitle="", note="", muted=None):

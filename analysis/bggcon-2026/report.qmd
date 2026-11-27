@@ -36,21 +36,29 @@ charts.setup(table)
 
 ![A gaming hall at BGGCon, full of folks playing board games](assets/images/convention.jpeg)
 
-Another year, another BGGCon. I’ve been attending this convention for the last three years, flying down from Wisconsin to join up with friends and do nothing but play board games for half a week.
+Another year, another BGGCon. I’ve been attending this convention for the last three years, flying down from Wisconsin to join up with friends to do nothing but play board games for half a week.
 
 What exactly do you do at a board game convention? It’s a pretty simple loop:
 
-| wake up -> go to the game library -> check out a game -> go to convention hall -> play game -> return game to the library -> check out a game -> play game
-|
-| -> remember to eat at some point
-| -> sleep
-| -> wake up and do it again
-
-On repeat, for the better part of four days. It is _the best_.
+-> Wake up 
+-> Go to the game library 
+-> Check out a game 
+-> Go to the game hall 
+-> Play game
+-> Return game to the library 
+-> Check out a game 
+-> Play game
+-> Repeat for four days
 
 One of my favorite things about the convention is wandering around and taking in all of what the thousands of people around me are playing.
 
 So this year, I had the thought, wouldn’t it be cool if we could collect the data on the convention as it happened and see what everyone was playing?
+
+So that's what I did.
+
+```{python}
+charts.replay(data.running_totals(con.checkouts), title="The con, fifteen minutes at a time", subtitle="Checkouts in each 15 minutes of library hours")
+```
 
 ## How the data was collected
 
