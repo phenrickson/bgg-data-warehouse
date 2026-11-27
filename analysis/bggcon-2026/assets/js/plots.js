@@ -103,7 +103,7 @@ function timeline(el, bins) {
   el.onpointerleave = hide;
 }
 
-// The timeline replayed on a loop: bars light up through the con while counters beside it run up.
+// The timeline replayed on a loop: bars appear through the con while counters beside it run up.
 // bins: [[start minute, checkouts, checkouts so far, games so far]]. Holds the whole con for a moment, then starts over.
 function replay(el, { bins }) {
   const wrap = make('div', 'replay', el),
@@ -136,19 +136,28 @@ function replay(el, { bins }) {
       return [
         ...gridLines([0, most / 2, most], (v) => v),
         bottomText(days, 20, { textAnchor: 'start' }),
-        Plot.rect(quarters, { x1: 'x1', x2: 'x2', y1: 0, y2: 'n', fill: 'var(--never)' }),
         Plot.rect(quarters, { x1: 'x1', x2: 'x2', y1: 0, y2: 'n', fill: 'var(--lit)', className: 'lit' }),
         raw(hatch('ht-rp') + bars(A, CON.U, 'url(#ht-rp)', top, height - bottom - top)),
       ];
     },
   });
   const stamp = (t) => `${DN[Math.floor(t / 1440)]} ${hr(Math.floor((t % 1440) / 60)).replace(' ', `:${String(t % 60).padStart(2, '0')} `)}`;
+  // only what has happened so far: bars up to now, and the outage hatching up to now
   const frame = (k) => {
-    chart.querySelectorAll('g.lit rect').forEach((r, i) => (r.style.display = i <= k ? '' : 'none'));
-    const [t, , c, g] = bins[k];
+    const rects = chart.querySelectorAll('g.lit rect');
+    rects.forEach((r, i) => (r.style.display = i <= k ? '' : 'none'));
+    const now = rects[k] ? +rects[k].getAttribute('x') + +rects[k].getAttribute('width') : Infinity;
+    chart.querySelectorAll('rect[fill="url(#ht-rp)"]').forEach((r) => {
+      const x = +r.getAttribute('x'),
+        full = +(r.dataset.w ??= r.getAttribute('width'));
+      r.setAttribute('width', Math.max(0, Math.min(full, now - x)));
+    });
+    const [t, , c, g] = bins[k],
+      down = CON.U.some(([a, b]) => t + 15 > a && t < b); // the recorder was down: the counts stand still
     checkouts.textContent = c.toLocaleString();
     games.textContent = g.toLocaleString();
-    when.textContent = stamp(t + 15);
+    when.textContent = down ? `${stamp(t + 15)} · Not recorded` : stamp(t + 15);
+    side.classList.toggle('down', down);
   };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return frame(bins.length - 1);
   const SECONDS = 14, // one pass through the con
