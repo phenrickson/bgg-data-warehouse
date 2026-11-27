@@ -47,3 +47,11 @@ for b,ks in G.items():
         if n and cur>=n and s is None:s=t
         elif n and cur<n and s is not None:al+=mins(s,t);s=None
     GAMES[b]=dict(b=b,n=nm or ks[0]['name'],y=y,c=len(ks),k=n,p=100*al/OPEN_MIN if n else None,hot=b in HOT,ks=ks)
+
+
+Con = collections.namedtuple("Con", "checkouts games library")
+
+
+def load():
+    """The con's data, read once when this module is imported: checkouts, games by BGG id, and the Nov 19 library list."""
+    return Con(K, GAMES, LIB)

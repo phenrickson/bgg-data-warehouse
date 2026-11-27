@@ -1,7 +1,7 @@
 ---
 # All titles, descriptions, notes and bracketed text are placeholders. Phil writes the copy.
-title: "Placeholder title"
-subtitle: "Placeholder subtitle"
+title: "BGGCon 2026 Post Con Report"
+subtitle: "Or, what were people playing at a boardgame convention?"
 format:
   html:
     minimal: true
@@ -22,9 +22,13 @@ from bggcon_report.analysis import descriptive as data
 from bggcon_report.analysis import patterns
 from bggcon_report.charts import exhibits as charts
 from bggcon_report.charts import trends
+from bggcon_report.readers import flat_files
 
-rng = np.random.default_rng(1)
-charts.setup(data.GAMES_TABLE)
+# setting a seed
+rng = np.random.default_rng(1999)
+con = flat_files.load()              # checkouts, games, and the library list
+table = data.games_table(con.games)  # every checked-out game, most in demand first
+charts.setup(table)
 ```
 
 [Opening.]
@@ -34,17 +38,17 @@ charts.setup(data.GAMES_TABLE)
 [How we collected it, the API rules, and the outage.]
 
 ```{python}
-charts.timeline(data.timeline(), title="Checkouts through the con", subtitle="Library hours only", note="Placeholder note.")
+charts.timeline(data.timeline(con.checkouts), title="Checkouts through the con", subtitle="Library hours only", note="Placeholder note.")
 ```
 
 ```{python}
-day, hour, most = data.busiest_hour()
-charts.numbers([[f"{len(data.K):,}", "checkouts"], [f"{len(data.GAMES):,}", "different games checked out"], [f"{day} {hour}", f"busiest hour · {most} checkouts"]])
+day, hour, most = data.busiest_hour(con.checkouts)
+charts.numbers([[f"{len(con.checkouts):,}", "checkouts"], [f"{len(con.games):,}", "different games checked out"], [f"{day} {hour}", f"busiest hour · {most} checkouts"]])
 ```
 
 ```{python}
 charts.bar_chart(
-    data.by_day(),
+    data.by_day(con.checkouts),
     what="Checkouts",
     title="Checkouts each day",
     note="Most of Thursday afternoon and evening wasn't recorded (2–9 PM). Sunday is 8 AM–1 PM.",
@@ -53,7 +57,7 @@ charts.bar_chart(
 
 ```{python}
 charts.each_day(
-    data.by_hour_each_day(),
+    data.by_hour_each_day(con.checkouts),
     title="Each day, hour by hour",
     subtitle="Checkouts per hour",
     note="Thursday 2–9 PM and most of Saturday 1 PM weren't recorded.",
@@ -113,7 +117,7 @@ charts.game_map(
 
 ```{python}
 charts.facets(
-    data.top_games("checkouts", n=100),
+    data.top_games(table, "checkouts", n=100),
     title="Most checked out",
     subtitle="Checkouts",
 )
@@ -121,7 +125,7 @@ charts.facets(
 
 ```{python}
 charts.facets(
-    data.top_games("all_out", n=100),
+    data.top_games(table, "all_out", n=100),
     title="Most in demand",
     subtitle="Share of the con when every copy was out",
 )
@@ -131,7 +135,7 @@ charts.facets(
 
 ```{python}
 charts.facets(
-    data.top_games("checkouts", by=data.BY_TYPE),
+    data.top_games(table, "checkouts", by="type"),
     title="Most checked out, by type",
     subtitle="Checkouts",
 )
@@ -139,7 +143,7 @@ charts.facets(
 
 ```{python}
 charts.facets(
-    data.top_games("all_out", by=data.BY_TYPE),
+    data.top_games(table, "all_out", by="type"),
     title="Most in demand, by type",
     subtitle="Share of the con when every copy was out",
 )
@@ -149,7 +153,7 @@ charts.facets(
 
 ```{python}
 charts.facets(
-    data.top_games("checkouts", by=data.BY_YEAR),
+    data.top_games(table, "checkouts", by="year"),
     title="Most checked out, by year published",
     subtitle="Checkouts",
 )
@@ -157,7 +161,7 @@ charts.facets(
 
 ```{python}
 charts.facets(
-    data.top_games("all_out", by=data.BY_YEAR),
+    data.top_games(table, "all_out", by="year"),
     title="Most in demand, by year published",
     subtitle="Share of the con when every copy was out",
 )
@@ -167,7 +171,7 @@ charts.facets(
 
 ```{python}
 charts.facets(
-    data.top_games("checkouts", by=data.BY_COMPLEXITY),
+    data.top_games(table, "checkouts", by="complexity"),
     title="Most checked out, by complexity",
     subtitle="Checkouts",
 )
@@ -175,7 +179,7 @@ charts.facets(
 
 ```{python}
 charts.facets(
-    data.top_games("all_out", by=data.BY_COMPLEXITY),
+    data.top_games(table, "all_out", by="complexity"),
     title="Most in demand, by complexity",
     subtitle="Share of the con when every copy was out",
 )
@@ -188,9 +192,9 @@ charts.facets(
 ```{python}
 charts.game_list(
     {
-        "All": data.ranked(),
-        "Hot Games list": data.ranked(hot=True),
-        "Not on the list": data.ranked(hot=False),
+        "All": data.ranked(table),
+        "Hot Games list": data.ranked(table, hot=True),
+        "Not on the list": data.ranked(table, hot=False),
     },
     title="Most in demand",
     subtitle="Share of the con when every copy was out",
@@ -204,7 +208,7 @@ charts.game_list(
 
 ```{python}
 charts.game_list(
-    {str(year): data.ranked(year=year) for year in range(2026, 2021, -1)},
+    {str(year): data.ranked(table, year=year) for year in range(2026, 2021, -1)},
     title="Most in demand, by year published",
     subtitle="Share of the con when every copy was out",
     sort=True,
@@ -212,7 +216,7 @@ charts.game_list(
 ```
 
 ```{python}
-dots, rate = data.by_year()
+dots, rate = data.by_year(con.games, con.library)
 charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="Every game in the library, by year published")
 ```
 
@@ -232,10 +236,10 @@ charts.share(
 ```{python}
 charts.game_list(
     {
-        "1990–2015": data.ranked(years=(1990, 2015)),
-        "1990s": data.ranked(years=(1990, 1999)),
-        "2000s": data.ranked(years=(2000, 2009)),
-        "2010–15": data.ranked(years=(2010, 2015)),
+        "1990–2015": data.ranked(table, years=(1990, 2015)),
+        "1990s": data.ranked(table, years=(1990, 1999)),
+        "2000s": data.ranked(table, years=(2000, 2009)),
+        "2010–15": data.ranked(table, years=(2010, 2015)),
     },
     title="Most in demand, older games",
     subtitle="Share of the con when every copy was out",
@@ -249,7 +253,7 @@ charts.game_list(
 
 ```{python}
 charts.bar_chart(
-    data.checkouts_per_game(),
+    data.checkouts_per_game(con.games, con.library),
     what="Games",
     muted=1,
     title="Games by number of checkouts",
@@ -258,7 +262,7 @@ charts.bar_chart(
 ```
 
 ```{python}
-charts.game_list({"Once": data.ranked(checkouts=1)}, title="Checked out once", search=True)
+charts.game_list({"Once": data.ranked(table, checkouts=1)}, title="Checked out once", search=True)
 ```
 
 ## Look up a game
@@ -274,7 +278,7 @@ charts.lookup("964", title="One game's availability", subtitle="Each cell is 15 
 [Complexity of what was checked out.]
 
 ```{python}
-dots, rate = data.by_complexity()
+dots, rate = data.by_complexity(con.games, con.library)
 charts.dots(dots, names=data.COMPLEXITY_NAMES, ticks=data.COMPLEXITY_TICKS, what="Complexity", title="Every game in the library, by complexity")
 ```
 

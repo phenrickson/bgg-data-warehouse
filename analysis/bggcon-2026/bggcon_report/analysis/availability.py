@@ -6,7 +6,7 @@ A game with no copy count (not in the Nov 19 library list) has no availability.
 """
 import numpy as np
 
-from bggcon_report.readers.flat_files import END, GAMES, HOT, OPEN, UNK, W, cd
+from bggcon_report.readers.flat_files import END, OPEN, UNK, W, cd
 
 START = cd(18, 0)
 
@@ -44,9 +44,9 @@ def all_out(game):
     return stretches
 
 
-def table():
+def table(games):
     """One row per checked-out game, most in demand first. p = % of observed open time with every copy out."""
-    order = sorted(GAMES.items(), key=lambda i: (-(i[1]["p"] if i[1]["p"] is not None else -1), -i[1]["c"], i[1]["n"]))
+    order = sorted(games.items(), key=lambda i: (-(i[1]["p"] if i[1]["p"] is not None else -1), -i[1]["c"], i[1]["n"]))
     return [dict(b=b, n=g["n"], y=g["y"], k=g["k"], c=g["c"], p=None if g["p"] is None else round(g["p"], 3),
                  hot=g["hot"], iv=loans(g), ao=all_out(g)) for b, g in order]
 

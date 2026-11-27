@@ -1,4 +1,9 @@
-"""Numbers for the report's descriptive charts: counts, rankings and shares. Tests are in the stats_*.py files."""
+"""Numbers for the report's descriptive charts: counts, rankings and shares. The statistical tests are in
+complexity_by_hour.py and patterns.py.
+
+Each function takes the data it uses, from flat_files.load(): checkouts, games (by BGG id), the library list,
+or the table from games_table(). Game names, years and complexity are looked up in the catalog.
+"""
 import collections
 
 import numpy as np
@@ -6,41 +11,47 @@ import numpy as np
 from bggcon_report.analysis import complexity_by_hour as hours
 from bggcon_report.analysis.availability import OBSERVED_SPANS, OPEN_SPANS, minute, table
 from bggcon_report.analysis.game_types import TYPES, is_type
-from bggcon_report.readers.flat_files import GAMES, K, LIB, ct, meta
+from bggcon_report.readers.flat_files import ct, meta
 
 # The complexity categories every chart uses: name, from, up to (not including)
 COMPLEXITY_BANDS = [("Under 1.5", 0, 1.5), ("1.5–2", 1.5, 2), ("2–2.5", 2, 2.5), ("2.5–3", 2.5, 3), ("3–3.5", 3, 3.5), ("3.5 and up", 3.5, 9)]
 COMPLEXITY_NAMES = [name for name, _, _ in COMPLEXITY_BANDS]
 COMPLEXITY_EDGES = [0] + [b for _, _, b in COMPLEXITY_BANDS]
 
-GAMES_TABLE = table()  # every checked-out game, most in demand first
+# The groups top_games(by="year") shows: name, first year, last year
+YEAR_GROUPS = [(str(y), y, y) for y in range(2026, 2021, -1)] + [("2010–21", 2010, 2021), ("2000s", 2000, 2009), ("1990s", 1990, 1999)]
 
 
-def timeline():
+def games_table(games):
+    """Every checked-out game, most in demand first: the rows the chart code reads."""
+    return table(games)
+
+
+def timeline(checkouts):
     """[start minute, checkouts] for each 15 minutes of library time."""
-    n = collections.Counter(int(minute(k["o"]) // 15 * 15) for k in K)
+    n = collections.Counter(int(minute(k["o"]) // 15 * 15) for k in checkouts)
     return [[t, n[t]] for a, b in OPEN_SPANS for t in range(int(a), int(b), 15)]
 
 
-def busiest_hour():
+def busiest_hour(checkouts):
     """The clock hour with the most checkouts: (day, hour, checkouts)."""
-    (day, hour), n = collections.Counter((ct(k["o"]).strftime("%a"), ct(k["o"]).hour) for k in K).most_common(1)[0]
+    (day, hour), n = collections.Counter((ct(k["o"]).strftime("%a"), ct(k["o"]).hour) for k in checkouts).most_common(1)[0]
     return day, f"{hour % 12 or 12} {'AM' if hour < 12 else 'PM'}", n
 
 
-def by_day():
+def by_day(checkouts):
     """Checkouts each day, Wed-Sun, as bars."""
-    n = collections.Counter(ct(k["o"]).strftime("%a") for k in K)
+    n = collections.Counter(ct(k["o"]).strftime("%a") for k in checkouts)
     names = dict(Wed="Wednesday", Thu="Thursday", Fri="Friday", Sat="Saturday", Sun="Sunday")
     assert set(n) == set(names)
     return [[d, n[d], name] for d, name in names.items()]
 
 
-def by_hour_each_day():
+def by_hour_each_day(checkouts):
     """Checkouts per clock hour, Wed-Sun. None when the library was closed or under half the hour was recorded
     (Thursday 2-9 PM, Saturday 1 PM).
     """
-    n = collections.Counter((ct(k["o"]).day, ct(k["o"]).hour) for k in K)
+    n = collections.Counter((ct(k["o"]).day, ct(k["o"]).hour) for k in checkouts)
 
     def hour(d, h):
         start = (d - 18) * 1440 + h * 60
@@ -50,7 +61,7 @@ def by_hour_each_day():
     return dict(H=list(range(8, 24)), days=[[hour(d, h) for h in range(8, 24)] for d in range(18, 23)])
 
 
-def ranked(hot=None, year=None, years=None, checkouts=None):
+def ranked(table, hot=None, year=None, years=None, checkouts=None):
     """Ids of checked-out games, most in demand first; games with no known copy count go last.
 
     Keep only games on (hot=True) or off (hot=False) the Hot Games list, published in one year,
@@ -61,48 +72,55 @@ def ranked(hot=None, year=None, years=None, checkouts=None):
                 and (years is None or bool(g["y"]) and years[0] <= g["y"] <= years[1])
                 and (checkouts is None or g["c"] == checkouts))
 
-    return [g["b"] for g in GAMES_TABLE if keep(g)]
+    return [g["b"] for g in table if keep(g)]
 
 
 # ---- top games, overall and by group
 
-def top(measure, keep=lambda g: True, n=10):
+def top(table, measure, keep=lambda g: True, n=10):
     """Ids of the n games highest on a measure: "c" checkouts, or "p" share of the con with every copy out."""
-    games = [g for g in GAMES_TABLE if keep(g) and (measure == "c" or g["p"])]
+    games = [g for g in table if keep(g) and (measure == "c" or g["p"])]
     other = "p" if measure == "c" else "c"
     return [g["b"] for g in sorted(games, key=lambda g: (-g[measure], -(g[other] or 0), g["n"]))[:n]]
 
 
-# Group: which games are in it. A game of two types is in both.
-BY_TYPE = {name: (lambda g, name=name: is_type(g["b"], name)) for name in TYPES}
-BY_YEAR = {name: (lambda g, a=a, b=b: bool(g["y"]) and a <= g["y"] <= b)
-           for name, a, b in [(str(y), y, y) for y in range(2026, 2021, -1)] + [("2010–21", 2010, 2021), ("2000s", 2000, 2009), ("1990s", 1990, 1999)]}
-BY_COMPLEXITY = {name: (lambda g, a=a, b=b: a <= hours.complexity(g["b"]) < b) for name, a, b in COMPLEXITY_BANDS}
+def groups(by):
+    """{group name: test for whether a table row is in it}, for by = "type", "year" or "complexity".
+
+    A game of two types is in both.
+    """
+    if by == "type":
+        return {name: (lambda g, name=name: is_type(g["b"], name)) for name in TYPES}
+    if by == "year":
+        return {name: (lambda g, a=a, b=b: bool(g["y"]) and a <= g["y"] <= b) for name, a, b in YEAR_GROUPS}
+    if by == "complexity":
+        return {name: (lambda g, a=a, b=b: a <= hours.complexity(g["b"]) < b) for name, a, b in COMPLEXITY_BANDS}
+    raise ValueError(f"no grouping {by!r}")
 
 
 MEASURES = {"checkouts": "c", "all_out": "p"}  # the chart code's names for them
 
 
-def top_games(measure, by=None, n=10):
-    """The n top games on a measure, for charts.facets: a panel per group in by, or one panel of everything.
+def top_games(table, measure, by=None, n=10):
+    """The n top games on a measure, for charts.facets: a panel per group, or one panel of everything.
 
-    measure: "checkouts", or "all_out" (share of the con with every copy out). by: BY_TYPE, BY_YEAR or BY_COMPLEXITY.
+    measure: "checkouts", or "all_out" (share of the con with every copy out). by: "type", "year" or "complexity".
     """
     measure = MEASURES[measure]
-    panels = [[name, top(measure, keep, n)] for name, keep in by.items()] if by else [["", top(measure, n=n)]]
+    panels = [[name, top(table, measure, keep, n)] for name, keep in groups(by).items()] if by else [["", top(table, measure, n=n)]]
     return dict(by=measure, panels=panels)
 
 
-def checkouts_per_game():
+def checkouts_per_game(games, library):
     """Library games never checked out, then games checked out once, twice, ... 10 or more times."""
-    n = collections.Counter(min(g["c"], 10) for g in GAMES.values())
-    never = sum(b not in GAMES for b in LIB)
+    n = collections.Counter(min(g["c"], 10) for g in games.values())
+    never = sum(b not in games for b in library)
     return [["0", never, "Never checked out"]] + [[str(i) if i < 10 else "10+", n[i], f"Checked out {'once' if i == 1 else f'{i} times' if i < 10 else '10 or more times'}"] for i in range(1, 11)]
 
 
-def dots_and_share(column_of, value_of, names):
+def dots_and_share(games, library, column_of, value_of, names):
     """Every library game as [name, value, checkouts, column], and [games, checked out] for each column."""
-    dots = [[meta(b)[0] or LIB[b].get("name"), value_of(b), GAMES[b]["c"] if b in GAMES else 0, column_of(b)] for b in LIB if column_of(b) is not None]
+    dots = [[meta(b)[0] or library[b].get("name"), value_of(b), games[b]["c"] if b in games else 0, column_of(b)] for b in library if column_of(b) is not None]
     rate = [[sum(d[3] == i for d in dots), sum(d[3] == i and d[2] > 0 for d in dots)] for i in range(len(names))]
     return dots, rate
 
@@ -110,9 +128,9 @@ def dots_and_share(column_of, value_of, names):
 COMPLEXITY_TICKS = [[i + .5, name.replace("Under ", "<").replace(" and up", "+"), True] for i, name in enumerate(COMPLEXITY_NAMES)]
 
 
-def by_complexity():
+def by_complexity(games, library):
     col = lambda b: None if np.isnan(hours.complexity(b)) else int(np.digitize(hours.complexity(b), COMPLEXITY_EDGES[1:-1]))
-    return dots_and_share(col, lambda b: f"{hours.complexity(b):.2f}", COMPLEXITY_NAMES)
+    return dots_and_share(games, library, col, lambda b: f"{hours.complexity(b):.2f}", COMPLEXITY_NAMES)
 
 
 # By year: before 2015 single years have too few library games, so they're grouped; from 2015 each has 200+
@@ -122,9 +140,9 @@ YEAR_NAMES = [n for _, _, n in BUCKETS]
 YEAR_TICKS = [[i + .5, n if len(n) < 7 else n[2:], n in ("1990s", "2015", "2020", "2026+")] for i, n in enumerate(YEAR_NAMES)]
 
 
-def by_year():
+def by_year(games, library):
     col = lambda b: next(i for i, (a, z, _) in enumerate(BUCKETS) if a <= meta(b)[1] <= z) if meta(b)[1] else None
-    return dots_and_share(col, lambda b: str(meta(b)[1]), YEAR_NAMES)
+    return dots_and_share(games, library, col, lambda b: str(meta(b)[1]), YEAR_NAMES)
 
 
 def complexity_mix(c):
