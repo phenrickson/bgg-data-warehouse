@@ -287,23 +287,34 @@ function facets(el, { by, panels, height = panels.length > 1 ? 900 : 440 }) {
     if (t) make('h4', '', c).textContent = t;
     const p = make('div', 'fp', c);
     fit(p, (w) => {
+      // a table: rank, name, then the bar and its value, under a header row
       // names get the room the longest one in the figure needs, up to about half a panel (270px in a full-width chart); longer ones are cut off, so rows line up across panels (hover has the full name)
-      const L = Math.ceil(Math.min(longest() + 14, w < 450 ? w * 0.54 : 270)),
+      const RK = 34, // the rank column; ranks end 10px before the names
+        HD = 22, // the header row
+        L = RK + Math.ceil(Math.min(longest() + 14, w < 450 ? w * 0.5 : 270)),
         V = 38,
-        k = (w - L - V) / max;
+        k = (w - L - V) / max,
+        header =
+          `<text x="${RK - 10}" y="14" text-anchor="end">#</text><text x="${RK}" y="14">Game</text>` +
+          `<text x="${L}" y="14">${by === 'c' ? 'Checkouts' : 'Every copy out'}</text>`;
       p.innerHTML =
         svg(
           w,
-          list.length * RH,
-          list
-            .map(
-              (g, i) =>
-                `<rect x="${L}" y="${i * RH + 4}" width="${Math.max(2, val(g) * k).toFixed(1)}" height="16" rx="2" fill="${fill}"/><text class="v" x="${(L + val(g) * k + 6).toFixed(1)}" y="${i * RH + 16}">${lab(g)}</text><rect data-i="${i}" y="${i * RH}" width="${w}" height="${RH}" fill="transparent"/>`,
-            )
-            .join(''),
+          HD + list.length * RH,
+          header +
+            list
+              .map(
+                (g, i) =>
+                  `<text x="${RK - 10}" y="${HD + i * RH + 16}" text-anchor="end">${i + 1}</text>` +
+                  `<rect x="${L}" y="${HD + i * RH + 4}" width="${Math.max(2, val(g) * k).toFixed(1)}" height="16" rx="2" fill="${fill}"/><text class="v" x="${(L + val(g) * k + 6).toFixed(1)}" y="${HD + i * RH + 16}">${lab(g)}</text><rect data-i="${i}" y="${HD + i * RH}" width="${w}" height="${RH}" fill="transparent"/>`,
+              )
+              .join(''),
         ) +
         list
-          .map((g, i) => `<div class="nm${mark(g)}" style="top:${i * RH}px;width:${L - 12}px">${esc(g.n)}</div>`)
+          .map(
+            (g, i) =>
+              `<div class="nm${mark(g)}" style="top:${HD + i * RH}px;left:${RK}px;width:${L - RK - 12}px">${esc(g.n)}</div>`,
+          )
           .join('');
     });
     p.onpointermove = (e) => {
