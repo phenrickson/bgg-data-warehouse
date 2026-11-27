@@ -276,7 +276,8 @@ function gameTable(el, { ids, height = 560 }) {
       { key: 'c', label: 'Checkouts', value: (g) => g.c },
       { key: 'p', label: 'Unavailable', value: (g) => g.p },
     ];
-  let sortBy = 'c';
+  let sortBy = 'c',
+    up = false; // false: high to low (A to Z for names)
   const box = make('div', 'rbox', el),
     table = make('table', 'gt', box);
   box.style.maxHeight = `min(${height}px, 80vh)`;
@@ -289,18 +290,20 @@ function gameTable(el, { ids, height = 560 }) {
   const draw = () => {
     const col = cols.find((c) => c.key === sortBy),
       other = sortBy === 'p' ? 'c' : 'p',
+      flip = up ? -1 : 1,
       sorted = [...list].sort((a, b) => {
-        if (col.text) return a.n.localeCompare(b.n);
-        const x = col.value(a) ?? -1,
-          y = col.value(b) ?? -1;
-        return y - x || (b[other] ?? -1) - (a[other] ?? -1) || a.n.localeCompare(b.n);
+        if (col.text) return flip * a.n.localeCompare(b.n);
+        const x = col.value(a),
+          y = col.value(b);
+        if (x == null || y == null) return (x == null) - (y == null); // no value: always last
+        return flip * (y - x || (b[other] ?? -1) - (a[other] ?? -1)) || a.n.localeCompare(b.n);
       });
     table.innerHTML =
       '<thead><tr><th class="r">#</th>' +
       cols
         .map(
           (c) =>
-            `<th class="${c.key === 'k' ? 'r ' : ''}${c.key === sortBy ? 'on' : ''}" data-k="${c.key}">${c.label}${c.key === sortBy ? (c.text ? ' ▴' : ' ▾') : ''}</th>`,
+            `<th class="${c.key === 'k' ? 'r ' : ''}${c.key === sortBy ? 'on' : ''}" data-k="${c.key}">${c.label}${c.key === sortBy ? (up ? ' ▴' : ' ▾') : ''}</th>`,
         )
         .join('') +
       '</tr></thead><tbody>' +
@@ -317,6 +320,7 @@ function gameTable(el, { ids, height = 560 }) {
   table.onclick = (e) => {
     const th = e.target.closest('th[data-k]');
     if (!th) return;
+    up = th.dataset.k === sortBy ? !up : false; // the same column again: reverse it
     sortBy = th.dataset.k;
     draw();
     box.scrollTop = 0;
