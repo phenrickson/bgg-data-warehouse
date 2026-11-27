@@ -114,6 +114,21 @@ def top_games(table, measure, by=None, n=10):
     return dict(by=measure, panels=panels)
 
 
+def rank_gap(table, n=25):
+    """[[game id, rank by checkouts, rank by share of the con all out], ...] for the top n games on either measure.
+
+    Ranks are among games with a known copy count, ordered as in the top-games charts. Biggest gap first.
+    """
+    known = [g for g in table if g["p"] is not None]
+    by_checkouts = sorted(known, key=lambda g: (-g["c"], -g["p"], g["n"]))
+    by_all_out = sorted(known, key=lambda g: (-g["p"], -g["c"], g["n"]))
+    rank_c = {g["b"]: i + 1 for i, g in enumerate(by_checkouts)}
+    rank_p = {g["b"]: i + 1 for i, g in enumerate(by_all_out)}
+    shown = {g["b"] for g in by_checkouts[:n] + by_all_out[:n]}
+    rows = [[b, rank_c[b], rank_p[b]] for b in shown]
+    return sorted(rows, key=lambda r: (-abs(r[1] - r[2]), min(r[1], r[2])))
+
+
 def checkouts_per_game(games, library):
     """Library games never checked out, then games checked out once, twice, ... 10 or more times."""
     n = dict(games.group_by(pl.col("checkouts").clip(upper_bound=10)).len().iter_rows())

@@ -15,7 +15,7 @@ _json = lambda d: json.dumps(d, ensure_ascii=False, separators=(",", ":")).repla
 # The chart code, in load order; one closure, so the files share names.
 _CODE = ["base.js", "plots.js", "games.js", "dots.js"]
 _LIBRARIES = ["d3-7.9.0.min.js", "plot-0.6.17.min.js"]  # Observable Plot, and D3, which it needs
-_EXPORTS = "data, seg, fit, show, hide, row, timeline, games, lookup, barChart, dots, share, hourly, facets, trends, eachDay, stack"
+_EXPORTS = "data, seg, fit, show, hide, row, timeline, games, lookup, barChart, dots, share, hourly, facets, dumbbell, trends, eachDay, stack"
 
 
 def _code():
@@ -69,6 +69,11 @@ def game_list(views, *, title, subtitle="", note="", sort=False, search=False):
     """A list of games with a tab per view. views: {tab name: [game id, ...]}."""
     options = (dict(sort=True) if sort else {}) | (dict(search=True) if search else {})
     return exhibit("games", options | dict(views=[[name, ids] for name, ids in views.items()]), title, subtitle, note)
+
+
+def dumbbell(rows, *, title, subtitle="", note=""):
+    """Each game's rank by checkouts and by share of the con all out, joined by a line. rows: descriptive.rank_gap()."""
+    return exhibit("dumbbell", dict(rows=rows), title, subtitle, note)
 
 
 def dots(games, *, names, ticks, what, title, subtitle="", note=""):

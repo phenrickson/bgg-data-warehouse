@@ -1,7 +1,6 @@
 ---
-# All titles, descriptions, notes and bracketed text are placeholders. Phil writes the copy.
 title: "BGGCon 2026 Post Con Report"
-subtitle: "Or, what were people playing at a boardgame convention?"
+subtitle: "Or, Analyzing Minute by Minute Data from a Boardgame Convention?"
 format:
   html:
     minimal: true
@@ -14,8 +13,29 @@ execute:
   daemon: false  # start Python fresh each render
 ---
 
+\[Opening.\]
+
+Another year, another BGGCon in the books. I’ve been attending this board game convention for the last three years, flying down from Wisconsin to join up with friends to do nothing but play games for half a week.
+
+What exactly is a board game convention?
+
+One of my favorite things about the convention is wandering around and taking in all of what the thousands of people around me are playing.
+
+![The convention hall, full of folks playing games](assets/images/convention.jpeg)
+
+This year, I had the thought, wouldn’t it be cool if we could collect the data on the convention as it happened and see what everyone was playing?
+
+So, that's what I did.
+
+<!-- ![The games library](assets/images/library.jpeg) -->
+
+## How the data was collected
+
+\[How we collected it, the API rules, and the outage.\]
+
 ```{python}
 import numpy as np
+import polars as pl
 
 from bggcon_report.analysis import complexity_by_hour as hours
 from bggcon_report.analysis import descriptive as data
@@ -26,16 +46,10 @@ from bggcon_report.readers import flat_files
 
 # setting a seed
 rng = np.random.default_rng(1999)
-con = flat_files.load()              # checkouts, games, and the library list
+con = flat_files.load()  # checkouts, games, and the library list
 table = data.games_table(con.games)  # every checked-out game, most in demand first
 charts.setup(table)
 ```
-
-[Opening.]
-
-## How the data was collected
-
-[How we collected it, the API rules, and the outage.]
 
 ```{python}
 charts.timeline(data.timeline(con.checkouts), title="Checkouts through the con", subtitle="Library hours only", note="Placeholder note.")
@@ -64,7 +78,7 @@ charts.each_day(
 )
 ```
 
-[Complexity and rating.]
+\[Complexity and rating.\]
 
 ```{python}
 charts.game_map(
@@ -77,7 +91,7 @@ charts.game_map(
 )
 ```
 
-[The map.]
+\[The map.\]
 
 ```{python}
 charts.game_map(
@@ -88,7 +102,7 @@ charts.game_map(
 )
 ```
 
-[In demand.]
+\[In demand.\]
 
 ```{python}
 charts.game_map(
@@ -101,7 +115,7 @@ charts.game_map(
 )
 ```
 
-[Playback.]
+\[Playback.\]
 
 ```{python}
 charts.game_map(
@@ -113,7 +127,7 @@ charts.game_map(
 
 ## Most checked out and most in demand
 
-[Most checked out and most in demand.]
+\[Most checked out and most in demand.\]
 
 ```{python}
 charts.facets(
@@ -131,7 +145,15 @@ charts.facets(
 )
 ```
 
-[By type.]
+```{python}
+charts.dumbbell(
+    data.rank_gap(table, n=25),
+    title="Checked out vs. in demand",
+    subtitle="Each game's rank on both, for the top 25 on either",
+)
+```
+
+\[By type.\]
 
 ```{python}
 charts.facets(
@@ -149,7 +171,7 @@ charts.facets(
 )
 ```
 
-[By year.]
+\[By year.\]
 
 ```{python}
 charts.facets(
@@ -167,7 +189,7 @@ charts.facets(
 )
 ```
 
-[By complexity.]
+\[By complexity.\]
 
 ```{python}
 charts.facets(
@@ -187,7 +209,7 @@ charts.facets(
 
 ## The most in-demand games
 
-[Hot Games, and the hottest games that weren't on the list.]
+\[Hot Games, and the hottest games that weren't on the list.\]
 
 ```{python}
 charts.game_list(
@@ -204,7 +226,7 @@ charts.game_list(
 )
 ```
 
-[By year.]
+\[By year.\]
 
 ```{python}
 charts.game_list(
@@ -231,7 +253,7 @@ charts.share(
 )
 ```
 
-[Older games.]
+\[Older games.\]
 
 ```{python}
 charts.game_list(
@@ -249,7 +271,7 @@ charts.game_list(
 
 ## Games checked out once
 
-[Games checked out only once.]
+\[Games checked out only once.\]
 
 ```{python}
 charts.bar_chart(
@@ -267,7 +289,7 @@ charts.game_list({"Once": data.ranked(table, checkouts=1)}, title="Checked out o
 
 ## Look up a game
 
-[One game's availability over the con.]
+\[One game's availability over the con.\]
 
 ```{python}
 charts.lookup("964", title="One game's availability", subtitle="Each cell is 15 minutes")
@@ -275,7 +297,7 @@ charts.lookup("964", title="One game's availability", subtitle="Each cell is 15 
 
 ## Complexity
 
-[Complexity of what was checked out.]
+\[Complexity of what was checked out.\]
 
 ```{python}
 dots, rate = data.by_complexity(con.games, con.library)
@@ -295,7 +317,7 @@ charts.share(
 
 ## Complexity by time of day
 
-[Complexity and time of day.]
+\[Complexity and time of day.\]
 
 ```{python}
 checkouts = hours.load()                 # one row per checkout: day, hour, complexity
@@ -308,7 +330,9 @@ party = hours.summary(hours.load(hours.in_category("Party Game")), rng)
 charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Average complexity by time of day")
 ```
 
-[Numbers come from the code: `{python} f"{result['n']:,}"` checkouts, from `{python} f"{by_hour['m'][0]:.2f}"` at 8 AM to `{python} f"{by_hour['m'][-1]:.2f}"` at 11 PM. Hour explains `{python} f"{result['share_explained']:.0%}"` of the variation (p = `{python} f"{result['p_hours_shuffle']:.4f}"`).[^method]]
+\[Numbers come from the code: `{python} f"{result['n']:,}"` checkouts, from `{python} f"{by_hour['m'][0]:.2f}"` at 8 AM to `{python} f"{by_hour['m'][-1]:.2f}"` at 11 PM. Hour explains `{python} f"{result['share_explained']:.0%}"` of the variation (p = `{python} f"{result['p_hours_shuffle']:.4f}"`).[^1]\]
+
+[^1]: \[Method note.\]
 
 ```{python}
 charts.stack(by_hour, data.complexity_mix(checkouts), names=data.COMPLEXITY_NAMES, title="Mix of complexity by time of day")
@@ -320,7 +344,7 @@ charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Share
 
 ## Patterns over the con
 
-[How demand moved: games that got hotter or cooled off, stayed in demand, or went out mostly by night or by day.]
+\[How demand moved: games that got hotter or cooled off, stayed in demand, or went out mostly by night or by day.\]
 
 ```{python}
 charts.demand_trends(
@@ -332,6 +356,4 @@ charts.demand_trends(
 )
 ```
 
-[Closing.]
-
-[^method]: [Method note.]
+\[Closing.\]
