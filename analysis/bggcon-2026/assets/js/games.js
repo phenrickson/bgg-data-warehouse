@@ -263,6 +263,71 @@ function lookup(el, first) {
 }
 
 // Top games as bars, one panel per group, all on the same scale. by: 'c' checkouts, 'p' share of the con with every copy out
+// Checkouts and unavailability side by side, one row per game. Click a column's header to sort by it; ranks follow the sort.
+// ids: the games to list. Games with no copy count have no unavailability and sort last on it.
+function gameTable(el, { ids, height = 560 }) {
+  legend(el, []).innerHTML = '<span><b class="hotname">Bold</b> = in the Hot Games room</span>';
+  const list = ids.map((b) => byId.get(b)),
+    maxC = Math.max(...list.map((g) => g.c)),
+    maxP = Math.max(...list.map((g) => g.p ?? 0)),
+    cols = [
+      { key: 'n', label: 'Game', value: (g) => g.n, text: true },
+      { key: 'k', label: 'Copies', value: (g) => g.k },
+      { key: 'c', label: 'Checkouts', value: (g) => g.c },
+      { key: 'p', label: 'Unavailable', value: (g) => g.p },
+    ];
+  let sortBy = 'c';
+  const box = make('div', 'rbox', el),
+    table = make('table', 'gt', box);
+  box.style.maxHeight = `min(${height}px, 80vh)`;
+  box.onscroll = hide;
+  const bar = (v, max, fill, label) =>
+    `<span class="gb"><i style="width:${((100 * (v ?? 0)) / max).toFixed(1)}%;background:${fill}"></i></span><span class="gv">${label}</span>`;
+  const draw = () => {
+    const col = cols.find((c) => c.key === sortBy),
+      other = sortBy === 'p' ? 'c' : 'p',
+      sorted = [...list].sort((a, b) => {
+        if (col.text) return a.n.localeCompare(b.n);
+        const x = col.value(a) ?? -1,
+          y = col.value(b) ?? -1;
+        return y - x || (b[other] ?? -1) - (a[other] ?? -1) || a.n.localeCompare(b.n);
+      });
+    table.innerHTML =
+      '<thead><tr><th class="r">#</th>' +
+      cols
+        .map(
+          (c) =>
+            `<th class="${c.text ? '' : 'r '}${c.key === sortBy ? 'on' : ''}" data-k="${c.key}">${c.label}${c.key === sortBy ? (c.text ? ' ▴' : ' ▾') : ''}</th>`,
+        )
+        .join('') +
+      '</tr></thead><tbody>' +
+      sorted
+        .map(
+          (g, i) =>
+            `<tr data-b="${g.b}"><td class="r m">${i + 1}</td><td class="n${g.hot ? ' hotname' : ''}">${esc(g.n)}</td><td class="r">${g.k ?? '–'}</td>` +
+            `<td class="bc">${bar(g.c, maxC, 'var(--lit)', g.c)}</td>` +
+            `<td class="bc">${g.p == null ? '<span class="gv m">–</span>' : bar(g.p, maxP, 'var(--hot)', g.p.toFixed(0) + '%')}</td></tr>`,
+        )
+        .join('') +
+      '</tbody>';
+  };
+  table.onclick = (e) => {
+    const th = e.target.closest('th[data-k]');
+    if (!th) return;
+    sortBy = th.dataset.k;
+    draw();
+    box.scrollTop = 0;
+  };
+  table.onpointermove = (e) => {
+    const tr = e.target.closest('tbody tr'),
+      g = tr && byId.get(tr.dataset.b);
+    if (g) show(e, name(g), gameRows(g));
+    else hide();
+  };
+  table.onpointerleave = hide;
+  draw();
+}
+
 function facets(el, { by, panels, height = panels.length > 1 ? 900 : 440 }) {
   const val = (g) => (by === 'c' ? g.c : g.p),
     lab = (g) => (by === 'c' ? g.c : g.p.toFixed(0) + '%'),
@@ -296,7 +361,7 @@ function facets(el, { by, panels, height = panels.length > 1 ? 900 : 440 }) {
         k = (w - L - V) / max,
         header =
           `<text x="${RK - 10}" y="14" text-anchor="end">#</text><text x="${RK}" y="14">Game</text>` +
-          `<text x="${L}" y="14">${by === 'c' ? 'Checkouts' : 'Every copy out'}</text>`;
+          `<text x="${L}" y="14">${by === 'c' ? 'Checkouts' : 'Unavailable'}</text>`;
       p.innerHTML =
         svg(
           w,

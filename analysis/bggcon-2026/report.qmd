@@ -146,6 +146,14 @@ charts.facets(
 ```
 
 ```{python}
+charts.game_table(
+    data.ranked(table),
+    title="Checkouts and unavailability",
+    subtitle="Every game checked out. Click a column to sort by it",
+)
+```
+
+```{python}
 charts.dumbbell(
     data.rank_gap(table, n=25),
     title="Checked out vs. in demand",
