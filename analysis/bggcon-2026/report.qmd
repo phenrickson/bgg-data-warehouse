@@ -1,6 +1,6 @@
 ---
-title: "BGGCon 2026 Post Con Report"
-subtitle: "Or, Analyzing Minute by Minute Data from a Boardgame Convention?"
+title: "BGGCon 2026 Report"
+subtitle: "Or, Analyzing Minute by Minute Data from a Board Game Convention"
 format:
   html:
     minimal: true
@@ -10,10 +10,11 @@ format:
 execute:
   echo: false
   warning: false
-  daemon: false  # start Python fresh each render
+  daemon: true  # keep Python running between renders
+  cache: true  # reuse the code cells' results until a cell's code changes; after editing the .py files, render with --cache-refresh
 ---
 
-\[Opening.\]
+![A gaming hall at BGGCon, full of folks playing board games](assets/images/convention.jpeg)
 
 Another year, another BGGCon in the books. I’ve been attending this board game convention for the last three years, flying down from Wisconsin to join up with friends to do nothing but play games for half a week.
 
@@ -21,15 +22,17 @@ What exactly is a board game convention?
 
 One of my favorite things about the convention is wandering around and taking in all of what the thousands of people around me are playing.
 
-![The convention hall, full of folks playing games](assets/images/convention.jpeg)
-
 This year, I had the thought, wouldn’t it be cool if we could collect the data on the convention as it happened and see what everyone was playing?
 
 So, that's what I did.
 
+
 <!-- ![The games library](assets/images/library.jpeg) -->
 
 ## How the data was collected
+
+![The game library, consisting of some 6000+ games](assets/images/library.jpeg)
+
 
 \[How we collected it, the API rules, and the outage.\]
 
@@ -318,7 +321,15 @@ party = hours.summary(hours.load(hours.in_category("Party Game")), rng)
 charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Average complexity by time of day")
 ```
 
-\[Numbers come from the code: `{python} f"{result['n']:,}"` checkouts, from `{python} f"{by_hour['m'][0]:.2f}"` at 8 AM to `{python} f"{by_hour['m'][-1]:.2f}"` at 11 PM. Hour explains `{python} f"{result['share_explained']:.0%}"` of the variation (p = `{python} f"{result['p_hours_shuffle']:.4f}"`).[^1]\]
+```{python}
+#| output: asis
+# numbers for the text: printed as part of the page (inline expressions don't work with caching)
+print(
+    f"\\[Numbers come from the code: {result['n']:,} checkouts, from {by_hour['m'][0]:.2f} at 8 AM"
+    f" to {by_hour['m'][-1]:.2f} at 11 PM. Hour explains {result['share_explained']:.0%} of the variation"
+    f" (p = {result['p_hours_shuffle']:.4f}).[^1]\\]"
+)
+```
 
 [^1]: \[Method note.\]
 
