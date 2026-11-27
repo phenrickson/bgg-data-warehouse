@@ -9,6 +9,8 @@ format:
     theme: none
     embed-resources: true
     css: assets/report.css
+    toc: true
+    toc-title: Contents
 execute:
   echo: false
   warning: false
