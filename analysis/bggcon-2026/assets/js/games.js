@@ -282,7 +282,7 @@ function gameTable(el, { ids, height = 560 }) {
   box.style.maxHeight = `min(${height}px, 80vh)`;
   box.onscroll = hide;
   const bar = (v, max, fill, label) =>
-    `<span class="gb"><i style="width:${((100 * (v ?? 0)) / max).toFixed(1)}%;background:${fill}"></i></span><span class="gv">${label}</span>`;
+    `<span class="gv">${label}</span><span class="gb"><i style="width:${((100 * (v ?? 0)) / max).toFixed(1)}%;background:${fill}"></i></span>`;
   const draw = () => {
     const col = cols.find((c) => c.key === sortBy),
       other = sortBy === 'p' ? 'c' : 'p',
@@ -297,7 +297,7 @@ function gameTable(el, { ids, height = 560 }) {
       cols
         .map(
           (c) =>
-            `<th class="${c.text ? '' : 'r '}${c.key === sortBy ? 'on' : ''}" data-k="${c.key}">${c.label}${c.key === sortBy ? (c.text ? ' ▴' : ' ▾') : ''}</th>`,
+            `<th class="${c.key === 'k' ? 'r ' : ''}${c.key === sortBy ? 'on' : ''}" data-k="${c.key}">${c.label}${c.key === sortBy ? (c.text ? ' ▴' : ' ▾') : ''}</th>`,
         )
         .join('') +
       '</tr></thead><tbody>' +
