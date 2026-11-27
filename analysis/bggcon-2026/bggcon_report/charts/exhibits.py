@@ -71,9 +71,9 @@ def game_list(views, *, title, subtitle="", note="", sort=False, search=False):
     return exhibit("games", options | dict(views=[[name, ids] for name, ids in views.items()]), title, subtitle, note)
 
 
-def dumbbell(rows, *, title, subtitle="", note=""):
-    """Each game's rank by checkouts and by share of the con all out, joined by a line. rows: descriptive.rank_gap()."""
-    return exhibit("dumbbell", dict(rows=rows), title, subtitle, note)
+def dumbbell(panels, *, title, subtitle="", note=""):
+    """Each game's rank by checkouts and by share of the con all out, joined by a line. panels: descriptive.rank_gap()."""
+    return exhibit("dumbbell", panels, title, subtitle, note)
 
 
 def dots(games, *, names, ticks, what, title, subtitle="", note=""):

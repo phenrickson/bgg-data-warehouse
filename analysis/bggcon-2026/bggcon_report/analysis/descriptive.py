@@ -115,9 +115,10 @@ def top_games(table, measure, by=None, n=10):
 
 
 def rank_gap(table, n=25):
-    """[[game id, rank by checkouts, rank by share of the con all out], ...] for the top n games on either measure.
+    """Games in the top n on checkouts or on share of the con all out, split by which they ranked higher on.
 
-    Ranks are among games with a known copy count, ordered as in the top-games charts. Biggest gap first.
+    Each row is [game id, rank by checkouts, rank by all out]. Ranks are among games with a known copy count,
+    ordered as in the top-games charts. Each panel has the biggest gap first.
     """
     known = [g for g in table if g["p"] is not None]
     by_checkouts = sorted(known, key=lambda g: (-g["c"], -g["p"], g["n"]))
@@ -125,8 +126,9 @@ def rank_gap(table, n=25):
     rank_c = {g["b"]: i + 1 for i, g in enumerate(by_checkouts)}
     rank_p = {g["b"]: i + 1 for i, g in enumerate(by_all_out)}
     shown = {g["b"] for g in by_checkouts[:n] + by_all_out[:n]}
-    rows = [[b, rank_c[b], rank_p[b]] for b in shown]
-    return sorted(rows, key=lambda r: (-abs(r[1] - r[2]), min(r[1], r[2])))
+    rows = sorted(([b, rank_c[b], rank_p[b]] for b in shown), key=lambda r: (-abs(r[1] - r[2]), min(r[1], r[2])))
+    return dict(panels=[["Checked out a lot, but usually available", [r for r in rows if r[1] < r[2]]],
+                        ["Fewer checkouts, but often unavailable", [r for r in rows if r[2] < r[1]]]])
 
 
 def checkouts_per_game(games, library):

@@ -316,58 +316,63 @@ function facets(el, { by, panels, height = panels.length > 1 ? 560 : 440 }) {
 }
 
 // Each game's rank by checkouts and by share of the con all out, joined by a line. Ranks on a log scale.
-// rows: [[id, rank by checkouts, rank by all out]], biggest gap first.
-function dumbbell(el, { rows, height = 560 }) {
+// panels: [[title, [[id, rank by checkouts, rank by all out], ...]], ...], stacked, sharing one axis.
+function dumbbell(el, { panels, height = 640 }) {
   legend(el, [
     ['var(--lit)', 'Rank by checkouts'],
     ['var(--hot)', 'Rank by share of the con with every copy out'],
   ]);
-  const list = rows.map(([b, c, p]) => ({ g: byId.get(b), c, p })),
-    top = Math.max(...list.flatMap((d) => [d.c, d.p])), // the axis ends at the lowest rank shown
+  const all = panels.map(([t, rows]) => [t, rows.map(([b, c, p]) => ({ g: byId.get(b), c, p }))]),
+    every = all.flatMap(([, list]) => list),
+    top = Math.max(...every.flatMap((d) => [d.c, d.p])), // the axis ends at the lowest rank shown
     ticks = [1, 10, 100, 1000, 10000].filter((t) => t <= top),
     RH = 24,
     AX = 22; // room for the axis labels
   const box = make('div', 'rbox', el),
-    p = make('div', 'fp', make('div', 'facet', make('div', 'facets one', box)));
+    stack = make('div', 'facets one', box);
   box.style.maxHeight = `min(${height}px, 80vh)`;
   box.onscroll = hide;
-  fit(p, (w) => {
-    const c = (dumbbell.ctx = dumbbell.ctx || document.createElement('canvas').getContext('2d'));
-    c.font = '13px ' + getComputedStyle(el).fontFamily;
-    const L = Math.ceil(Math.min(Math.max(...list.map((d) => c.measureText(d.g.n).width)) + 14, w < 450 ? w * 0.45 : 270)),
-      R = 24,
-      x = (r) => L + (Math.log10(r) / Math.log10(top)) * (w - L - R),
-      y = (i) => AX + i * RH + RH / 2;
-    const grid = ticks
-        .map(
-          (t) =>
-            `<line x1="${x(t)}" x2="${x(t)}" y1="${AX - 4}" y2="${AX + list.length * RH}" stroke="var(--border)"/><text class="v" x="${x(t)}" y="12" text-anchor="middle">${t.toLocaleString()}</text>`,
-        )
-        .join(''),
-      marks = list
-        .map(
-          (d, i) =>
-            `<line x1="${x(d.c)}" x2="${x(d.p)}" y1="${y(i)}" y2="${y(i)}" stroke="var(--muted)" stroke-width="2"/>` +
-            `<circle cx="${x(d.c)}" cy="${y(i)}" r="5" fill="var(--lit)"/><circle cx="${x(d.p)}" cy="${y(i)}" r="5" fill="var(--hot)"/>` +
-            `<rect data-i="${i}" y="${AX + i * RH}" width="${w}" height="${RH}" fill="transparent"/>`,
-        )
-        .join('');
-    p.innerHTML =
-      svg(w, AX + list.length * RH, grid + marks) +
-      list
-        .map(
-          (d, i) =>
-            `<div class="nm${d.g.hot ? ' hotname' : ''}" style="top:${AX + i * RH}px;width:${L - 12}px">${esc(d.g.n)}</div>`,
-        )
-        .join('');
-  });
-  p.onpointermove = (e) => {
-    const d = list[e.target.dataset && e.target.dataset.i];
-    if (d)
-      show(e, name(d.g), [row('Rank by checkouts', d.c), row('Rank by every copy out', d.p), ...gameRows(d.g)]);
-    else hide();
-  };
-  p.onpointerleave = hide;
+  const c = (dumbbell.ctx = dumbbell.ctx || document.createElement('canvas').getContext('2d'));
+  for (const [t, list] of all) {
+    const facet = make('div', 'facet', stack);
+    make('h4', '', facet).textContent = t;
+    const p = make('div', 'fp', facet);
+    fit(p, (w) => {
+      c.font = '13px ' + getComputedStyle(el).fontFamily;
+      const L = Math.ceil(Math.min(Math.max(...every.map((d) => c.measureText(d.g.n).width)) + 14, w < 450 ? w * 0.45 : 270)),
+        R = 24,
+        x = (r) => L + (Math.log10(r) / Math.log10(top)) * (w - L - R),
+        y = (i) => AX + i * RH + RH / 2;
+      const grid = ticks
+          .map(
+            (t) =>
+              `<line x1="${x(t)}" x2="${x(t)}" y1="${AX - 4}" y2="${AX + list.length * RH}" stroke="var(--border)"/><text class="v" x="${x(t)}" y="12" text-anchor="middle">${t.toLocaleString()}</text>`,
+          )
+          .join(''),
+        marks = list
+          .map(
+            (d, i) =>
+              `<line x1="${x(d.c)}" x2="${x(d.p)}" y1="${y(i)}" y2="${y(i)}" stroke="var(--muted)" stroke-width="2"/>` +
+              `<circle cx="${x(d.c)}" cy="${y(i)}" r="5" fill="var(--lit)"/><circle cx="${x(d.p)}" cy="${y(i)}" r="5" fill="var(--hot)"/>` +
+              `<rect data-i="${i}" y="${AX + i * RH}" width="${w}" height="${RH}" fill="transparent"/>`,
+          )
+          .join('');
+      p.innerHTML =
+        svg(w, AX + list.length * RH, grid + marks) +
+        list
+          .map(
+            (d, i) =>
+              `<div class="nm${d.g.hot ? ' hotname' : ''}" style="top:${AX + i * RH}px;width:${L - 12}px">${esc(d.g.n)}</div>`,
+          )
+          .join('');
+    });
+    p.onpointermove = (e) => {
+      const d = list[e.target.dataset && e.target.dataset.i];
+      if (d) show(e, name(d.g), [row('Rank by checkouts', d.c), row('Rank by every copy out', d.p), ...gameRows(d.g)]);
+      else hide();
+    };
+    p.onpointerleave = hide;
+  }
 }
 
 // Demand over the con: a tab per group of games, each a few small charts (drawn in build_trends.py). views: [[group, html]]
