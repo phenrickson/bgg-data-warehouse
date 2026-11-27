@@ -12,29 +12,9 @@ format:
 execute:
   echo: false
   warning: false
-  daemon: true  # start Python fresh each render
+  daemon: true  # keep Python running between renders
+  cache: true  # reuse the code cells' results until a cell's code changes; after editing the .py files, render with --cache-refresh
 ---
-
-![A gaming hall at BGGCon, full of folks playing board games](assets/images/convention.jpeg)
-
-Another year, another BGGCon in the books. I’ve been attending this board game convention for the last three years, flying down from Wisconsin to join up with friends to do nothing but play games for half a week.
-
-What exactly is a board game convention?
-
-One of my favorite things about the convention is wandering around and taking in all of what the thousands of people around me are playing.
-
-This year, I had the thought, wouldn’t it be cool if we could collect the data on the convention as it happened and see what everyone was playing?
-
-So, that's what I did.
-
-<!-- ![The games library](assets/images/library.jpeg) -->
-
-## How the data was collected
-
-![The game library, consisting of some 6000+ games](assets/images/library.jpeg)
-
-
-\[How we collected it, the API rules, and the outage.\]
 
 ```{python}
 import numpy as np
@@ -54,13 +34,56 @@ table = data.games_table(con.games)  # every checked-out game, most in demand fi
 charts.setup(table)
 ```
 
+![A gaming hall at BGGCon, full of folks playing board games](assets/images/convention.jpeg)
+
+Another year, another BGGCon. I’ve been attending this convention for the last three years, flying down from Wisconsin to join up with friends and do nothing but play board games for half a week.
+
+What exactly do you do at a board game convention? It’s a pretty simple loop:
+
+| wake up -> go to the game library -> check out a game -> go to convention hall -> play game -> return game to the library -> check out a game -> play game
+|
+| -> remember to eat at some point
+| -> sleep
+| -> wake up and do it again
+
+On repeat, for the better part of four days. It is _the best_.
+
+One of my favorite things about the convention is wandering around and taking in all of what the thousands of people around me are playing.
+
+So this year, I had the thought, wouldn’t it be cool if we could collect the data on the convention as it happened and see what everyone was playing?
+
+## How the data was collected
+
+![The game library, consisting of some 6000+ games](assets/images/library.jpeg)
+
+I used the Tabletop API
+
+Every two minutes (to be polite)
+
+I set up a Cloud Run streaming service to record the checked out games every two minutes, saving the data to GCS and loading it BigQuery.
+
+Now, it’s worth noting here that the system went down for a sustained period on Thursday. I have checked, and re-checked, and re-checked my code to ensure that I was not putting any undue strain on their systems. I set it up to abide by their API rate limits. I did, during the convention, take an hour to rapidly review everything in a panic.
+
+So, there was an outage, but nonetheless, here is the data.
+
 ```{python}
 charts.timeline(data.timeline(con.checkouts), title="Checkouts through the con", subtitle="Library hours only", note="Placeholder note.")
 ```
 
+The library represents the games and copies available to check out. Every two minutes, I recorded the games that had been checked out.
+
+The data can tell us which games were the most in demand, but we can also look at the types of games that are getting checked out and played over the course of the con.
+
+The top level numbers:
+
 ```{python}
 day, hour, most = data.busiest_hour(con.checkouts)
-charts.numbers([[f"{len(con.checkouts):,}", "checkouts"], [f"{len(con.games):,}", "different games checked out"], [f"{day} {hour}", f"busiest hour · {most} checkouts"]])
+charts.numbers([
+    [f"{len(con.checkouts):,}", "checkouts"],
+    [f"{con.library.height:,}", "games in the library"],
+    [f"{con.library['copies'].sum():,}", "copies"],
+    [f"{day} {hour}", f"busiest hour · {most} checkouts"],
+])
 ```
 
 ```{python}
@@ -81,56 +104,27 @@ charts.each_day(
 )
 ```
 
-\[Complexity and rating.\]
+## Checkouts during the con
+
+Of the X distinct games in the library, ~2800 were actually checked out and played.
 
 ```{python}
-charts.game_map(
-    title="Complexity and average rating",
-    subtitle="Color is the share of the con when every copy was out",
-    note="Games with at least 30 ratings and a complexity rating.",
-    scatter=True,
-    color="unavailable",
-    top=0.8,
+charts.bar_chart(
+    data.checkouts_per_game(con.games, con.library),
+    what="Games",
+    muted=1,
+    title="Games by number of checkouts",
+    subtitle="Every library game, plus games checked out that aren't in the library list",
 )
 ```
 
-\[The map.\]
-
 ```{python}
-charts.game_map(
-    title="Every game in the library",
-    subtitle="Games near each other are similar",
-    note="Some games, mostly expansions, aren't shown.",
-    still=True,
-)
+charts.game_list({"Once": data.ranked(table, checkouts=1)}, title="Checked out once", search=True)
 ```
 
-\[In demand.\]
+Checkout data is interesting, but also potentially misleading: some games have multiple copies, shorter games might
 
-```{python}
-charts.game_map(
-    title="The most in-demand games",
-    subtitle="Color is the share of the con when every copy was out",
-    note="Some games, mostly expansions, aren't shown.",
-    still=True,
-    color="unavailable",
-    top=0.8,
-)
-```
-
-\[Playback.\]
-
-```{python}
-charts.game_map(
-    title="The con, played back",
-    subtitle="Press Play to watch the con",
-    note="* Some games, mostly expansions, aren't shown on the map.",
-)
-```
-
-## Most checked out and most in demand
-
-\[Most checked out and most in demand.\]
+What I’m interested in is demand and availability: which games were the hardest to get during the con?
 
 ```{python}
 charts.facets(
@@ -159,48 +153,17 @@ charts.dumbbell(
 )
 ```
 
-\[By type.\]
-
 ```{python}
-charts.facets(
-    {
-        "Demand": data.top_games(table, "all_out", by="type"),
-        "Checkouts": data.top_games(table, "checkouts", by="type"),
-    },
-    title="Top games, by type",
-    subtitle="Demand (the share of the con when every copy was out), or checkouts",
-)
+charts.lookup("964", title="One game's availability", subtitle="Each cell is 15 minutes")
 ```
 
-\[By year.\]
+## What's hot?
 
-```{python}
-charts.facets(
-    {
-        "Demand": data.top_games(table, "all_out", by="year"),
-        "Checkouts": data.top_games(table, "checkouts", by="year"),
-    },
-    title="Top games, by year published",
-    subtitle="Demand (the share of the con when every copy was out), or checkouts",
-)
-```
+The biggest question at the con: what’s hot? The board game hobby is more or less defined by the Hotness on BGG, the list of games that are currently drawing everyone’s clicks and attention.
 
-\[By complexity.\]
+At the convention, this amounts to the Hot Games Room, where certain games are designated ahead of time as being ‘hot’ and are set up on tables for people to play.
 
-```{python}
-charts.facets(
-    {
-        "Demand": data.top_games(table, "all_out", by="complexity"),
-        "Checkouts": data.top_games(table, "checkouts", by="complexity"),
-    },
-    title="Top games, by complexity",
-    subtitle="Demand (the share of the con when every copy was out), or checkouts",
-)
-```
-
-## The most in-demand games
-
-\[Hot Games, and the hottest games that weren't on the list.\]
+Naturally, these games were the ones most in demand.
 
 ```{python}
 charts.game_list(
@@ -217,16 +180,42 @@ charts.game_list(
 )
 ```
 
-\[By year.\]
+Outside of the Hot Games, which games are the most in demand?
 
 ```{python}
-charts.game_list(
-    {str(year): data.ranked(table, year=year) for year in range(2026, 2021, -1)},
-    title="Most in demand, by year published",
-    subtitle="Share of the con when every copy was out",
-    sort=True,
+charts.game_map(
+    title="The most in-demand games",
+    subtitle="Color is the share of the con when every copy was out",
+    note="Some games, mostly expansions, aren't shown.",
+    still=True,
+    color="unavailable",
+    top=0.8,
 )
 ```
+
+## What kinds of games do people tend to play?
+
+```{python}
+charts.game_map(
+    title="Every game in the library",
+    subtitle="Games near each other are similar",
+    note="Some games, mostly expansions, aren't shown.",
+    still=True,
+)
+```
+
+```{python}
+charts.facets(
+    {
+        "Demand": data.top_games(table, "all_out", by="type"),
+        "Checkouts": data.top_games(table, "checkouts", by="type"),
+    },
+    title="Top games, by type",
+    subtitle="Demand (the share of the con when every copy was out), or checkouts",
+)
+```
+
+Overwhelmingly, convention goers focus on playing newly published games.
 
 ```{python}
 dots, rate = data.by_year(con.games, con.library)
@@ -244,7 +233,29 @@ charts.share(
 )
 ```
 
-\[Older games.\]
+This is one of the best parts of the convention, it’s your chance to check out and play games you might
+
+In past years it has led to me buying Thunder Road, Hot Streak, Magical Athlete
+
+```{python}
+charts.facets(
+    {
+        "Demand": data.top_games(table, "all_out", by="year"),
+        "Checkouts": data.top_games(table, "checkouts", by="year"),
+    },
+    title="Top games, by year published",
+    subtitle="Demand (the share of the con when every copy was out), or checkouts",
+)
+```
+
+```{python}
+charts.game_list(
+    {str(year): data.ranked(table, year=year) for year in range(2026, 2021, -1)},
+    title="Most in demand, by year published",
+    subtitle="Share of the con when every copy was out",
+    sort=True,
+)
+```
 
 ```{python}
 charts.game_list(
@@ -260,35 +271,16 @@ charts.game_list(
 )
 ```
 
-## Games checked out once
-
-\[Games checked out only once.\]
-
 ```{python}
-charts.bar_chart(
-    data.checkouts_per_game(con.games, con.library),
-    what="Games",
-    muted=1,
-    title="Games by number of checkouts",
-    subtitle="Every library game, plus games checked out that aren't in the library list",
+charts.game_map(
+    title="Complexity and average rating",
+    subtitle="Color is the share of the con when every copy was out",
+    note="Games with at least 30 ratings and a complexity rating.",
+    scatter=True,
+    color="unavailable",
+    top=0.8,
 )
 ```
-
-```{python}
-charts.game_list({"Once": data.ranked(table, checkouts=1)}, title="Checked out once", search=True)
-```
-
-## Look up a game
-
-\[One game's availability over the con.\]
-
-```{python}
-charts.lookup("964", title="One game's availability", subtitle="Each cell is 15 minutes")
-```
-
-## Complexity
-
-\[Complexity of what was checked out.\]
 
 ```{python}
 dots, rate = data.by_complexity(con.games, con.library)
@@ -306,9 +298,22 @@ charts.share(
 )
 ```
 
-## Complexity by time of day
+```{python}
+charts.facets(
+    {
+        "Demand": data.top_games(table, "all_out", by="complexity"),
+        "Checkouts": data.top_games(table, "checkouts", by="complexity"),
+    },
+    title="Top games, by complexity",
+    subtitle="Demand (the share of the con when every copy was out), or checkouts",
+)
+```
 
-\[Complexity and time of day.\]
+## Do people play different games over the course of the day?
+
+My group
+
+Is this what everyone else does? The answer is pretty clearly yes. We observe complexity fall over the course of the day; and this pattern is
 
 ```{python}
 checkouts = hours.load()                 # one row per checkout: day, hour, complexity
@@ -321,7 +326,15 @@ party = hours.summary(hours.load(hours.in_category("Party Game")), rng)
 charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Average complexity by time of day")
 ```
 
-\[Numbers come from the code: `{python} f"{result['n']:,}"` checkouts, from `{python} f"{by_hour['m'][0]:.2f}"` at 8 AM to `{python} f"{by_hour['m'][-1]:.2f}"` at 11 PM. Hour explains `{python} f"{result['share_explained']:.0%}"` of the variation (p = `{python} f"{result['p_hours_shuffle']:.4f}"`).[^1]\]
+```{python}
+#| output: asis
+# numbers for the text: printed as part of the page (inline expressions don't work with caching)
+print(
+    f"\\[Numbers come from the code: {result['n']:,} checkouts, from {by_hour['m'][0]:.2f} at 8 AM"
+    f" to {by_hour['m'][-1]:.2f} at 11 PM. Hour explains {result['share_explained']:.0%} of the variation"
+    f" (p = {result['p_hours_shuffle']:.4f}).[^1]\\]"
+)
+```
 
 [^1]: \[Method note.\]
 
@@ -333,9 +346,7 @@ charts.stack(by_hour, data.complexity_mix(checkouts), names=data.COMPLEXITY_NAME
 charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Share of checkouts that were party games")
 ```
 
-## Patterns over the con
-
-\[How demand moved: games that got hotter or cooled off, stayed in demand, or went out mostly by night or by day.\]
+## How did demand ebb and flow over the course of the day?
 
 ```{python}
 charts.demand_trends(
@@ -344,6 +355,14 @@ charts.demand_trends(
     title="How demand changed",
     subtitle="Placeholder: demand is how often every copy was out lately",
     note=f"Games with at least {patterns.MIN_CHECKOUTS} checkouts. Nights and the Thursday outage are blank.",
+)
+```
+
+```{python}
+charts.game_map(
+    title="The con, played back",
+    subtitle="Press Play to watch the con",
+    note="* Some games, mostly expansions, aren't shown on the map.",
 )
 ```
 
