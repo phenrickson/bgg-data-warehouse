@@ -50,7 +50,8 @@ The ordinary charts are in `assets/js/plots.js`. Format `assets/js/` with `npx p
 Inputs and built pages live in `data/bggcon-2026/`, which is gitignored. The frozen copy has:
 
 - `events.json`, `runs.json`: recorder events and poll runs, from `raw.bggcon_checkout_events` and `raw.bggcon_runs`
-- `library.json`: the Nov 19 library list, from the viewer bucket
+- `library.json`: the Nov 19 library list, from the viewer bucket (standalone games only)
+- `library_full.json`: the whole library, every copy, pulled from Tabletop.Events on Nov 27
 - `catalog.arrow.gz`, `coordinates.arrow.gz`: bgg-viewer's game catalog and map positions, as of Nov 24
 - `extra_games.json`, `extra_coordinates.json`: games missing from those two
 - `hot-games-geeklist.html`: the Hot Games list, a page saved by hand from BGG
@@ -60,6 +61,8 @@ Inputs and built pages live in `data/bggcon-2026/`, which is gitignored. The fro
 ## Caveats
 
 - The recorder missed Thursday about 2–9 PM, plus a few short gaps (`UNK` in `readers/flat_files.py`). Availability counts only the 59.7 observed open hours.
-- "In demand" / "every copy out" uses copy counts from the Nov 19 list. The list changed during the con.
-- 47 checked-out games aren't in that list, so they have no copy count. 48 (105 checkouts) aren't on the map.
+- Copy counts come from the Nov 19 list. Copies in today's list beyond them first went out after the library closed on Sunday (mostly Hot Games room copies), so they're left out.
+- 11 checked-out games weren't in the Nov 19 list: 10 base games added later (Wildscape, Timespan, …) and Cascadia, which the library labels an expansion. They're added, with copies from `library_full.json`.
+- Checkouts of expansions (35 games, 54 checkouts) are left out.
+- 12 checked-out games (51 checkouts) aren't on the map.
 - A checkout's return is its last `in` event per copy and checkout id.

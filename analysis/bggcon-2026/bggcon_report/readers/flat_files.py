@@ -178,8 +178,26 @@ def _games(checkouts, library):
 
 # ---------------------------------------------------------------- the data
 
-library = pl.DataFrame([dict(game=str(g["bgg_id"]), name=g.get("name"), copies=g.get("copies")) for g in _json("library.json")["games"]])
+def _library(checkouts):
+    """The library's games and copies: the Nov 19 list, plus base games that joined it later.
+
+    The Nov 19 list (bgg-viewer's) keeps only rows Tabletop.Events labels "Standalone". Its copy counts are the
+    ones the con ran with: copies in today's list beyond them first went out after the library closed on Sunday.
+    Games checked out but missing from it are either base games added after Nov 19 (or, like Cascadia, mislabeled
+    as expansions), which are in the catalog, or expansions, which aren't. The base games are added, with their
+    copies counted in library_full.json (the whole library, pulled from Tabletop.Events on Nov 27).
+    """
+    listed = pl.DataFrame([dict(game=str(g["bgg_id"]), name=g.get("name"), copies=g.get("copies")) for g in _json("library.json")["games"]])
+    later = set(checkouts["game"]) - set(listed["game"])
+    rows = [r for r in _json("library_full.json") if str(r.get("bgg_id")) in later and str(r.get("bgg_id")) in CAT]
+    added = collections.Counter(str(r["bgg_id"]) for r in rows)
+    names = {str(r["bgg_id"]): r.get("name") for r in rows}
+    return pl.concat([listed, pl.DataFrame([dict(game=b, name=names[b], copies=n) for b, n in added.items()], schema=listed.schema)])
+
+
 checkouts = _checkouts()
+library = _library(checkouts)
+checkouts = checkouts.filter(pl.col("game").is_in(library["game"]))  # expansions are left out
 games = _games(checkouts, library)
 
 

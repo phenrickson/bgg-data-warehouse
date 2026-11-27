@@ -153,6 +153,7 @@ charts.game_table(
 )
 ```
 
+<!-- 
 ```{python}
 charts.dumbbell(
     data.rank_gap(table, n=25),
@@ -160,6 +161,7 @@ charts.dumbbell(
     subtitle="Each game's rank on both, for the top 25 on either",
 )
 ```
+-->
 
 ```{python}
 charts.lookup("964", title="One game's availability", subtitle="Each cell is 15 minutes")
