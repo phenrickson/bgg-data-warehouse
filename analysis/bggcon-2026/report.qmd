@@ -132,11 +132,11 @@ charts.game_map(
 ```{python}
 charts.facets(
     {
-        "Checkouts": data.top_games(table, "checkouts", n=100),
         "Demand": data.top_games(table, "all_out", n=100),
+        "Checkouts": data.top_games(table, "checkouts", n=100),
     },
     title="Top games",
-    subtitle="Checkouts, or demand: the share of the con when every copy was out",
+    subtitle="Demand (the share of the con when every copy was out), or checkouts",
 )
 ```
 
@@ -161,11 +161,11 @@ charts.dumbbell(
 ```{python}
 charts.facets(
     {
-        "Checkouts": data.top_games(table, "checkouts", by="type"),
         "Demand": data.top_games(table, "all_out", by="type"),
+        "Checkouts": data.top_games(table, "checkouts", by="type"),
     },
     title="Top games, by type",
-    subtitle="Checkouts, or demand: the share of the con when every copy was out",
+    subtitle="Demand (the share of the con when every copy was out), or checkouts",
 )
 ```
 
@@ -174,11 +174,11 @@ charts.facets(
 ```{python}
 charts.facets(
     {
-        "Checkouts": data.top_games(table, "checkouts", by="year"),
         "Demand": data.top_games(table, "all_out", by="year"),
+        "Checkouts": data.top_games(table, "checkouts", by="year"),
     },
     title="Top games, by year published",
-    subtitle="Checkouts, or demand: the share of the con when every copy was out",
+    subtitle="Demand (the share of the con when every copy was out), or checkouts",
 )
 ```
 
@@ -187,11 +187,11 @@ charts.facets(
 ```{python}
 charts.facets(
     {
-        "Checkouts": data.top_games(table, "checkouts", by="complexity"),
         "Demand": data.top_games(table, "all_out", by="complexity"),
+        "Checkouts": data.top_games(table, "checkouts", by="complexity"),
     },
     title="Top games, by complexity",
-    subtitle="Checkouts, or demand: the share of the con when every copy was out",
+    subtitle="Demand (the share of the con when every copy was out), or checkouts",
 )
 ```
 
