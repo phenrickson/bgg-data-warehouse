@@ -11,7 +11,7 @@ from collections import namedtuple
 
 import numpy as np
 
-from bggcon_report.readers.flat_files import CAT, K, X, _t, ct
+from bggcon_report.readers.flat_files import CAT, CATALOG, X, checkouts, ct
 
 DAYS = {18: "Wed", 19: "Thu", 20: "Fri", 21: "Sat"}  # day of November
 HOURS = np.arange(8, 24)
@@ -35,7 +35,7 @@ def complexity(game):
     return rating or np.nan  # BGG stores "no ratings" as 0
 
 
-CATEGORIES = {str(r["game_id"]): set(r["categories"] or []) for r in _t.select(["game_id", "categories"]).to_pylist()}
+CATEGORIES = {str(g): set(c or []) for g, c in CATALOG.select("game_id", "categories").iter_rows()}
 
 
 def in_category(name):
@@ -49,10 +49,10 @@ def load(value=complexity):
     The time is when the recorder first saw the checkout, usually within 2 minutes of it.
     """
     rows = []
-    for k in K:
-        t = ct(k["o"])  # Chicago time
+    for out, game in checkouts.select("out", "game").iter_rows():
+        t = ct(out)  # Chicago time
         if t.day in DAYS and t.hour >= 8:
-            rows.append((t, value(k["b"])))
+            rows.append((t, value(game)))
     rows = sorted((r for r in rows if not np.isnan(r[1])), key=lambda r: r[0])
     return Checkouts(np.array([t.day for t, _ in rows]), np.array([t.hour for t, _ in rows]), np.array([v for _, v in rows]))
 

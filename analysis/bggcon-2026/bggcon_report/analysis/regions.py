@@ -4,7 +4,7 @@ from sklearn.cluster import KMeans
 
 def regions(rows, con, k=11):
     P = np.array([(g["x"], g["y"]) for g in rows])
-    T = {str(r["game_id"]): set(r["categories"] or []) | set(r["mechanics"] or []) for r in con._t.select(["game_id", "categories", "mechanics"]).to_pylist()}
+    T = {str(g): set(c or []) | set(m or []) for g, c, m in con.CATALOG.select("game_id", "categories", "mechanics").iter_rows()}
     lab = KMeans(k, n_init=20, random_state=2026).fit_predict(P)
     tags = [T.get(g["b"], set()) for g in rows]; n = len(rows)
     co = np.array([len(g["iv"]) for g in rows]); allc = collections.Counter(t for s in tags for t in s)

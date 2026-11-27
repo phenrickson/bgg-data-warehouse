@@ -1,17 +1,18 @@
 """Numbers for the report's descriptive charts: counts, rankings and shares. The statistical tests are in
 complexity_by_hour.py and patterns.py.
 
-Each function takes the data it uses, from flat_files.load(): checkouts, games (by BGG id), the library list,
+Each function takes the data it uses, from flat_files.load(): the checkouts, games and library data frames,
 or the table from games_table(). Game names, years and complexity are looked up in the catalog.
 """
-import collections
-
 import numpy as np
+import polars as pl
 
 from bggcon_report.analysis import complexity_by_hour as hours
-from bggcon_report.analysis.availability import OBSERVED_SPANS, OPEN_SPANS, minute, table
+from bggcon_report.analysis.availability import OBSERVED_SPANS, OPEN_SPANS, START, table
 from bggcon_report.analysis.game_types import TYPES, is_type
-from bggcon_report.readers.flat_files import ct, meta
+from bggcon_report.readers.flat_files import meta
+
+CHICAGO = pl.col("out") - pl.duration(hours=6)  # when each checkout went out, Chicago time
 
 # The complexity categories every chart uses: name, from, up to (not including)
 COMPLEXITY_BANDS = [("Under 1.5", 0, 1.5), ("1.5–2", 1.5, 2), ("2–2.5", 2, 2.5), ("2.5–3", 2.5, 3), ("3–3.5", 3, 3.5), ("3.5 and up", 3.5, 9)]
@@ -29,19 +30,21 @@ def games_table(games):
 
 def timeline(checkouts):
     """[start minute, checkouts] for each 15 minutes of library time."""
-    n = collections.Counter(int(minute(k["o"]) // 15 * 15) for k in checkouts)
-    return [[t, n[t]] for a, b in OPEN_SPANS for t in range(int(a), int(b), 15)]
+    quarter = (pl.col("out") - START).dt.total_microseconds() // 900_000_000 * 15  # minutes since Wed midnight, to the quarter hour
+    n = dict(checkouts.group_by(quarter.alias("quarter")).len().iter_rows())
+    return [[t, n.get(t, 0)] for a, b in OPEN_SPANS for t in range(int(a), int(b), 15)]
 
 
 def busiest_hour(checkouts):
     """The clock hour with the most checkouts: (day, hour, checkouts)."""
-    (day, hour), n = collections.Counter((ct(k["o"]).strftime("%a"), ct(k["o"]).hour) for k in checkouts).most_common(1)[0]
+    day, hour, n = (checkouts.group_by(day=CHICAGO.dt.strftime("%a"), hour=CHICAGO.dt.hour(), maintain_order=True).len()
+                    .sort("len", descending=True, maintain_order=True).row(0))
     return day, f"{hour % 12 or 12} {'AM' if hour < 12 else 'PM'}", n
 
 
 def by_day(checkouts):
     """Checkouts each day, Wed-Sun, as bars."""
-    n = collections.Counter(ct(k["o"]).strftime("%a") for k in checkouts)
+    n = dict(checkouts.group_by(day=CHICAGO.dt.strftime("%a")).len().iter_rows())
     names = dict(Wed="Wednesday", Thu="Thursday", Fri="Friday", Sat="Saturday", Sun="Sunday")
     assert set(n) == set(names)
     return [[d, n[d], name] for d, name in names.items()]
@@ -51,12 +54,12 @@ def by_hour_each_day(checkouts):
     """Checkouts per clock hour, Wed-Sun. None when the library was closed or under half the hour was recorded
     (Thursday 2-9 PM, Saturday 1 PM).
     """
-    n = collections.Counter((ct(k["o"]).day, ct(k["o"]).hour) for k in checkouts)
+    n = {(d, h): c for d, h, c in checkouts.group_by(day=CHICAGO.dt.day(), hour=CHICAGO.dt.hour()).len().iter_rows()}
 
     def hour(d, h):
         start = (d - 18) * 1440 + h * 60
         recorded = sum(max(0, min(start + 60, b) - max(start, a)) for a, b in OBSERVED_SPANS)
-        return n[d, h] if recorded >= 30 else None
+        return n.get((d, h), 0) if recorded >= 30 else None
 
     return dict(H=list(range(8, 24)), days=[[hour(d, h) for h in range(8, 24)] for d in range(18, 23)])
 
@@ -113,14 +116,15 @@ def top_games(table, measure, by=None, n=10):
 
 def checkouts_per_game(games, library):
     """Library games never checked out, then games checked out once, twice, ... 10 or more times."""
-    n = collections.Counter(min(g["c"], 10) for g in games.values())
-    never = sum(b not in games for b in library)
-    return [["0", never, "Never checked out"]] + [[str(i) if i < 10 else "10+", n[i], f"Checked out {'once' if i == 1 else f'{i} times' if i < 10 else '10 or more times'}"] for i in range(1, 11)]
+    n = dict(games.group_by(pl.col("checkouts").clip(upper_bound=10)).len().iter_rows())
+    never = library.filter(~pl.col("game").is_in(games["game"])).height
+    return [["0", never, "Never checked out"]] + [[str(i) if i < 10 else "10+", n.get(i, 0), f"Checked out {'once' if i == 1 else f'{i} times' if i < 10 else '10 or more times'}"] for i in range(1, 11)]
 
 
 def dots_and_share(games, library, column_of, value_of, names):
     """Every library game as [name, value, checkouts, column], and [games, checked out] for each column."""
-    dots = [[meta(b)[0] or library[b].get("name"), value_of(b), games[b]["c"] if b in games else 0, column_of(b)] for b in library if column_of(b) is not None]
+    counts = dict(games.select("game", "checkouts").iter_rows())
+    dots = [[meta(b)[0] or name, value_of(b), counts.get(b, 0), column_of(b)] for b, name in library.select("game", "name").iter_rows() if column_of(b) is not None]
     rate = [[sum(d[3] == i for d in dots), sum(d[3] == i and d[2] > 0 for d in dots)] for i in range(len(names))]
     return dots, rate
 

@@ -13,7 +13,7 @@ Output     Numbers only. The drawing is in build_trends.py.
 import numpy as np
 
 from bggcon_report.analysis.availability import STEPS, all_out_steps, minute
-from bggcon_report.readers.flat_files import END, GAMES, K
+from bggcon_report.readers.flat_files import checkouts, game_rows, games
 
 HALF_LIFE = 4  # recorded hours
 MIN_CHECKOUTS = 8
@@ -49,8 +49,8 @@ def demand(y, half_life=HALF_LIFE):
 
 def library_out():
     """All copies out by hour, as a share of the peak."""
-    out = np.sort([minute(k["o"]) for k in K])
-    back = np.sort([minute(k["i"] or END) for k in K])
+    out = np.sort([minute(t) for t in checkouts["out"]])
+    back = np.sort([minute(t) for t in checkouts["until"]])
     y = by_hour(np.searchsorted(out, STEPS, "right") - np.searchsorted(back, STEPS, "right"))
     return y / np.nanmax(y)
 
@@ -68,18 +68,19 @@ def night_gaps(y):
 def groups():
     """{group: [game id, ...]}, strongest first. A game can be in more than one."""
     rows = []
-    for b, g in GAMES.items():
-        if not g["k"] or g["c"] < MIN_CHECKOUTS or g["n"] in LEFT_OUT:
+    for g in games.iter_rows(named=True):
+        if not g["copies"] or g["checkouts"] < MIN_CHECKOUTS or g["name"] in LEFT_OUT:
             continue
         y = by_hour(all_out_steps(g))
         line, _ = demand(y)
         gaps = night_gaps(y)
-        rows.append(dict(b=b, shift=np.nanmean(line[HOURS >= 48]) - np.nanmean(line[HOURS < 48]), low=np.nanmin(line), night=min(gaps), day=-max(gaps)))
+        rows.append(dict(b=g["game"], shift=np.nanmean(line[HOURS >= 48]) - np.nanmean(line[HOURS < 48]), low=np.nanmin(line), night=min(gaps), day=-max(gaps)))
     top = lambda key: [r["b"] for r in sorted(rows, key=key, reverse=True)[:PER_GROUP]]
     return {"Got hotter": top(lambda r: r["shift"]), "Cooled off": top(lambda r: -r["shift"]), "In demand all con": top(lambda r: r["low"]),
             "Night games": top(lambda r: r["night"]), "Daytime games": top(lambda r: r["day"])}
 
 
 if __name__ == "__main__":
+    by_id = game_rows()
     for name, ids in groups().items():
-        print(f"{name}:", [(GAMES[b]["n"], GAMES[b]["k"], GAMES[b]["c"]) for b in ids])
+        print(f"{name}:", [(by_id[b]["name"], by_id[b]["copies"], by_id[b]["checkouts"]) for b in ids])

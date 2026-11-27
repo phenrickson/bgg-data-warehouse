@@ -12,7 +12,7 @@ import numpy as np
 
 from bggcon_report.analysis.availability import all_out_steps
 from bggcon_report.analysis.patterns import FITTED, HOURS, OBSERVED, by_hour, demand, library_out, night_gaps
-from bggcon_report.readers.flat_files import GAMES
+from bggcon_report.readers.flat_files import game_rows
 
 MIN_CHECKOUTS = 3
 HALF_LIVES = [8, 6, 4, 2]  # recorded hours; the page's menu
@@ -89,15 +89,15 @@ def card(game, library, base, half_lives=HALF_LIVES):
     names = "".join(f'<g class="v{i}">{end_labels(library, f)}</g>' for i, (f, _) in enumerate(fits))
     strip = (f'<text class="up" x="-5" y="{mid - 2}" text-anchor="end">rising</text><text class="dn" x="-5" y="{mid + 10}" text-anchor="end">cooling</text>')
     numbers = lambda f: ",".join(f"{f(v):.4f}" for v, _ in fits)
-    name, share = html.escape(game["n"]), game["p"] / 100  # Wed-Sun, as in the rankings
-    return (f'<div class="tc" data-n="{name.lower()}" data-k="{game["k"]}" data-c="{game["c"]}" data-m="{share:.4f}" data-night="{min(gaps):.3f}" data-day="{-max(gaps):.3f}" data-t="{",".join(f"{v:.2f}" for v in fits[-1 if len(fits) == 1 else DEFAULT_HALF_LIFE][0][FITTED & OBSERVED])}"'
+    name, share = html.escape(game["name"]), game["all_out_pct"] / 100  # Wed-Sun, as in the rankings
+    return (f'<div class="tc" data-n="{name.lower()}" data-k="{game["copies"]}" data-c="{game["checkouts"]}" data-m="{share:.4f}" data-night="{min(gaps):.3f}" data-day="{-max(gaps):.3f}" data-t="{",".join(f"{v:.2f}" for v in fits[-1 if len(fits) == 1 else DEFAULT_HALF_LIFE][0][FITTED & OBSERVED])}"'
             f' data-nets="{numbers(lambda v: v[OBSERVED][-1] - v[start])}" data-amps="{numbers(lambda v: np.ptp(v[FITTED & OBSERVED]))}">'
-            f'<b>{name}</b><span>{game["k"]} cop{"y" if game["k"] == 1 else "ies"} · {game["c"]} checkouts · all out {share:.0%}</span>'
+            f'<b>{name}</b><span>{game["copies"]} cop{"y" if game["copies"] == 1 else "ies"} · {game["checkouts"]} checkouts · all out {share:.0%}</span>'
             + svg(H, base + bars + f'<path class="ln lib" d="{line(library, at)}"/>' + curves + days + f'<g class="tag axis">{axis}</g><g class="tag names">{names}</g>')
             + svg(D, f'<line class="zero" x2="{W}" y1="{mid}" y2="{mid}"/>{rates}<g class="tag axis">{strip}</g>') + "</div>")
 
 
 def cards(ids, half_life):
     """Charts for these games, with one half-life, to place in the report."""
-    library, base = library_out(), baseline()
-    return re.sub(r' data-[a-z]+="[^"]*"', "", "".join(card(GAMES[b], library, base, [half_life]) for b in ids))
+    library, base, by_id = library_out(), baseline(), game_rows()
+    return re.sub(r' data-[a-z]+="[^"]*"', "", "".join(card(by_id[b], library, base, [half_life]) for b in ids))

@@ -3,10 +3,12 @@
 Times are minutes since Wednesday midnight, Chicago. "Open" is library hours; "observed" is open
 hours with the recorder running (the Thursday outage and a few short gaps are left out).
 A game with no copy count (not in the Nov 19 library list) has no availability.
+A game is a row of flat_files.games, as a dict. The all-out stretches are worked out there, in all_out_stretches.
 """
 import numpy as np
+import polars as pl
 
-from bggcon_report.readers.flat_files import END, OPEN, UNK, W, cd
+from bggcon_report.readers.flat_files import OPEN, UNK, W, cd
 
 START = cd(18, 0)
 
@@ -25,30 +27,22 @@ OBSERVED_MINUTES = sum(b - a for a, b in OBSERVED_SPANS)
 
 def loans(game):
     """[out, back] for each checkout; a copy never returned counts as out to the end of recording."""
-    return [[round(minute(k["o"]), 1), round(minute(k["i"] or END), 1)] for k in game["ks"]]
+    return spans(zip(game["outs"], game["untils"]))
 
 
 def all_out(game):
     """[from, to] for each stretch when every copy was out."""
-    if not game["k"]:
-        return []
-    events = sorted([(minute(k["o"]), 1) for k in game["ks"]] + [(minute(k["i"] or END), -1) for k in game["ks"]])
-    out, since, stretches = 0, None, []
-    for t, change in events:
-        out += change
-        if out >= game["k"] and since is None:
-            since = t
-        elif out < game["k"] and since is not None:
-            stretches.append([round(since, 1), round(t, 1)])
-            since = None
-    return stretches
+    return spans(zip(game["all_out_from"], game["all_out_to"]))
 
 
 def table(games):
-    """One row per checked-out game, most in demand first. p = % of observed open time with every copy out."""
-    order = sorted(games.items(), key=lambda i: (-(i[1]["p"] if i[1]["p"] is not None else -1), -i[1]["c"], i[1]["n"]))
-    return [dict(b=b, n=g["n"], y=g["y"], k=g["k"], c=g["c"], p=None if g["p"] is None else round(g["p"], 3),
-                 hot=g["hot"], iv=loans(g), ao=all_out(g)) for b, g in order]
+    """One row per checked-out game, most in demand first, in the short keys the chart code reads.
+
+    p = % of observed open time with every copy out.
+    """
+    order = games.sort(pl.col("all_out_pct").fill_null(-1), "checkouts", "name", descending=[True, True, False], maintain_order=True)
+    return [dict(b=g["game"], n=g["name"], y=g["year"], k=g["copies"], c=g["checkouts"], p=None if g["all_out_pct"] is None else round(g["all_out_pct"], 3),
+                 hot=g["hot"], iv=loans(g), ao=all_out(g)) for g in order.iter_rows(named=True)]
 
 
 # 10-minute steps of observed open time, marked by their midpoints
@@ -59,7 +53,7 @@ STEP_HOUR = STEPS % 1440 / 60
 
 def all_out_steps(game):
     """For each step, 1 if every copy was out."""
-    out = np.sort([minute(k["o"]) for k in game["ks"]])
-    back = np.sort([minute(k["i"] or END) for k in game["ks"]])
+    out = np.sort([minute(t) for t in game["outs"]])
+    back = np.sort([minute(t) for t in game["untils"]])
     copies_out = np.searchsorted(out, STEPS, "right") - np.searchsorted(back, STEPS, "right")
-    return (copies_out >= game["k"]).astype(float)
+    return (copies_out >= game["copies"]).astype(float)

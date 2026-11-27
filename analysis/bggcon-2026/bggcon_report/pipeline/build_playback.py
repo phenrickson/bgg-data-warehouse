@@ -3,12 +3,9 @@ from bggcon_report.paths import ASSETS
 
 z = cd(18, 0)
 m = lambda t: round((t - z).total_seconds() / 60, 1)
-r = open(DATA / "coordinates.arrow.gz", "rb").read()
-r = gzip.decompress(r) if r[:2] == b"\x1f\x8b" else r
-try:
-    t = pa.ipc.open_file(r).read_all()
-except Exception:
-    t = pa.ipc.open_stream(r).read_all()
+t = read_coordinates()
+LIB = {g: dict(name=n, copies=c) for g, n, c in library.iter_rows()}  # the library list, by BGG id
+GAMES = game_rows()  # checked-out games, by BGG id
 XY = {str(a): (b, c) for a, b, c in zip(*(t.column(x).to_pylist() for x in ("game_id", "umap_1", "umap_2")))}
 PC = {str(a): (b, c) for a, b, c in zip(*(t.column(x).to_pylist() for x in ("game_id", "pc_1", "pc_2")))}
 # Checked-out games the catalog leaves out: same model and version, from predictions.bgg_game_coordinates
@@ -18,7 +15,7 @@ PC |= {r_["game_id"]: (float(r_["pca_1"]), float(r_["pca_2"])) for r_ in json.lo
 SLOTS = ["Trains", "Economic", "Wargame", "Party Game", "Children's Game", "Abstract Strategy", "Card Game"]
 PRIORITY = ["Trains", "Wargame", "Economic", "Party Game", "Children's Game", "Abstract Strategy", "Card Game"]
 import bggcon_report.readers.flat_files as con
-CATS = {str(r["game_id"]): set(r["categories"] or []) for r in con._t.select(["game_id", "categories"]).to_pylist()}
+CATS = {str(g): set(c or []) for g, c in CATALOG.select("game_id", "categories").iter_rows()}
 
 
 def cat_code(b):
@@ -30,7 +27,7 @@ def weight(b):
     return round(w, 2) if w else 0
 
 
-RATED = {str(r_["game_id"]): (r_["average_rating"], r_["users_rated"] or 0) for r_ in con._t.select(["game_id", "average_rating", "users_rated"]).to_pylist()}
+RATED = {str(g): (r_, n or 0) for g, r_, n in CATALOG.select("game_id", "average_rating", "users_rated").iter_rows()}
 
 
 def rating(b):
@@ -41,24 +38,15 @@ def rating(b):
 
 def all_out(b):
     """Intervals when every copy was out (minutes since Wed 00:00); empty without a copy count."""
-    g, L, cur, start = GAMES.get(b), [], 0, None
-    if not g or not g["k"]:
-        return L
-    for t_, x in sorted([(k["o"], 1) for k in g["ks"]] + [(k["i"] or END, -1) for k in g["ks"]]):
-        cur += x
-        if cur >= g["k"] and start is None:
-            start = t_
-        elif cur < g["k"] and start is not None:
-            L.append([m(start), m(t_)])
-            start = None
-    return L
+    g = GAMES.get(b)
+    return [[m(a), m(z_)] for a, z_ in zip(g["all_out_from"], g["all_out_to"])] if g else []
 
 
 def row(b, xy):
     n, y = meta(b)
     return dict(b=b, n=n or LIB.get(b, {}).get("name"), y4=y, k=LIB.get(b, {}).get("copies"),
                 ao=all_out(b), w=weight(b), r=rating(b), c=cat_code(b), x=round(xy[0], 3), y=round(xy[1], 3), a=round(PC[b][0], 3), b2=round(PC[b][1], 3),
-                iv=[[m(k["o"]), m(k["i"] or END)] for k in GAMES[b]["ks"]] if b in GAMES else [])
+                iv=[[m(o), m(u)] for o, u in zip(GAMES[b]["outs"], GAMES[b]["untils"])] if b in GAMES else [])
 
 
 rows = [row(b, XY[b]) for b in sorted(set(LIB) | set(GAMES), key=int) if b in XY and XY[b][0] is not None]
@@ -129,8 +117,8 @@ for name, ex in NAMES:
 print("labeled share of checkouts", round(sum(len(rows[i]["iv"]) for i in range(len(rows)) if lab[i] in used) / sum(len(g["iv"]) for g in rows), 3))
 rows += [row(b, xy) for b, xy in EXTRA.items() if b not in XY]  # after the regions, so they don't move
 on_map = {g["b"] for g in rows}
-OFF = [dict(iv=[[m(k["o"]), m(k["i"] or END)] for k in g["ks"]]) for b, g in GAMES.items() if b not in on_map and g["ks"]]  # counted, but nowhere to draw them
-data = dict(N=len(set(LIB) | set(GAMES)), OFF=OFF, R=REG, topNA=round(float(np.percentile([g["p"] for g in GAMES.values() if g["k"]], 95)) / 100, 2), top=25, L=LABELS, W=[[m(a), m(b)] for a, b in W], O=[[m(a), m(b)] for a, b in OPEN], U=[[m(a), m(b)] for a, b in UNK], G=rows)
+OFF = [dict(iv=[[m(o), m(u)] for o, u in zip(g["outs"], g["untils"])]) for b, g in GAMES.items() if b not in on_map and g["outs"]]  # counted, but nowhere to draw them
+data = dict(N=len(set(LIB) | set(GAMES)), OFF=OFF, R=REG, topNA=round(float(np.percentile([g["all_out_pct"] for g in GAMES.values() if g["copies"]], 95)) / 100, 2), top=25, L=LABELS, W=[[m(a), m(b)] for a, b in W], O=[[m(a), m(b)] for a, b in OPEN], U=[[m(a), m(b)] for a, b in UNK], G=rows)
 s = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 open(DATA / "playback.json", "w", encoding="utf-8").write(s)  # for the report
 open(DATA / "playback.html", "w", encoding="utf-8").write(open(ASSETS / "playback.template.html", encoding="utf-8").read().replace("/*DATA*/", s))
