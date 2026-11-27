@@ -110,7 +110,7 @@ function replay(el, { bins }) {
     chart = make('div', 'rc', wrap),
     side = make('div', 'rt', wrap);
   side.innerHTML =
-    '<div><b data-n="c">0</b><span>checkouts</span></div><div><b data-n="g">0</b><span>different games</span></div><div class="when"></div>';
+    '<div><b data-n="c">0</b><span>checkouts</span></div><div><b data-n="g">0</b><span>different games</span></div><div class="when"></div><div class="gap">Not recorded</div>';
   const [checkouts, games] = side.querySelectorAll('b'),
     when = side.querySelector('.when');
   const left = 32,
@@ -156,7 +156,7 @@ function replay(el, { bins }) {
       down = CON.U.some(([a, b]) => t + 15 > a && t < b); // the recorder was down: the counts stand still
     checkouts.textContent = c.toLocaleString();
     games.textContent = g.toLocaleString();
-    when.textContent = down ? `${stamp(t + 15)} · Not recorded` : stamp(t + 15);
+    when.textContent = stamp(t + 15);
     side.classList.toggle('down', down);
   };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return frame(bins.length - 1);
