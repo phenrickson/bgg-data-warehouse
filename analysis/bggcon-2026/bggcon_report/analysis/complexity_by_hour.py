@@ -11,7 +11,7 @@ from collections import namedtuple
 
 import numpy as np
 
-from checkouts import CAT, K, X, _t, ct
+from bggcon_report.readers.flat_files import CAT, K, X, _t, ct
 
 DAYS = {18: "Wed", 19: "Thu", 20: "Fri", 21: "Sat"}  # day of November
 HOURS = np.arange(8, 24)

@@ -1,5 +1,5 @@
-from checkouts import *
-from page import HERE
+from bggcon_report.readers.flat_files import *
+from bggcon_report.paths import ASSETS
 
 z = cd(18, 0)
 m = lambda t: round((t - z).total_seconds() / 60, 1)
@@ -17,7 +17,7 @@ PC |= {r_["game_id"]: (float(r_["pca_1"]), float(r_["pca_2"])) for r_ in json.lo
 # Primary category: same list, slot order and priority as bgg-viewer src/lib/catalog/primary-category.ts
 SLOTS = ["Trains", "Economic", "Wargame", "Party Game", "Children's Game", "Abstract Strategy", "Card Game"]
 PRIORITY = ["Trains", "Wargame", "Economic", "Party Game", "Children's Game", "Abstract Strategy", "Card Game"]
-import checkouts as con
+import bggcon_report.readers.flat_files as con
 CATS = {str(r["game_id"]): set(r["categories"] or []) for r in con._t.select(["game_id", "categories"]).to_pylist()}
 
 
@@ -99,7 +99,7 @@ for c, name in enumerate(SLOTS, 1):
     i = peaks[0]  # one label per category, at its strongest spot
     LABELS.append(dict(t=name, x=round(float(pts[i][0]), 3), y=round(float(pts[i][1]), 3), **pca_spot(np.where(C == c)[0])))
     print(f"label {name:18s} local share {purity[i]:.0%}")
-from regions import regions
+from bggcon_report.analysis.regions import regions
 # The busiest region splits cleanly in two (co-op adventure games vs modern strategy games).
 R, lab = regions(rows, con)
 from sklearn.cluster import KMeans
@@ -133,7 +133,7 @@ OFF = [dict(iv=[[m(k["o"]), m(k["i"] or END)] for k in g["ks"]]) for b, g in GAM
 data = dict(N=len(set(LIB) | set(GAMES)), OFF=OFF, R=REG, topNA=round(float(np.percentile([g["p"] for g in GAMES.values() if g["k"]], 95)) / 100, 2), top=25, L=LABELS, W=[[m(a), m(b)] for a, b in W], O=[[m(a), m(b)] for a, b in OPEN], U=[[m(a), m(b)] for a, b in UNK], G=rows)
 s = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 open(DATA / "playback.json", "w", encoding="utf-8").write(s)  # for the report
-open(DATA / "playback.html", "w", encoding="utf-8").write(open(HERE / "playback.template.html", encoding="utf-8").read().replace("/*DATA*/", s))
+open(DATA / "playback.html", "w", encoding="utf-8").write(open(ASSETS / "playback.template.html", encoding="utf-8").read().replace("/*DATA*/", s))
 print(len(rows), "games on the map;", sum(len(g["iv"]) for g in rows), "checkouts")
 print("category counts", collections.Counter(g["c"] for g in rows), "| no weight", sum(not g["w"] for g in rows), "| no year", sum(not g["y4"] for g in rows), "| not in catalog", sum(g["b"] not in CAT for g in rows))
 

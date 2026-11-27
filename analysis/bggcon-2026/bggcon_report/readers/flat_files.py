@@ -2,7 +2,7 @@
 import json,gzip,re,collections
 from datetime import datetime as D,timedelta as T
 import pyarrow as pa
-from page import DATA
+from bggcon_report.paths import DATA
 J=lambda f:json.load(open(DATA/f,encoding='utf-8'))
 p=lambda s:D.fromisoformat(s.replace(' UTC',''))
 cd=lambda d,h,m=0:D(2026,11,d)+T(hours=h+6,minutes=m)   # Chicago -> UTC

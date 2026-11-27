@@ -6,7 +6,7 @@ A game with no copy count (not in the Nov 19 library list) has no availability.
 """
 import numpy as np
 
-from checkouts import END, GAMES, HOT, OPEN, UNK, W, cd
+from bggcon_report.readers.flat_files import END, GAMES, HOT, OPEN, UNK, W, cd
 
 START = cd(18, 0)
 

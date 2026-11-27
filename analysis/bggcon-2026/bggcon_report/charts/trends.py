@@ -1,4 +1,4 @@
-"""Writes trends.html: how each game's availability moved over the con, one small chart per game.
+"""How each game's availability moved over the con, one small chart per game. pipeline/build_trends.py writes the page.
 
 Data    Games with a known copy count and at least MIN_CHECKOUTS checkouts, Wed-Sat.
 Shown   The share of each hour when every copy was out; a look-back average of it, from Wednesday noon
@@ -10,10 +10,9 @@ import re
 
 import numpy as np
 
-from availability import all_out_steps
-from checkouts import GAMES
-from page import DATA, HERE
-from stats_patterns import FITTED, HOURS, OBSERVED, by_hour, demand, library_out, night_gaps
+from bggcon_report.analysis.availability import all_out_steps
+from bggcon_report.analysis.patterns import FITTED, HOURS, OBSERVED, by_hour, demand, library_out, night_gaps
+from bggcon_report.readers.flat_files import GAMES
 
 MIN_CHECKOUTS = 3
 HALF_LIVES = [8, 6, 4, 2]  # recorded hours; the page's menu
@@ -102,18 +101,3 @@ def cards(ids, half_life):
     """Charts for these games, with one half-life, to place in the report."""
     library, base = library_out(), baseline()
     return re.sub(r' data-[a-z]+="[^"]*"', "", "".join(card(GAMES[b], library, base, [half_life]) for b in ids))
-
-
-def main():
-    library, base = library_out(), baseline()
-    games = [g for g in GAMES.values() if g["k"] and g["c"] >= MIN_CHECKOUTS]
-    page = (HERE / "trends.template.html").read_text(encoding="utf-8")
-    for key, value in (("/*CSS*/", (HERE / "report.css").read_text(encoding="utf-8")), ("/*SMOOTH*/", str(HALF_LIVES)), ("/*DEFAULT*/", str(DEFAULT_HALF_LIFE)), ("/*STRIP*/", str(D)),
-                       ("<!--CARDS-->", "".join(card(g, library, base) for g in games))):
-        page = page.replace(key, value)
-    (DATA / "trends.html").write_text(page, encoding="utf-8")
-    print(len(games), "games")
-
-
-if __name__ == "__main__":
-    main()

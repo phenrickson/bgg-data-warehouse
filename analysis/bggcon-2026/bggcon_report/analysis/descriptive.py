@@ -3,10 +3,10 @@ import collections
 
 import numpy as np
 
-import stats_complexity_by_hour as hours
-from availability import OBSERVED_SPANS, OPEN_SPANS, minute, table
-from checkouts import GAMES, K, LIB, ct, meta
-from game_types import TYPES, is_type
+from bggcon_report.analysis import complexity_by_hour as hours
+from bggcon_report.analysis.availability import OBSERVED_SPANS, OPEN_SPANS, minute, table
+from bggcon_report.analysis.game_types import TYPES, is_type
+from bggcon_report.readers.flat_files import GAMES, K, LIB, ct, meta
 
 # The complexity categories every chart uses: name, from, up to (not including)
 COMPLEXITY_BANDS = [("Under 1.5", 0, 1.5), ("1.5–2", 1.5, 2), ("2–2.5", 2, 2.5), ("2.5–3", 2.5, 3), ("3–3.5", 3, 3.5), ("3.5 and up", 3.5, 9)]

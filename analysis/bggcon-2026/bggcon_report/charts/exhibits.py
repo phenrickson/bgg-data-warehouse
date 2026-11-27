@@ -4,11 +4,11 @@ import json
 
 from IPython.display import HTML
 
-from availability import GAP_SPANS, OBSERVED_SPANS, OPEN_SPANS
-from page import DATA, HERE
+from bggcon_report.analysis.availability import GAP_SPANS, OBSERVED_SPANS, OPEN_SPANS
+from bggcon_report.paths import ASSETS, DATA
 
 _ids = itertools.count(1)
-_read = lambda f: (HERE / f).read_text(encoding="utf-8")
+_read = lambda f: (ASSETS / f).read_text(encoding="utf-8")
 _json = lambda d: json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 

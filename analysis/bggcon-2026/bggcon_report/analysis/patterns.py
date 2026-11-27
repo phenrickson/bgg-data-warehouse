@@ -12,8 +12,8 @@ Output     Numbers only. The drawing is in build_trends.py.
 """
 import numpy as np
 
-from availability import STEPS, all_out_steps, minute
-from checkouts import END, GAMES, K
+from bggcon_report.analysis.availability import STEPS, all_out_steps, minute
+from bggcon_report.readers.flat_files import END, GAMES, K
 
 HALF_LIFE = 4  # recorded hours
 MIN_CHECKOUTS = 8

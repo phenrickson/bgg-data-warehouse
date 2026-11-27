@@ -1,5 +1,5 @@
 """Types of game, from BGG's own mechanics and categories. A game can be several types, or none."""
-from checkouts import _t
+from bggcon_report.readers.flat_files import _t
 
 _GAMES = {str(r["game_id"]): (set(r["mechanics"] or []), set(r["categories"] or [])) for r in _t.select(["game_id", "mechanics", "categories"]).to_pylist()}
 

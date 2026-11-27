@@ -7,7 +7,7 @@ format:
     minimal: true
     theme: none
     embed-resources: true
-    css: report.css
+    css: assets/report.css
 execute:
   echo: false
   warning: false
@@ -17,11 +17,11 @@ execute:
 ```{python}
 import numpy as np
 
-import report_charts as charts
-import report_data as data
-import stats_complexity_by_hour as hours
-import build_trends
-import stats_patterns
+from bggcon_report.analysis import complexity_by_hour as hours
+from bggcon_report.analysis import descriptive as data
+from bggcon_report.analysis import patterns
+from bggcon_report.charts import exhibits as charts
+from bggcon_report.charts import trends
 
 rng = np.random.default_rng(1)
 charts.setup(data.GAMES_TABLE)
@@ -213,9 +213,9 @@ charts.exhibit("hourly", dict(S=party, ticks=[0, .05, .1, .15, .2], percent=True
 [How demand moved: games that got hotter or cooled off, stayed in demand, or went out mostly by night or by day.]
 
 ```{python}
-views = [[name, build_trends.cards(ids, stats_patterns.HALF_LIFE)] for name, ids in stats_patterns.groups().items()]
-charts.exhibit("trends", dict(views=views, strip=build_trends.D), "How demand changed", "Placeholder: demand is how often every copy was out lately",
-               note=f"Games with at least {stats_patterns.MIN_CHECKOUTS} checkouts. Nights and the Thursday outage are blank.")
+views = [[name, trends.cards(ids, patterns.HALF_LIFE)] for name, ids in patterns.groups().items()]
+charts.exhibit("trends", dict(views=views, strip=trends.D), "How demand changed", "Placeholder: demand is how often every copy was out lately",
+               note=f"Games with at least {patterns.MIN_CHECKOUTS} checkouts. Nights and the Thursday outage are blank.")
 ```
 
 [Closing.]
