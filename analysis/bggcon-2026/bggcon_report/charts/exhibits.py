@@ -36,10 +36,14 @@ def setup(games):
 
 
 def exhibit(kind, data, title, subtitle="", note=""):
-    """One chart: title, subtitle, chart, note. kind is the chart's function in js/; the functions below call this."""
+    """One chart: title, subtitle, chart, note. kind is the chart's function in js/; the functions below call this.
+
+    With no title or subtitle, the chart has no caption.
+    """
     i = f"x{next(_ids)}"
     src = f'<div class="src">{note}</div>' if note else ""
-    return HTML(f'<figure><figcaption><b>{title}</b><span>{subtitle}</span></figcaption><div class="plot" id="{i}"></div>{src}</figure>'
+    caption = f"<figcaption><b>{title}</b><span>{subtitle}</span></figcaption>" if title or subtitle else ""
+    return HTML(f'<figure>{caption}<div class="plot" id="{i}"></div>{src}</figure>'
                 f'<script>R.{kind}(document.getElementById("{i}"),{_json(data)});</script>')
 
 
@@ -50,7 +54,7 @@ def timeline(counts, *, title, subtitle="", note=""):
     return exhibit("timeline", counts, title, subtitle, note)
 
 
-def replay(totals, *, title, subtitle="", note=""):
+def replay(totals, *, title="", subtitle="", note=""):
     """The timeline drawing itself on a loop, with running counts beside it. totals: descriptive.running_totals()."""
     return exhibit("replay", dict(bins=totals), title, subtitle, note)
 

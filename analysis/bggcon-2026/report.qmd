@@ -57,7 +57,7 @@ So this year, I had the thought, wouldn’t it be cool if we could collect the d
 So that's what I did.
 
 ```{python}
-charts.replay(data.running_totals(con.checkouts), title="The con, fifteen minutes at a time", subtitle="Checkouts in each 15 minutes of library hours")
+charts.replay(data.running_totals(con.checkouts))
 ```
 
 ## How the data was collected
