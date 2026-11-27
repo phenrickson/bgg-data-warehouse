@@ -50,8 +50,17 @@ def by_hour_each_day():
     return dict(H=list(range(8, 24)), days=[[hour(d, h) for h in range(8, 24)] for d in range(18, 23)])
 
 
-def ranked(keep=lambda g: True):
-    """Ids of checked-out games, most in demand first; games with no known copy count go last."""
+def ranked(hot=None, year=None, years=None, checkouts=None):
+    """Ids of checked-out games, most in demand first; games with no known copy count go last.
+
+    Keep only games on (hot=True) or off (hot=False) the Hot Games list, published in one year,
+    published in a range of years=(first, last), or checked out exactly this many times.
+    """
+    def keep(g):
+        return ((hot is None or g["hot"] == hot) and (year is None or g["y"] == year)
+                and (years is None or bool(g["y"]) and years[0] <= g["y"] <= years[1])
+                and (checkouts is None or g["c"] == checkouts))
+
     return [g["b"] for g in GAMES_TABLE if keep(g)]
 
 
@@ -71,8 +80,15 @@ BY_YEAR = {name: (lambda g, a=a, b=b: bool(g["y"]) and a <= g["y"] <= b)
 BY_COMPLEXITY = {name: (lambda g, a=a, b=b: a <= hours.complexity(g["b"]) < b) for name, a, b in COMPLEXITY_BANDS}
 
 
+MEASURES = {"checkouts": "c", "all_out": "p"}  # the chart code's names for them
+
+
 def facets(measure, groups=None, n=10):
-    """Data for a chart of top games: a panel per group, or one panel of everything."""
+    """Data for a chart of top games: a panel per group, or one panel of everything.
+
+    measure: "checkouts", or "all_out" (share of the con with every copy out).
+    """
+    measure = MEASURES[measure]
     panels = [[name, top(measure, keep, n)] for name, keep in groups.items()] if groups else [["", top(measure, n=n)]]
     return dict(by=measure, panels=panels)
 

@@ -34,7 +34,7 @@ charts.setup(data.GAMES_TABLE)
 [How we collected it, the API rules, and the outage.]
 
 ```{python}
-charts.exhibit("timeline", data.timeline(), "Checkouts through the con", "Library hours only", note="Placeholder note.")
+charts.timeline(data.timeline(), title="Checkouts through the con", subtitle="Library hours only", note="Placeholder note.")
 ```
 
 ```{python}
@@ -43,35 +43,68 @@ charts.numbers([[f"{len(data.K):,}", "checkouts"], [f"{len(data.GAMES):,}", "dif
 ```
 
 ```{python}
-charts.exhibit("barChart", dict(items=data.by_day(), what="Checkouts"), "Checkouts each day", note="Most of Thursday afternoon and evening wasn't recorded (2–9 PM). Sunday is 8 AM–1 PM.")
+charts.bar_chart(
+    data.by_day(),
+    what="Checkouts",
+    title="Checkouts each day",
+    note="Most of Thursday afternoon and evening wasn't recorded (2–9 PM). Sunday is 8 AM–1 PM.",
+)
 ```
 
 ```{python}
-charts.exhibit("eachDay", data.by_hour_each_day(), "Each day, hour by hour", "Checkouts per hour", note="Thursday 2–9 PM and most of Saturday 1 PM weren't recorded.")
+charts.each_day(
+    data.by_hour_each_day(),
+    title="Each day, hour by hour",
+    subtitle="Checkouts per hour",
+    note="Thursday 2–9 PM and most of Saturday 1 PM weren't recorded.",
+)
 ```
 
 [Complexity and rating.]
 
 ```{python}
-charts.game_map("Complexity and average rating", "Color is the share of the con when every copy was out", note="Games with at least 30 ratings and a complexity rating.", scatter=True, color="unavailable", top=.8)
+charts.game_map(
+    title="Complexity and average rating",
+    subtitle="Color is the share of the con when every copy was out",
+    note="Games with at least 30 ratings and a complexity rating.",
+    scatter=True,
+    color="unavailable",
+    top=0.8,
+)
 ```
 
 [The map.]
 
 ```{python}
-charts.game_map("Every game in the library", "Games near each other are similar", note="Some games, mostly expansions, aren't shown.", still=True)
+charts.game_map(
+    title="Every game in the library",
+    subtitle="Games near each other are similar",
+    note="Some games, mostly expansions, aren't shown.",
+    still=True,
+)
 ```
 
 [In demand.]
 
 ```{python}
-charts.game_map("The most in-demand games", "Color is the share of the con when every copy was out", note="Some games, mostly expansions, aren't shown.", still=True, color="unavailable", top=.8)
+charts.game_map(
+    title="The most in-demand games",
+    subtitle="Color is the share of the con when every copy was out",
+    note="Some games, mostly expansions, aren't shown.",
+    still=True,
+    color="unavailable",
+    top=0.8,
+)
 ```
 
 [Playback.]
 
 ```{python}
-charts.game_map("The con, played back", "Press Play to watch the con", note="* Some games, mostly expansions, aren't shown on the map.")
+charts.game_map(
+    title="The con, played back",
+    subtitle="Press Play to watch the con",
+    note="* Some games, mostly expansions, aren't shown on the map.",
+)
 ```
 
 ## Most checked out and most in demand
@@ -79,41 +112,41 @@ charts.game_map("The con, played back", "Press Play to watch the con", note="* S
 [Most checked out and most in demand.]
 
 ```{python}
-charts.exhibit("facets", data.facets("c", n=100), "Most checked out", "Checkouts")
+charts.facets(data.facets("checkouts", n=100), title="Most checked out", subtitle="Checkouts")
 ```
 
 ```{python}
-charts.exhibit("facets", data.facets("p", n=100), "Most in demand", "Share of the con when every copy was out")
+charts.facets(data.facets("all_out", n=100), title="Most in demand", subtitle="Share of the con when every copy was out")
 ```
 
 [By type.]
 
 ```{python}
-charts.exhibit("facets", data.facets("c", data.BY_TYPE), "Most checked out, by type", "Checkouts")
+charts.facets(data.facets("checkouts", data.BY_TYPE), title="Most checked out, by type", subtitle="Checkouts")
 ```
 
 ```{python}
-charts.exhibit("facets", data.facets("p", data.BY_TYPE), "Most in demand, by type", "Share of the con when every copy was out")
+charts.facets(data.facets("all_out", data.BY_TYPE), title="Most in demand, by type", subtitle="Share of the con when every copy was out")
 ```
 
 [By year.]
 
 ```{python}
-charts.exhibit("facets", data.facets("c", data.BY_YEAR), "Most checked out, by year published", "Checkouts")
+charts.facets(data.facets("checkouts", data.BY_YEAR), title="Most checked out, by year published", subtitle="Checkouts")
 ```
 
 ```{python}
-charts.exhibit("facets", data.facets("p", data.BY_YEAR), "Most in demand, by year published", "Share of the con when every copy was out")
+charts.facets(data.facets("all_out", data.BY_YEAR), title="Most in demand, by year published", subtitle="Share of the con when every copy was out")
 ```
 
 [By complexity.]
 
 ```{python}
-charts.exhibit("facets", data.facets("c", data.BY_COMPLEXITY), "Most checked out, by complexity", "Checkouts")
+charts.facets(data.facets("checkouts", data.BY_COMPLEXITY), title="Most checked out, by complexity", subtitle="Checkouts")
 ```
 
 ```{python}
-charts.exhibit("facets", data.facets("p", data.BY_COMPLEXITY), "Most in demand, by complexity", "Share of the con when every copy was out")
+charts.facets(data.facets("all_out", data.BY_COMPLEXITY), title="Most in demand, by complexity", subtitle="Share of the con when every copy was out")
 ```
 
 ## The most in-demand games
@@ -121,33 +154,61 @@ charts.exhibit("facets", data.facets("p", data.BY_COMPLEXITY), "Most in demand, 
 [Hot Games, and the hottest games that weren't on the list.]
 
 ```{python}
-charts.exhibit("games", dict(sort=True, search=True, views=[
-    ["All", data.ranked()], ["Hot Games list", data.ranked(lambda g: g["hot"])], ["Not on the list", data.ranked(lambda g: not g["hot"])]]),
-    "Most in demand", "Share of the con when every copy was out", note="Placeholder note.")
+charts.game_list(
+    {
+        "All": data.ranked(),
+        "Hot Games list": data.ranked(hot=True),
+        "Not on the list": data.ranked(hot=False),
+    },
+    title="Most in demand",
+    subtitle="Share of the con when every copy was out",
+    note="Placeholder note.",
+    sort=True,
+    search=True,
+)
 ```
 
 [By year.]
 
 ```{python}
-charts.exhibit("games", dict(sort=True, views=[[str(y), data.ranked(lambda g: g["y"] == y)] for y in range(2026, 2021, -1)]),
-               "Most in demand, by year published", "Share of the con when every copy was out")
+charts.game_list(
+    {str(year): data.ranked(year=year) for year in range(2026, 2021, -1)},
+    title="Most in demand, by year published",
+    subtitle="Share of the con when every copy was out",
+    sort=True,
+)
 ```
 
 ```{python}
 dots, rate = data.by_year()
-charts.exhibit("dots", dict(games=dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published"), "Every game in the library, by year published")
+charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="Every game in the library, by year published")
 ```
 
 ```{python}
-charts.exhibit("share", dict(rate=rate, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", max=1), "Share of library games checked out, by year published")
+charts.share(
+    rate,
+    names=data.YEAR_NAMES,
+    ticks=data.YEAR_TICKS,
+    what="Published",
+    top=1,
+    title="Share of library games checked out, by year published",
+)
 ```
 
 [Older games.]
 
 ```{python}
-charts.exhibit("games", dict(sort=True, views=[["1990–2015", data.ranked(lambda g: g["y"] and 1990 <= g["y"] <= 2015)],
-    *[[n, data.ranked(lambda g, a=a, b=b: g["y"] and a <= g["y"] <= b)] for n, a, b in (("1990s", 1990, 1999), ("2000s", 2000, 2009), ("2010–15", 2010, 2015))]]),
-    "Most in demand, older games", "Share of the con when every copy was out")
+charts.game_list(
+    {
+        "1990–2015": data.ranked(years=(1990, 2015)),
+        "1990s": data.ranked(years=(1990, 1999)),
+        "2000s": data.ranked(years=(2000, 2009)),
+        "2010–15": data.ranked(years=(2010, 2015)),
+    },
+    title="Most in demand, older games",
+    subtitle="Share of the con when every copy was out",
+    sort=True,
+)
 ```
 
 ## Games checked out once
@@ -155,11 +216,17 @@ charts.exhibit("games", dict(sort=True, views=[["1990–2015", data.ranked(lambd
 [Games checked out only once.]
 
 ```{python}
-charts.exhibit("barChart", dict(items=data.checkouts_per_game(), what="Games", muted=1), "Games by number of checkouts", "Every library game, plus games checked out that aren't in the library list")
+charts.bar_chart(
+    data.checkouts_per_game(),
+    what="Games",
+    muted=1,
+    title="Games by number of checkouts",
+    subtitle="Every library game, plus games checked out that aren't in the library list",
+)
 ```
 
 ```{python}
-charts.exhibit("games", dict(search=True, views=[["Once", data.ranked(lambda g: g["c"] == 1)]]), "Checked out once")
+charts.game_list({"Once": data.ranked(checkouts=1)}, title="Checked out once", search=True)
 ```
 
 ## Look up a game
@@ -167,7 +234,7 @@ charts.exhibit("games", dict(search=True, views=[["Once", data.ranked(lambda g: 
 [One game's availability over the con.]
 
 ```{python}
-charts.exhibit("lookup", "964", "One game's availability", "Each cell is 15 minutes")
+charts.lookup("964", title="One game's availability", subtitle="Each cell is 15 minutes")
 ```
 
 ## Complexity
@@ -176,11 +243,18 @@ charts.exhibit("lookup", "964", "One game's availability", "Each cell is 15 minu
 
 ```{python}
 dots, rate = data.by_complexity()
-charts.exhibit("dots", dict(games=dots, names=data.COMPLEXITY_NAMES, ticks=data.COMPLEXITY_TICKS, what="Complexity"), "Every game in the library, by complexity")
+charts.dots(dots, names=data.COMPLEXITY_NAMES, ticks=data.COMPLEXITY_TICKS, what="Complexity", title="Every game in the library, by complexity")
 ```
 
 ```{python}
-charts.exhibit("share", dict(rate=rate, names=data.COMPLEXITY_NAMES, ticks=data.COMPLEXITY_TICKS, what="Complexity", max=.6), "Share of library games checked out, by complexity")
+charts.share(
+    rate,
+    names=data.COMPLEXITY_NAMES,
+    ticks=data.COMPLEXITY_TICKS,
+    what="Complexity",
+    top=0.6,
+    title="Share of library games checked out, by complexity",
+)
 ```
 
 ## Complexity by time of day
@@ -195,17 +269,17 @@ party = hours.summary(hours.load(hours.in_category("Party Game")), rng)
 ```
 
 ```{python}
-charts.exhibit("hourly", dict(S=by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8]), "Average complexity by time of day")
+charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Average complexity by time of day")
 ```
 
 [Numbers come from the code: `{python} f"{result['n']:,}"` checkouts, from `{python} f"{by_hour['m'][0]:.2f}"` at 8 AM to `{python} f"{by_hour['m'][-1]:.2f}"` at 11 PM. Hour explains `{python} f"{result['share_explained']:.0%}"` of the variation (p = `{python} f"{result['p_hours_shuffle']:.4f}"`).[^method]]
 
 ```{python}
-charts.exhibit("stack", dict(H=by_hour["H"], n=by_hour["n"], mix=data.complexity_mix(checkouts), names=data.COMPLEXITY_NAMES), "Mix of complexity by time of day")
+charts.stack(by_hour, data.complexity_mix(checkouts), names=data.COMPLEXITY_NAMES, title="Mix of complexity by time of day")
 ```
 
 ```{python}
-charts.exhibit("hourly", dict(S=party, ticks=[0, .05, .1, .15, .2], percent=True), "Share of checkouts that were party games")
+charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Share of checkouts that were party games")
 ```
 
 ## Patterns over the con
@@ -213,9 +287,13 @@ charts.exhibit("hourly", dict(S=party, ticks=[0, .05, .1, .15, .2], percent=True
 [How demand moved: games that got hotter or cooled off, stayed in demand, or went out mostly by night or by day.]
 
 ```{python}
-views = [[name, trends.cards(ids, patterns.HALF_LIFE)] for name, ids in patterns.groups().items()]
-charts.exhibit("trends", dict(views=views, strip=trends.D), "How demand changed", "Placeholder: demand is how often every copy was out lately",
-               note=f"Games with at least {patterns.MIN_CHECKOUTS} checkouts. Nights and the Thursday outage are blank.")
+charts.demand_trends(
+    {name: trends.cards(ids, patterns.HALF_LIFE) for name, ids in patterns.groups().items()},
+    strip=trends.D,
+    title="How demand changed",
+    subtitle="Placeholder: demand is how often every copy was out lately",
+    note=f"Games with at least {patterns.MIN_CHECKOUTS} checkouts. Nights and the Thursday outage are blank.",
+)
 ```
 
 [Closing.]

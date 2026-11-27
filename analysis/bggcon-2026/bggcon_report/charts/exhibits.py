@@ -35,15 +35,73 @@ def setup(games):
     return HTML(f'<div id="rtip"></div>{libraries}<script>\n{_code()}\nR.data({_json(con)},{_json(games)});</script>')
 
 
-def exhibit(kind, data, title, desc="", note="", wide=False):
-    """One chart: title, description, chart, note. kind is a function in js/."""
+def exhibit(kind, data, title, subtitle="", note=""):
+    """One chart: title, subtitle, chart, note. kind is the chart's function in js/; the functions below call this."""
     i = f"x{next(_ids)}"
     src = f'<div class="src">{note}</div>' if note else ""
-    return HTML(f'<figure{" class=wide" if wide else ""}><figcaption><b>{title}</b><span>{desc}</span></figcaption><div class="plot" id="{i}"></div>{src}</figure>'
+    return HTML(f'<figure><figcaption><b>{title}</b><span>{subtitle}</span></figcaption><div class="plot" id="{i}"></div>{src}</figure>'
                 f'<script>R.{kind}(document.getElementById("{i}"),{_json(data)});</script>')
 
 
-def game_map(title, desc="", note="", still=False, color="weight", top=None, scatter=False):
+# ---------------------------------------------------------------- one function per chart
+
+def timeline(counts, *, title, subtitle="", note=""):
+    """Checkouts over the con. counts: descriptive.timeline()."""
+    return exhibit("timeline", counts, title, subtitle, note)
+
+
+def bar_chart(items, *, what, title, subtitle="", note="", muted=None):
+    """One bar per item. items: [[label, value, tooltip name], ...]. what names the value; muted greys out that many bars from the left."""
+    return exhibit("barChart", dict(items=items, what=what) | (dict(muted=muted) if muted else {}), title, subtitle, note)
+
+
+def each_day(counts, *, title, subtitle="", note=""):
+    """Checkouts per hour, one row per day. counts: descriptive.by_hour_each_day()."""
+    return exhibit("eachDay", counts, title, subtitle, note)
+
+
+def facets(panels, *, title, subtitle="", note=""):
+    """Top-game bars, one panel per group. panels: descriptive.facets()."""
+    return exhibit("facets", panels, title, subtitle, note)
+
+
+def game_list(views, *, title, subtitle="", note="", sort=False, search=False):
+    """A list of games with a tab per view. views: {tab name: [game id, ...]}."""
+    options = (dict(sort=True) if sort else {}) | (dict(search=True) if search else {})
+    return exhibit("games", options | dict(views=[[name, ids] for name, ids in views.items()]), title, subtitle, note)
+
+
+def dots(games, *, names, ticks, what, title, subtitle="", note=""):
+    """Every library game as a dot, in columns. games, names: from descriptive.by_year() or by_complexity()."""
+    return exhibit("dots", dict(games=games, names=names, ticks=ticks, what=what), title, subtitle, note)
+
+
+def share(rate, *, names, ticks, what, top, title, subtitle="", note=""):
+    """Share of library games checked out, per column. top is the axis maximum."""
+    return exhibit("share", dict(rate=rate, names=names, ticks=ticks, what=what, max=top), title, subtitle, note)
+
+
+def lookup(game, *, title, subtitle="", note=""):
+    """One game's availability, with a search box. game: the BGG id shown first."""
+    return exhibit("lookup", game, title, subtitle, note)
+
+
+def hourly(summary, *, ticks, title, subtitle="", note="", percent=False):
+    """Averages by hour, with the range chance would give. summary: complexity_by_hour.summary()."""
+    return exhibit("hourly", dict(S=summary, ticks=ticks) | (dict(percent=True) if percent else {}), title, subtitle, note)
+
+
+def stack(summary, mix, *, names, title, subtitle="", note=""):
+    """Each hour's checkouts split into categories. summary: complexity_by_hour.summary(); mix: descriptive.complexity_mix()."""
+    return exhibit("stack", dict(H=summary["H"], n=summary["n"], mix=mix, names=names), title, subtitle, note)
+
+
+def demand_trends(views, *, strip, title, subtitle="", note=""):
+    """Demand charts with a tab per group. views: {tab name: cards HTML from trends.cards()}; strip: trends.D."""
+    return exhibit("trends", dict(views=[[name, cards] for name, cards in views.items()], strip=strip), title, subtitle, note)
+
+
+def game_map(title, subtitle="", note="", still=False, color="weight", top=None, scatter=False):
     """The map: with playback, or still=True for the whole con at once, colored by weight, category or unavailable (in demand).
     top is the share of the con, with every copy out, that gets the hottest in-demand color (default: about half).
     scatter puts complexity on x and average rating on y in place of the map.
@@ -56,7 +114,7 @@ def game_map(title, desc="", note="", still=False, color="weight", top=None, sca
     data = (DATA / "playback.json").read_text(encoding="utf-8")
     load = "" if getattr(game_map, "loaded", False) else "const MAPDATA=" + data + ";" + _read("js/map.js")
     game_map.loaded = True  # the data and code go in the page once
-    return HTML(f'<figure id="{i}"><figcaption><b>{title}</b><span>{desc}</span></figcaption>{_read("report_map.html")}{src}</figure>'
+    return HTML(f'<figure id="{i}"><figcaption><b>{title}</b><span>{subtitle}</span></figcaption>{_read("report_map.html")}{src}</figure>'
                 f'<script>{load}R.map(document.querySelector("#{i} .cmap"),MAPDATA,{opts});</script>')
 
 
