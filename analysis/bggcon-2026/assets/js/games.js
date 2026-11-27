@@ -263,7 +263,7 @@ function lookup(el, first) {
 }
 
 // Top games as bars, one panel per group, all on the same scale. by: 'c' checkouts, 'p' share of the con with every copy out
-function facets(el, { by, panels, height = panels.length > 1 ? 900 : 640 }) {
+function facets(el, { by, panels, height = panels.length > 1 ? 900 : 440 }) {
   const val = (g) => (by === 'c' ? g.c : g.p),
     lab = (g) => (by === 'c' ? g.c : g.p.toFixed(0) + '%'),
     fill = by === 'c' ? 'var(--lit)' : 'var(--hot)',
