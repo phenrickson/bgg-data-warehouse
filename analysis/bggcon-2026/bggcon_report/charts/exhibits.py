@@ -60,9 +60,9 @@ def each_day(counts, *, title, subtitle="", note=""):
     return exhibit("eachDay", counts, title, subtitle, note)
 
 
-def facets(panels, *, title, subtitle="", note=""):
-    """Top-game bars, one panel per group. panels: descriptive.facets()."""
-    return exhibit("facets", panels, title, subtitle, note)
+def facets(views, *, title, subtitle="", note=""):
+    """Top-game bars, one panel per group, with a toggle between views. views: {toggle label: descriptive.top_games()}."""
+    return exhibit("facets", dict(views=[[label, panels] for label, panels in views.items()]), title, subtitle, note)
 
 
 def game_list(views, *, title, subtitle="", note="", sort=False, search=False):

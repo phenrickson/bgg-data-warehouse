@@ -274,7 +274,7 @@ function gameTable(el, { ids, height = 560 }) {
       { key: 'n', label: 'Game', value: (g) => g.n, text: true },
       { key: 'k', label: 'Copies', value: (g) => g.k },
       { key: 'c', label: 'Checkouts', value: (g) => g.c },
-      { key: 'p', label: 'Unavailable', value: (g) => g.p },
+      { key: 'p', label: 'Demand', value: (g) => g.p },
     ];
   let sortBy = 'c',
     up = false; // false: high to low (A to Z for names)
@@ -335,7 +335,30 @@ function gameTable(el, { ids, height = 560 }) {
   draw();
 }
 
-function facets(el, { by, panels, height = panels.length > 1 ? 900 : 440 }) {
+// Top games with a toggle between measures. views: [[label, { by, panels }]]; each view is drawn once and shown in turn.
+function facets(el, { views }) {
+  const bar = document.createElement('div');
+  bar.className = 'bar';
+  el.before(bar);
+  const boxes = views.map(([, view]) => {
+    const box = make('div', '', el);
+    facetPanels(make('div', '', box), view);
+    return box;
+  });
+  const pick = (i) => boxes.forEach((b, j) => (b.style.display = i === j ? '' : 'none'));
+  if (views.length > 1)
+    seg(
+      bar,
+      'Measure',
+      views.map(([label], i) => [i, label]),
+      0,
+      (v) => pick(+v),
+    );
+  pick(0);
+}
+
+// Top-game bars, a panel per group: a table of rank, name, then the bar and its value.
+function facetPanels(el, { by, panels, height = panels.length > 1 ? 900 : 440 }) {
   const val = (g) => (by === 'c' ? g.c : g.p),
     lab = (g) => (by === 'c' ? g.c : g.p.toFixed(0) + '%'),
     fill = by === 'c' ? 'var(--lit)' : 'var(--hot)',
@@ -346,7 +369,7 @@ function facets(el, { by, panels, height = panels.length > 1 ? 900 : 440 }) {
     one = all.length === 1,
     RH = 24;
   const longest = () => {
-    const c = (facets.ctx = facets.ctx || document.createElement('canvas').getContext('2d'));
+    const c = (facetPanels.ctx = facetPanels.ctx || document.createElement('canvas').getContext('2d'));
     c.font = '13px ' + getComputedStyle(el).fontFamily;
     return Math.max(...all.flatMap(([, l]) => l.map((g) => c.measureText(g.n).width)));
   };
@@ -368,7 +391,7 @@ function facets(el, { by, panels, height = panels.length > 1 ? 900 : 440 }) {
         k = (w - L - V) / max,
         header =
           `<text x="${RK - 10}" y="14" text-anchor="end">#</text><text x="${RK}" y="14">Game</text>` +
-          `<text x="${L}" y="14">${by === 'c' ? 'Checkouts' : 'Unavailable'}</text>`;
+          `<text x="${L}" y="14">${by === 'c' ? 'Checkouts' : 'Demand'}</text>`;
       p.innerHTML =
         svg(
           w,
