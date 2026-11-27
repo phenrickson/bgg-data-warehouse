@@ -20,6 +20,8 @@ a{color:var(--primary);text-underline-offset:2px}a.footnote-ref{text-decoration:
 figure{margin:36px 0 32px}
 figcaption b{display:block;font-size:18px;line-height:1.3;font-weight:650;text-wrap:balance}
 figcaption span{display:block;font-size:15px;line-height:1.45;color:var(--muted);margin-top:2px}
+/* Photos: the column's width, with a caption like a chart's subtitle */
+.quarto-figure img{display:block;width:100%;height:auto;border-radius:6px}.quarto-figure p{margin:0}.quarto-figure figcaption{font-size:15px;line-height:1.45;color:var(--muted);margin-top:8px}
 .lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;line-height:1.5;color:var(--muted);margin:10px 0 8px}
 .lg i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}.lg i.ln{width:16px;height:0;border-radius:0;vertical-align:4px}.lg i.dot{border-radius:50%;vertical-align:middle}
 .src{font-size:13px;line-height:1.45;color:var(--muted);border-top:1px solid var(--border);margin-top:10px;padding-top:8px}
