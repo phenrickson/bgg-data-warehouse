@@ -14,7 +14,7 @@ format:
 execute:
   echo: false
   warning: false
-  daemon: true  # keep Python running between renders
+  daemon: true # keep Python running between renders
 ---
 
 ```{python}
@@ -82,17 +82,29 @@ So, the data is partially incomplete due to the sustained outage on Thursday, bu
 
 ## About the data
 
-BGGCon runs from Wednesday to Sunday, but activity tends to really pick up starting on Thursday and grows through the weekend before slowing down on Sunday.
+BGGCon runs from Wednesday to Sunday, but activity tends to really pick up starting on Thursday and grows through the weekend before slowing down on Sunday. 
+
+Some top level numbers for the convention:
 
 ```{python}
+#| output: asis
 day, hour, most = data.busiest_hour(con.checkouts)
-charts.numbers([
-    [f"{len(con.checkouts):,}", "checkouts"],
-    [f"{con.library.height:,}", "games in the library"],
-    [f"{con.library['copies'].sum():,}", "copies"],
-    [f"{day} {hour}", f"busiest hour · {most} checkouts"],
-])
+days = sorted(data.by_day(con.checkouts), key=lambda d: d[1], reverse=True)
+most_out = con.games.sort("checkouts", descending=True).row(0, named=True)
+in_demand = con.games.sort("all_out_pct", descending=True, nulls_last=True).row(0, named=True)
+went_out = con.games.height
+print(f"""
+- **{con.library.height:,}** games in the library, **{con.library['copies'].sum():,}** copies in all
+- **{len(con.checkouts):,}** checkouts over five days
+- **{went_out:,}** games ({went_out / con.library.height:.0%}) went out at least once
+- Busiest day: **{days[0][2]}**, with **{days[0][1]:,}** checkouts
+- Busiest hour: **{dict(Wed="Wednesday", Thu="Thursday", Fri="Friday", Sat="Saturday", Sun="Sunday")[day]} {hour}**, with **{most}** checkouts
+- Most checked out game: **{most_out["name"]}**, **{most_out["checkouts"]}** times
+- Most in demand game: **{in_demand["name"]}**, with every copy out **{in_demand["all_out_pct"]:.0f}%** of the con
+""")
 ```
+
+Saturday was the busiest day of the convention overall, and the busiest time of each day tended to be late afternoon/early evening.
 
 ```{python}
 charts.each_day(
@@ -104,18 +116,8 @@ charts.each_day(
 )
 ```
 
-The busiest hour during the convention was 
 
-```{python}
-charts.hour_bars(
-    data.average_by_hour(con.checkouts),
-    title="Checkouts by time of day",
-    subtitle="Average per hour, over the days that hour was recorded",
-    note="Wednesday to Saturday. Sunday is left out: the library closed at 1 PM and checkouts wound down all morning.",
-)
-```
-
-One thing that jumped out to me from looking at the data was how many games *never* get checked out. Less than half of games in the library are ever checked out at all, of the games that were checked out 1100 were only checked out and played once. 
+One thing that jumped out to me from looking at the data was how many games *never* get checked out. Less than half of games in the library are ever checked out at all; of these, 1183 of them are only checked out once. 
 
 ```{python}
 charts.bar_chart(
@@ -128,7 +130,7 @@ charts.bar_chart(
 )
 ```
 
-The 500 most checked out games, less than a tenth of the overall library, accounted for nearly 60% of all activity. 
+Put another way: the 668 games (ie, the top 10%) checked out the most accounted for nearly 60% of all library activity. Convention goers are generally vying for the same pool of games, but which games?
 
 ```{python}
 charts.pareto(
