@@ -77,7 +77,12 @@ Now, it’s worth noting here that the system went down for a sustained period o
 So, there was an outage, but nonetheless, here is the data.
 
 ```{python}
-charts.timeline(data.timeline(con.checkouts), title="Checkouts through the con", subtitle="Library hours only", note="Placeholder note.")
+charts.timeline(
+    data.timeline(con.checkouts),
+    title="Checkouts through the con",
+    subtitle="Library hours only",
+    note="Note the lengthy outage on Thursday, in which no data was collected.",
+)
 ```
 
 The library represents the games and copies available to check out. Every two minutes, I recorded the games that had been checked out.
@@ -106,6 +111,15 @@ charts.bar_chart(
 ```
 
 ```{python}
+charts.bar_chart(
+    data.average_by_hour(con.checkouts),
+    what="Checkouts",
+    title="Checkouts by time of day",
+    subtitle="Average per hour, over the days that hour was recorded",
+)
+```
+
+```{python}
 charts.each_day(
     data.by_hour_each_day(con.checkouts),
     title="Each day, hour by hour",
@@ -128,15 +142,15 @@ charts.bar_chart(
 )
 ```
 
-```{python}
+<!-- ```{python}
 charts.game_list({"Once": data.ranked(table, checkouts=1)}, title="Checked out once", search=True)
-```
+``` -->
 
 Checkout data is interesting, but also potentially misleading: some games have multiple copies, shorter games might
 
 What I’m interested in is demand and availability: which games were the hardest to get during the con?
 
-```{python}
+<!-- ```{python}
 charts.facets(
     {
         "Demand": data.top_games(table, "all_out", n=100),
@@ -145,7 +159,7 @@ charts.facets(
     title="Top games",
     subtitle="Demand (the share of the con when every copy was out), or checkouts",
 )
-```
+``` -->
 
 ```{python}
 charts.game_table(

@@ -71,6 +71,18 @@ def by_hour_each_day(checkouts):
     return dict(H=list(range(8, 24)), days=[[hour(d, h) for h in range(8, 24)] for d in range(18, 23)])
 
 
+def average_by_hour(checkouts):
+    """Average checkouts in each clock hour, over the days that hour was open and recorded, as bars."""
+    each_day = by_hour_each_day(checkouts)
+    bars = []
+    for i, h in enumerate(each_day["H"]):
+        counts = [day[i] for day in each_day["days"] if day[i] is not None]
+        if counts:
+            label = f"{h % 12 or 12} {'AM' if h < 12 else 'PM'}"
+            bars.append([label.replace(" ", ""), round(sum(counts) / len(counts)), f"{label}, average of {len(counts)} days"])
+    return bars
+
+
 def ranked(table, hot=None, year=None, years=None, checkouts=None):
     """Ids of checked-out games, most in demand first; games with no known copy count go last.
 
