@@ -89,6 +89,8 @@ The library represents the games and copies available to check out. Every two mi
 
 The data can tell us which games were the most in demand, but we can also look at the types of games that are getting checked out and played over the course of the con.
 
+## About the data
+
 The top level numbers:
 
 ```{python}
@@ -127,8 +129,6 @@ charts.each_day(
 )
 ```
 
-## About the data
-
 Of the X distinct games in the library, ~2800 were actually checked out and played.
 
 ```{python}
@@ -140,10 +140,6 @@ charts.bar_chart(
     subtitle="Every library game, plus games checked out that aren't in the library list",
 )
 ```
-
-<!-- ```{python}
-charts.game_list({"Once": data.ranked(table, checkouts=1)}, title="Checked out once", search=True)
-``` -->
 
 Checkout data is interesting, but also potentially misleading: some games have multiple copies, shorter games might
 
@@ -163,8 +159,8 @@ charts.facets(
 ```{python}
 charts.game_table(
     data.ranked(table),
-    title="Checkouts and demand",
-    subtitle="Every game checked out. Click a column to sort by it",
+    title="What games were people playing?",
+    subtitle="Checkouts and availability for all games checked out at least once. Click a column to sort by it",
 )
 ```
 
