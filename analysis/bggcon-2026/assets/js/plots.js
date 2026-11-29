@@ -215,6 +215,7 @@ function pareto(el, { cum, out }) {
       ...gridLines(ticks, pc),
       Plot.areaY(data, { x: 'x', y: 'y', fill: 'var(--lit)', fillOpacity: 0.2 }),
       Plot.line(data, { x: 'x', y: 'y', stroke: 'var(--lit)', strokeWidth: 2 }),
+      Plot.text([{ x: (out * 100 + 100) / 2, y: 0.5 }], { x: 'x', y: 'y', text: () => `${pc(1 - out)} of games never checked out`, fill: 'var(--muted)' }),
       Plot.dot([{ x: 10, y: cum[9] }], { x: 'x', y: 'y', r: 4, fill: 'var(--lit)' }),
       Plot.text([{ x: 10, y: cum[9] }], { x: 'x', y: 'y', text: () => `Top 10% of games → ${pc(cum[9])} of checkouts`, textAnchor: 'start', dx: 10, dy: 8, fill: 'var(--fg)' }),
       bottomText(ticks.map((t) => ({ x: t * 100, text: pc(t) })), 20),
