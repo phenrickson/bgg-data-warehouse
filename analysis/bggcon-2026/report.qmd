@@ -37,7 +37,7 @@ charts.setup(table)
 
 ![A gaming hall at BGGCon, full of folks playing board games](assets/images/convention.jpeg)
 
-Another year, another BGGCon in the books. I’ve been attending this convention for the last three years, flying down from Wisconsin to join up with friends to do nothing but play board games for half a week.
+Another year, another [BGGCon](https://tabletop.events/conventions/bgg.con-2026) in the books. I’ve been attending BoardGameGeek's fall convention in Dallas for the last three years, flying down from Wisconsin to join up with friends to do nothing but play board games for half a week.
 
 What exactly do you do at a board game convention? It’s a pretty simple loop:
 
@@ -45,7 +45,7 @@ What exactly do you do at a board game convention? It’s a pretty simple loop:
 Wake up <i>→</i> Go to the game library <i>→</i> [Check out a game <i>→</i> Play game <i>→</i> Return game to the library]{.again}
 :::
 
-One of my favorite things about the convention is wandering around and taking in all of what the thousands of people around me are playing.
+One of my favorite things about the convention is wandering around and looking at the games being played by the thousands of other people at the convention. 
 
 So this year, I had the thought, wouldn’t it be cool if we could collect the data on the convention as it happened and see what everyone was playing?
 
@@ -57,7 +57,7 @@ charts.replay(data.running_totals(con.checkouts))
 
 ## How the data was collected
 
-![The game library, consisting of some 6000+ games](assets/images/library.jpeg)
+![The BGGCon game library, where you can find and check out games](assets/images/library.jpeg)
 
 BGGCon 2026 had a library of `{python} f"{con.library.height:,}"` games, consisting of `{python} f"{con.library['copies'].sum():,}"` distinct copies. During the convention, anyone with a BGGCon badge can go to the game library and check out a game. The full list of games in the library and availability of copies are [available online via the Tabletop Events API in order to help people find games](https://tabletop.events/conventions/bgg.con-2026/library). 
 
@@ -82,6 +82,8 @@ So, the data is partially incomplete due to the sustained outage on Thursday, bu
 
 ## About the data
 
+BGGCon runs from Wednesday to Sunday, but activity tends to really pick up starting on Thursday and grows through the weekend before slowing down on Sunday.
+
 ```{python}
 day, hour, most = data.busiest_hour(con.checkouts)
 charts.numbers([
@@ -92,8 +94,6 @@ charts.numbers([
 ])
 ```
 
-BGGCon runs from Wednesday to Sunday at noon, but activity tends to really pick up starting on Thursday and grows through the weekend before everyone heads out on Sunday.
-
 ```{python}
 charts.bar_chart(
     data.by_day(con.checkouts),
@@ -102,6 +102,9 @@ charts.bar_chart(
     note="Most of Thursday afternoon and evening wasn't recorded (2–9 PM). Sunday is 8 AM–1 PM.",
 )
 ```
+
+The busiest hour during the convention was 
+
 
 ```{python}
 charts.hour_bars(
@@ -122,7 +125,7 @@ charts.each_day(
 )
 ```
 
-One thing that jumped out to me from looking at the data was how many games *never* get checked out. Less than half of games in the library ever get checked out, and very 
+One thing that jumped out to me from looking at the data was how many games *never* get checked out. Less than half of games in the library are ever checked out once, and 
 
 ```{python}
 charts.bar_chart(
