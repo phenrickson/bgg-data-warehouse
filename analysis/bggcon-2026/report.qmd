@@ -131,17 +131,15 @@ charts.bar_chart(
     what="Games",
     muted=1,
     heights=[160, 180],
-    left=40,
     x_label="Times checked out",
-    y_label="Library games",
-    title="Most games never go out, and a few take most of the checkouts",
-    subtitle="Library games by number of checkouts, then each game's share of all checkouts, most checked out first",
+    title="Games by number of checkouts",
 )
 ```
 
 ```{python}
 charts.pareto(
     data.pareto(con.games, con.library),
+    title="A few games take most of the checkouts",
 )
 ```
 
