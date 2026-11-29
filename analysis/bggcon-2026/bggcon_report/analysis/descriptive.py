@@ -160,7 +160,7 @@ def checkouts_per_game(games, library):
 def pareto(games, library):
     """Share of all checkouts taken by the top 1%, 2%, ... 100% of library games, most checked out first.
 
-    Games never checked out are in the count, at the end. Returns dict(cum=[share at 1%, ..., 100%], out=share checked out).
+    Games never checked out are in the count, at the end. Returns dict(cum=[share at 1%, ..., 100%], out=share checked out, games=library games, total=checkouts).
     """
     counts = games["checkouts"].sort(descending=True).to_list()
     total, n = sum(counts), library.height
@@ -168,7 +168,7 @@ def pareto(games, library):
     for c in counts:
         running.append(running[-1] + c)
     at = lambda k: running[min(round(k * n / 100), len(counts))] / total
-    return dict(cum=[at(k) for k in range(1, 101)], out=len(counts) / n)
+    return dict(cum=[at(k) for k in range(1, 101)], out=len(counts) / n, games=n, total=total)
 
 def dots_and_share(games, library, column_of, value_of, names):
     """Every library game as [name, value, checkouts, column], and [games, checked out] for each column."""
