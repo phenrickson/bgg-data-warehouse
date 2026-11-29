@@ -216,7 +216,13 @@ charts.game_map(
 
 ```{python}
 dots, rate = data.by_year(con.games, con.library)
-charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="Every game in the library, by year published")
+charts.dots(
+    dots,
+    names=data.YEAR_NAMES,
+    ticks=data.YEAR_TICKS,
+    what="Published",
+    title="Every game in the library, by year published",
+)
 ```
 
 ```{python}
@@ -305,7 +311,13 @@ charts.game_map(
 
 ```{python}
 dots, rate = data.by_complexity(con.games, con.library)
-charts.dots(dots, names=data.COMPLEXITY_NAMES, ticks=data.COMPLEXITY_TICKS, what="Complexity", title="Every game in the library, by complexity")
+charts.dots(
+    dots,
+    names=data.COMPLEXITY_NAMES,
+    ticks=data.COMPLEXITY_TICKS,
+    what="Complexity",
+    title="Every game in the library, by complexity",
+)
 ```
 
 ```{python}
