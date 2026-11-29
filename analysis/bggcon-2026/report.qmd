@@ -132,6 +132,8 @@ charts.bar_chart(
     muted=1,
     heights=[160, 180],
     left=40,
+    x_label="Times checked out",
+    y_label="Library games",
     title="Most games never go out, and a few take most of the checkouts",
     subtitle="Library games by number of checkouts, then each game's share of all checkouts, most checked out first",
 )
