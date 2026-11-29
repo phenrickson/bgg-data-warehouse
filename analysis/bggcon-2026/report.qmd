@@ -95,6 +95,16 @@ charts.numbers([
 ```
 
 ```{python}
+charts.each_day(
+    data.by_hour_each_day(con.checkouts),
+    title="Each day, hour by hour",
+    subtitle="Checkouts per hour",
+    note="Thursday 2–9 PM and most of Saturday 1 PM weren't recorded.",
+)
+```
+
+
+```{python}
 charts.bar_chart(
     data.by_day(con.checkouts),
     what="Checkouts",
@@ -113,17 +123,6 @@ charts.hour_bars(
 )
 ```
 
-The busiest hour during the convention was 
-
-```{python}
-charts.each_day(
-    data.by_hour_each_day(con.checkouts),
-    title="Each day, hour by hour",
-    subtitle="Checkouts per hour",
-    note="Thursday 2–9 PM and most of Saturday 1 PM weren't recorded.",
-)
-```
-
 One thing that jumped out to me from looking at the data was how many games *never* get checked out. Less than half of games in the library are ever checked out once, and 
 
 ```{python}
@@ -131,6 +130,7 @@ charts.bar_chart(
     data.checkouts_per_game(con.games, con.library),
     what="Games",
     muted=1,
+    heights=[160, 180],
     title="Games by number of checkouts",
 )
 ```

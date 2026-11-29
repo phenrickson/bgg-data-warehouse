@@ -174,12 +174,12 @@ function replay(el, { bins }) {
 }
 
 // Bars: [[label, value, tooltip label]]
-function barChart(el, { items, what, muted = 0 }) {
+function barChart(el, { items, what, muted = 0, heights = [220, 260] }) {
   const data = items.map(([label, value], i) => ({ i, label, value, fill: i < muted ? 'var(--never)' : 'var(--lit)' })),
     labels = data.map((d) => ({ x: d.i + 0.5, text: d.label })),
     number = (d) => d.value.toLocaleString();
   plot(el, {
-    heights: [220, 260],
+    heights,
     top: 22,
     bottom: 26,
     highlightTop: 0,
@@ -204,7 +204,7 @@ function pareto(el, { cum, out }) {
     ['var(--never)', 'Never checked out'],
   ]);
   plot(el, {
-    heights: [220, 260],
+    heights: [160, 180],
     left: 40,
     bottom: 28,
     n: 100,
@@ -215,6 +215,8 @@ function pareto(el, { cum, out }) {
       ...gridLines(ticks, pc),
       Plot.areaY(data, { x: 'x', y: 'y', fill: 'var(--lit)', fillOpacity: 0.2 }),
       Plot.line(data, { x: 'x', y: 'y', stroke: 'var(--lit)', strokeWidth: 2 }),
+      Plot.dot([{ x: 10, y: cum[9] }], { x: 'x', y: 'y', r: 4, fill: 'var(--lit)' }),
+      Plot.text([{ x: 10, y: cum[9] }], { x: 'x', y: 'y', text: () => `Top 10% of games → ${pc(cum[9])} of checkouts`, textAnchor: 'start', dx: 10, dy: 8, fill: 'var(--fg)' }),
       bottomText(ticks.map((t) => ({ x: t * 100, text: pc(t) })), 20),
       Plot.ruleY([0], { stroke: 'var(--border)' }),
     ],

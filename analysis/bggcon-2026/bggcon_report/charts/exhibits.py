@@ -59,9 +59,11 @@ def replay(totals, *, title="", subtitle="", note=""):
     return exhibit("replay", dict(bins=totals), title, subtitle, note)
 
 
-def bar_chart(items, *, what, title, subtitle="", note="", muted=None):
-    """One bar per item. items: [[label, value, tooltip name], ...]. what names the value; muted greys out that many bars from the left."""
-    return exhibit("barChart", dict(items=items, what=what) | (dict(muted=muted) if muted else {}), title, subtitle, note)
+def bar_chart(items, *, what, title, subtitle="", note="", muted=None, heights=None):
+    """One bar per item. items: [[label, value, tooltip name], ...]. what names the value; muted greys out that many bars from the left.
+    heights: [narrow, wide] in pixels, if not the default."""
+    options = (dict(muted=muted) if muted else {}) | (dict(heights=heights) if heights else {})
+    return exhibit("barChart", dict(items=items, what=what) | options, title, subtitle, note)
 
 
 
