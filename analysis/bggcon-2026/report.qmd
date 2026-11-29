@@ -97,19 +97,10 @@ charts.numbers([
 ```{python}
 charts.each_day(
     data.by_hour_each_day(con.checkouts),
+    totals=data.by_day(con.checkouts),
     title="Each day, hour by hour",
-    subtitle="Checkouts per hour",
-    note="Thursday 2–9 PM and most of Saturday 1 PM weren't recorded.",
-)
-```
-
-
-```{python}
-charts.bar_chart(
-    data.by_day(con.checkouts),
-    what="Checkouts",
-    title="Checkouts each day",
-    note="Most of Thursday afternoon and evening wasn't recorded (2–9 PM). Sunday is 8 AM–1 PM.",
+    subtitle="Checkouts per hour, and each day's total",
+    note="Thursday 2–9 PM and most of Saturday 1 PM weren't recorded. Sunday is 8 AM–1 PM.",
 )
 ```
 
@@ -123,7 +114,7 @@ charts.hour_bars(
 )
 ```
 
-One thing that jumped out to me from looking at the data was how many games *never* get checked out. Less than half of games in the library are ever checked out once, and 
+One thing that jumped out to me from looking at the data was how many games *never* get checked out. Less than half of games in the library are ever checked out at all, of the games that were checked out 1100 were only checked out and played once. 
 
 ```{python}
 charts.bar_chart(
@@ -135,6 +126,8 @@ charts.bar_chart(
     title="Games by number of checkouts",
 )
 ```
+
+The 500 most checked out games, less than a tenth of the overall library, accounted for nearly 60% of all activity. 
 
 ```{python}
 charts.pareto(

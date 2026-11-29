@@ -313,7 +313,8 @@ function hourly(el, { S, ticks, percent }) {
 }
 
 // Checkouts per clock hour, one line per day. days: Wed-Sun, null = closed or not recorded
-function eachDay(el, { H, days }) {
+// totals, if given: [[day, checkouts, name]] Wed-Sun, drawn as bars to the right of the lines, largest first.
+function eachDay(el, { H, days, totals }) {
   const color = (day) => `var(--day-${day + 1})`,
     most = Math.ceil(Math.max(...days.flat()) / 100) * 100,
     ticks = Array.from({ length: most / 100 + 1 }, (_, i) => i * 100),
@@ -327,7 +328,17 @@ function eachDay(el, { H, days }) {
       dot = `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${color(day)};margin-right:6px"></i>`;
     return `<div><span>${dot}${DN[day]}</span><span>${v ?? missing}</span></div>`;
   };
-  plot(el, {
+  let lines = el;
+  if (totals) {
+    const pair = document.createElement('div'),
+      bars = document.createElement('div');
+    pair.className = 'pair';
+    lines = document.createElement('div');
+    pair.append(lines, bars);
+    el.append(pair);
+    dayTotals(bars, totals, color);
+  }
+  plot(lines, {
     heights: [260, 320],
     left: 36,
     n: H.length,
@@ -341,6 +352,33 @@ function eachDay(el, { H, days }) {
         Plot.dot(points, { x: 'x', y: 'value', r: narrow ? 2 : 3, fill: color(day), stroke: 'none' }),
       ]),
     ],
+  });
+}
+
+// Each day's checkouts as horizontal bars, largest at the top, beside eachDay's lines and the same height.
+function dayTotals(el, totals, color) {
+  const data = totals.map(([label, value], day) => ({ label, value, day })).sort((a, b) => b.value - a.value),
+    most = Math.max(...data.map((d) => d.value));
+  fit(el, (width) => {
+    const narrow = el.parentElement.clientWidth < 520;
+    el.replaceChildren(
+      Plot.plot({
+        width,
+        height: narrow ? 200 : 320,
+        marginLeft: 40,
+        marginRight: 0,
+        marginTop: 8,
+        marginBottom: narrow ? 8 : 30,
+        className: 'pl',
+        style: { background: 'none', overflow: 'visible' },
+        x: { domain: [0, most * 1.5], axis: null },
+        y: { domain: data.map((d) => d.label), padding: 0.25, label: null, tickSize: 0, tickPadding: 8 },
+        marks: [
+          Plot.barX(data, { y: 'label', x: 'value', fill: (d) => color(d.day), rx: 3 }),
+          Plot.text(data, { y: 'label', x: 'value', text: (d) => d.value.toLocaleString(), textAnchor: 'start', dx: 6, className: 'v' }),
+        ],
+      }),
+    );
   });
 }
 

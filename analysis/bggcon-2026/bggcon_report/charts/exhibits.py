@@ -76,9 +76,11 @@ def hour_bars(averages, *, title, subtitle="", note=""):
     return exhibit("hourBars", averages, title, subtitle, note)
 
 
-def each_day(counts, *, title, subtitle="", note=""):
-    """Checkouts per hour, one row per day. counts: descriptive.by_hour_each_day()."""
-    return exhibit("eachDay", counts, title, subtitle, note)
+def each_day(counts, *, totals=None, title, subtitle="", note=""):
+    """Checkouts per hour, one line per day. counts: descriptive.by_hour_each_day().
+    totals: descriptive.by_day(), drawn as bars beside the lines.
+    """
+    return exhibit("eachDay", counts | (dict(totals=totals) if totals else {}), title, subtitle, note)
 
 
 def facets(views, *, title, subtitle="", note=""):
