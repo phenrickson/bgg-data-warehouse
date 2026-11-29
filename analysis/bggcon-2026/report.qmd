@@ -111,6 +111,7 @@ charts.hour_bars(
     data.average_by_hour(con.checkouts),
     title="Checkouts by time of day",
     subtitle="Average per hour, over the days that hour was recorded",
+    note="Wednesday to Saturday. Sunday is left out: the library closed at 1 PM and checkouts wound down all morning.",
 )
 ```
 

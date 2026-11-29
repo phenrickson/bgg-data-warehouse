@@ -72,12 +72,15 @@ def by_hour_each_day(checkouts):
 
 
 def average_by_hour(checkouts):
-    """Average checkouts in each clock hour, over the days that hour was open and recorded.
+    """Average checkouts in each clock hour, Wednesday to Saturday, over the days that hour was open and recorded.
+
+    Sunday is left out: the library closed at 1 PM and checkouts wound down all morning.
 
     On the same hours and scale as by_hour_each_day (top: its highest hour), so the two charts line up.
     """
     each_day = by_hour_each_day(checkouts)
-    recorded = [[day[i] for day in each_day["days"] if day[i] is not None] for i in range(len(each_day["H"]))]
+    wed_to_sat = each_day["days"][:4]
+    recorded = [[day[i] for day in wed_to_sat if day[i] is not None] for i in range(len(each_day["H"]))]
     return dict(H=each_day["H"], avg=[round(sum(v) / len(v)) if v else None for v in recorded], days=[len(v) for v in recorded],
                 top=max(v for day in each_day["days"] for v in day if v is not None))
 
