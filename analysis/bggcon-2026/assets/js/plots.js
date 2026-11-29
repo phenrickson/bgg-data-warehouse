@@ -201,9 +201,9 @@ function pareto(el, { cum, out }) {
   const data = [{ x: 0, y: 0 }, ...cum.map((y, i) => ({ x: i + 1, y }))],
     ticks = [0, 0.25, 0.5, 0.75, 1];
   plot(el, {
-    heights: [160, 180],
+    heights: [176, 196],
     left: 40,
-    bottom: 28,
+    bottom: 44,
     n: 100,
     y: [0, 1],
     tip: (i) => [`Top ${i + 1}% of games`, [row('Share of checkouts', pc(cum[i]))]],
@@ -217,6 +217,8 @@ function pareto(el, { cum, out }) {
       Plot.ruleX([10], { y1: 0, y2: cum[9], stroke: 'var(--lit)', strokeDasharray: '3 3' }),
       Plot.text([{ x: 10, y: 0 }], { x: 'x', y: 'y', text: () => `Top 10% of games: ${pc(cum[9])} of checkouts`, textAnchor: 'start', dx: 8, dy: -10, fill: 'var(--fg)' }),
       bottomText(ticks.map((t) => ({ x: t * 100, text: pc(t) })), 20),
+      bottomText([{ x: 50, text: 'Share of library games' }], 38, { fill: 'var(--muted)' }),
+      Plot.text([{ x: 0, y: 1 }], { x: 'x', y: 'y', text: () => 'Share of checkouts', textAnchor: 'start', dx: 6, dy: 12, fill: 'var(--muted)' }),
       Plot.ruleY([0], { stroke: 'var(--border)' }),
     ],
   });
