@@ -192,7 +192,7 @@ function barChart(el, { items, what, muted = 0, heights = [220, 260], left = 0, 
       Plot.text(data, { x: (d) => d.i + 0.5, y: 'value', text: number, lineAnchor: 'bottom', dy: -6, className: 'v' }),
       bottomText(labels, 18),
       xLabel ? bottomText([{ x: items.length / 2, text: xLabel }], 38, { fill: 'var(--muted)' }) : null,
-      yLabel ? Plot.text([yLabel], { frameAnchor: 'top-left', dx: -left, dy: -18, text: (d) => d, textAnchor: 'start', fill: 'var(--muted)' }) : null,
+      yLabel ? Plot.text([yLabel], { frameAnchor: 'top-right', dy: 12, text: (d) => d, textAnchor: 'end', fill: 'var(--muted)' }) : null,
       Plot.ruleY([0], { stroke: 'var(--border)' }),
     ],
   });
