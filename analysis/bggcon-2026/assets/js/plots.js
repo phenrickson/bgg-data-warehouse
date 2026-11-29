@@ -195,6 +195,32 @@ function barChart(el, { items, what, muted = 0 }) {
   });
 }
 
+// Cumulative share of checkouts by share of library games, most checked out first. cum[i]: share for the top i + 1 percent.
+function pareto(el, { cum, out }) {
+  const data = [{ x: 0, y: 0 }, ...cum.map((y, i) => ({ x: i + 1, y }))],
+    ticks = [0, 0.25, 0.5, 0.75, 1];
+  legend(el, [
+    ['var(--lit)', 'Share of all checkouts'],
+    ['var(--never)', 'Never checked out'],
+  ]);
+  plot(el, {
+    heights: [220, 260],
+    left: 40,
+    bottom: 28,
+    n: 100,
+    y: [0, 1],
+    tip: (i) => [`Top ${i + 1}% of games`, [row('Share of checkouts', pc(cum[i]))]],
+    marks: () => [
+      Plot.rect([0], { x1: out * 100, x2: 100, y1: 0, y2: 1, fill: 'var(--never)', fillOpacity: 0.25 }),
+      ...gridLines(ticks, pc),
+      Plot.areaY(data, { x: 'x', y: 'y', fill: 'var(--lit)', fillOpacity: 0.2 }),
+      Plot.line(data, { x: 'x', y: 'y', stroke: 'var(--lit)', strokeWidth: 2 }),
+      bottomText(ticks.map((t) => ({ x: t * 100, text: pc(t) })), 20),
+      Plot.ruleY([0], { stroke: 'var(--border)' }),
+    ],
+  });
+}
+
 // Share of games checked out, one bar per column of dots. rate: [games, checked out]
 function share(el, { rate, names, ticks, what, max }) {
   const sum = (k) => rate.reduce((t, r) => t + r[k], 0),

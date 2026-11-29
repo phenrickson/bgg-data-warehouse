@@ -42,7 +42,7 @@ Another year, another [BGGCon](https://tabletop.events/conventions/bgg.con-2026)
 What exactly do you do at a board game convention? It’s a pretty simple loop:
 
 ::: {.loop}
-Wake up <i>→</i> Go to the game library <i>→</i> [Check out a game <i>→</i> Play game <i>→</i> Return game to the library]{.again}
+Wake up <i>→</i> Go to game library <i>→</i> [Check out game <i>→</i> Play game <i>→</i> Return game to library<b class="back">repeat</b>]{.again}
 :::
 
 One of my favorite things about the convention is wandering around and looking at the games being played by the thousands of other people at the convention. 
@@ -105,7 +105,6 @@ charts.bar_chart(
 
 The busiest hour during the convention was 
 
-
 ```{python}
 charts.hour_bars(
     data.average_by_hour(con.checkouts),
@@ -133,7 +132,14 @@ charts.bar_chart(
     what="Games",
     muted=1,
     title="Games by number of checkouts",
-    subtitle="Every library game, plus games checked out that aren't in the library list",
+)
+```
+
+```{python}
+charts.pareto(
+    data.pareto(con.games, con.library),
+    title="A few games take most of the checkouts",
+    subtitle="Share of all checkouts, by share of library games, most checked out first",
 )
 ```
 

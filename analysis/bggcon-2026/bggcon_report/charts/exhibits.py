@@ -15,7 +15,7 @@ _json = lambda d: json.dumps(d, ensure_ascii=False, separators=(",", ":")).repla
 # The chart code, in load order; one closure, so the files share names.
 _CODE = ["base.js", "plots.js", "games.js", "dots.js"]
 _LIBRARIES = ["d3-7.9.0.min.js", "plot-0.6.17.min.js"]  # Observable Plot, and D3, which it needs
-_EXPORTS = "data, seg, fit, show, hide, row, timeline, replay, games, lookup, barChart, dots, share, hourly, facets, gameTable, dumbbell, trends, eachDay, hourBars, stack"
+_EXPORTS = "data, seg, fit, show, hide, row, timeline, replay, games, lookup, barChart, dots, share, hourly, facets, gameTable, dumbbell, trends, eachDay, hourBars, stack, pareto"
 
 
 def _code():
@@ -63,6 +63,11 @@ def bar_chart(items, *, what, title, subtitle="", note="", muted=None):
     """One bar per item. items: [[label, value, tooltip name], ...]. what names the value; muted greys out that many bars from the left."""
     return exhibit("barChart", dict(items=items, what=what) | (dict(muted=muted) if muted else {}), title, subtitle, note)
 
+
+
+def pareto(shares, *, title, subtitle="", note=""):
+    """Cumulative share of checkouts against share of library games, most checked out first. shares: descriptive.pareto()."""
+    return exhibit("pareto", shares, title, subtitle, note)
 
 def hour_bars(averages, *, title, subtitle="", note=""):
     """Average checkouts per clock hour, drawn on each_day's frame so the two line up. averages: descriptive.average_by_hour()."""
