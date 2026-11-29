@@ -48,8 +48,8 @@ input[type=search]{font:inherit;font-size:16px;color:var(--fg);background:var(--
 .tc .tag{display:none}.tcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 28px;padding:16px 54px 0 46px}.tcs .tc:nth-child(odd) .axis,.tcs .tc:nth-child(even) .names{display:inline}
 @media(max-width:700px){.tcs{grid-template-columns:minmax(0,1fr)}.tcs .tc .tag{display:inline}.tc text,.plot .tc text{font-size:11.5px}}
 /* the viewer's day colors */
-/* Days of the con: the report's blue, faint on Wednesday to full on Sunday */
-:root{--day-1:color-mix(in oklab,var(--lit) 30%,var(--never));--day-2:color-mix(in oklab,var(--lit) 48%,var(--never));--day-3:color-mix(in oklab,var(--lit) 66%,var(--never));--day-4:color-mix(in oklab,var(--lit) 84%,var(--never));--day-5:var(--lit)}
+/* Days of the con, from the report's own colors (each has its dark-mode value); Sunday, a half day, in grey */
+:root{--day-1:var(--lit);--day-2:var(--hot);--day-3:var(--w0);--day-4:var(--w2);--day-5:var(--muted)}
 /* map */
 :root{--c1:#0072b2;--c2:#e69f00;--c3:#009e73;--c4:#cc79a7;--c5:#56b4e9;--c6:#d55e00;--c7:#3a3a3a;--c0:#8b909b;--d0:#d6d0c9;--d1:#f0a45c;--d2:#cf4a00;--n0:#f3cba3}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--c7:#e6e6e6;--c0:#7f8694;--d0:#4b4a4d;--d1:#b5622a;--d2:#ff9226;--n0:#6e4327}}
