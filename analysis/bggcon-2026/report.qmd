@@ -41,21 +41,9 @@ Another year, another BGGCon in the books. I’ve been attending this convention
 
 What exactly do you do at a board game convention? It’s a pretty simple loop:
 
--> Wake up 
-
--> Go to the game library 
-
--> Check out a game 
-
--> Play game
-
--> Return game to the library 
-
--> Check out a game 
-
--> Play game
-
--> Repeat 
+::: {.loop}
+Wake up <i>→</i> Go to the game library <i>→</i> [Check out a game <i>→</i> Play game <i>→</i> Return game to the library]{.again}
+:::
 
 One of my favorite things about the convention is wandering around and taking in all of what the thousands of people around me are playing.
 
