@@ -66,15 +66,15 @@ charts.replay(data.running_totals(con.checkouts))
 
 ![The game library, consisting of some 6000+ games](assets/images/library.jpeg)
 
-I used the Tabletop API
+I set up a small Cloud Run job, kicked off by Cloud Scheduler every other minute that asked the Tabletop Events API which copies were checked out, compared that with the last recorded minute, and wrote any changes to BigQuery.[^checkouts]
 
-Every two minutes (to be polite)
+[^checkouts]: No information about who checked out a game was ever collected, as the only information available is whether a copy is checked out or not.
 
-I set up a Cloud Run streaming service to record the checked out games every two minutes, saving the data to GCS and loading it BigQuery.
+Now, it’s worth noting here that TableTop's API went down for a sustained period on Thursday. I have checked, and re-checked, and re-checked my code to ensure that I was not putting any undue strain on their systems. I set it up to abide by [their API guidelines](https://tabletop.events/developer/Introduction.html#Rate_Limiting), which ask for no more than one request per second (I averaged about 4 per minute).[^polling] 
 
-Now, it’s worth noting here that the system went down for a sustained period on Thursday. I have checked, and re-checked, and re-checked my code to ensure that I was not putting any undue strain on their systems. I set it up to abide by their API rate limits. I did, during the convention, take an hour to rapidly review everything in a panic.
+[^polling]: I tried to be polite with my requests: one request at a time with a pause between pages, polling only every 15 minutes overnight while the library was closed, and backing off for longer and longer whenever a request failed. 
 
-So, there was an outage, but nonetheless, here is the data.
+I spent an hour during the outage reviewing  there was an outage, but nonetheless, here is the data.
 
 ```{python}
 charts.timeline(
