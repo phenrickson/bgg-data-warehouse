@@ -15,7 +15,6 @@ execute:
   echo: false
   warning: false
   daemon: true  # keep Python running between renders
-  cache: true  # reuse the code cells' results until a cell's code changes; after editing the .py files, render with --cache-refresh
 ---
 
 ```{python}
@@ -38,19 +37,25 @@ charts.setup(table)
 
 ![A gaming hall at BGGCon, full of folks playing board games](assets/images/convention.jpeg)
 
-Another year, another BGGCon. I’ve been attending this convention for the last three years, flying down from Wisconsin to join up with friends to do nothing but play board games for half a week.
+Another year, another BGGCon in the books. I’ve been attending this convention for the last three years, flying down from Wisconsin to join up with friends to do nothing but play board games for half a week.
 
 What exactly do you do at a board game convention? It’s a pretty simple loop:
 
 -> Wake up 
+
 -> Go to the game library 
+
 -> Check out a game 
--> Go to the game hall 
+
 -> Play game
+
 -> Return game to the library 
+
 -> Check out a game 
+
 -> Play game
--> Repeat for four days
+
+-> Repeat 
 
 One of my favorite things about the convention is wandering around and taking in all of what the thousands of people around me are playing.
 
@@ -66,15 +71,11 @@ charts.replay(data.running_totals(con.checkouts))
 
 ![The game library, consisting of some 6000+ games](assets/images/library.jpeg)
 
-I set up a small Cloud Run job, kicked off by Cloud Scheduler every other minute that asked the Tabletop Events API which copies were checked out, compared that with the last recorded minute, and wrote any changes to BigQuery.[^checkouts]
+BGGCon 2026 had a library of `{python} f"{con.library.height:,}"` games, consisting of `{python} f"{con.library['copies'].sum():,}"` distinct copies. During the convention, anyone with a BGGCon badge can go to the game library and check out a game. The full list of games in the library and availability of copies are [available online via the Tabletop Events API in order to help people find games](https://tabletop.events/conventions/bgg.con-2026/library). 
+
+I set up a small Cloud Run job, kicked off by Cloud Scheduler every other minute that asked the Tabletop Events API which copies were checked out, compared that with the last recorded minute, and stored the status and changes to BigQuery.[^checkouts]
 
 [^checkouts]: No information about who checked out a game was ever collected, as the only information available is whether a copy is checked out or not.
-
-Now, it’s worth noting here that TableTop's API went down for a sustained period on Thursday. I have checked, and re-checked, and re-checked my code to ensure that I was not putting any undue strain on their systems. I set it up to abide by [their API guidelines](https://tabletop.events/developer/Introduction.html#Rate_Limiting), which ask for no more than one request per second (I averaged about 4 per minute).[^polling] 
-
-[^polling]: I tried to be polite with my requests: one request at a time with a pause between pages, polling only every 15 minutes overnight while the library was closed, and backing off for longer and longer whenever a request failed. 
-
-I spent an hour during the outage reviewing  there was an outage, but nonetheless, here is the data.
 
 ```{python}
 charts.timeline(
@@ -85,13 +86,13 @@ charts.timeline(
 )
 ```
 
-The library represents the games and copies available to check out. Every two minutes, I recorded the games that had been checked out.
+Now, it’s worth noting here that TableTop's API went down for a sustained period on Thursday (and for a bit on Sunday as well). I have checked, and re-checked, and re-checked my code to ensure that I was not putting any undue strain on their systems. I set it up to abide by [their API guidelines](https://tabletop.events/developer/Introduction.html#Rate_Limiting), which ask for no more than one request per second (I averaged about 4 per minute).[^polling] 
 
-The data can tell us which games were the most in demand, but we can also look at the types of games that are getting checked out and played over the course of the con.
+[^polling]: I tried to be polite with my requests: one request at a time with a pause between pages, polling only every 15 minutes overnight while the library was closed, and backing off for longer and longer whenever a request failed. 
+
+So, the data is partially incomplete due to the sustained outage on Thursday, but nonetheless we can explore what was collected to see how the convention unfolded, what people were playing, and which games were the most in demand.
 
 ## About the data
-
-The top level numbers:
 
 ```{python}
 day, hour, most = data.busiest_hour(con.checkouts)
@@ -102,6 +103,8 @@ charts.numbers([
     [f"{day} {hour}", f"busiest hour · {most} checkouts"],
 ])
 ```
+
+BGGCon runs from Wednesday to Sunday at noon, but activity tends to really pick up starting on Thursday and grows through the weekend before everyone heads out on Sunday.
 
 ```{python}
 charts.bar_chart(
@@ -120,6 +123,8 @@ charts.hour_bars(
 )
 ```
 
+The busiest hour during the convention was 
+
 ```{python}
 charts.each_day(
     data.by_hour_each_day(con.checkouts),
@@ -129,7 +134,7 @@ charts.each_day(
 )
 ```
 
-Of the X distinct games in the library, ~2800 were actually checked out and played.
+One thing that jumped out to me from looking at the data was how many games *never* get checked out. Less than half of games in the library ever get checked out, and very 
 
 ```{python}
 charts.bar_chart(
@@ -141,7 +146,34 @@ charts.bar_chart(
 )
 ```
 
-Checkout data is interesting, but also potentially misleading: some games have multiple copies, shorter games might
+## What were the hottest games?
+
+The biggest question at the con: what’s hot? The board game hobby is more or less defined by the [Hotness List on BoardGameGeek](https://boardgamegeek.com/hotness), the list of games that are currently drawing the most clicks and attention. New and upcoming games ebb and flow on the Hotness list as board gamers look for the next big game on the horizon.
+
+Every year, there are a handful of *hot* games that draw everyone's attention. The convention staff select a number of games to be set aside in, naturally, the Hot Games Room: these are the games that are expected to be in such high demand that it's better to keep them set up on tables and in play rather than put them in the library.
+
+```{python}
+charts.game_table(
+    data.ranked(table),
+    title="What games were people playing?",
+    subtitle="Checkouts and availability for all games checked out at least once. Click a column to sort by it",
+)
+```
+
+```{python}
+charts.game_list(
+    {
+        "All": data.ranked(table),
+        "Hot Games list": data.ranked(table, hot=True),
+        "Not on the list": data.ranked(table, hot=False),
+    },
+    title="Most in demand",
+    subtitle="Share of the con when every copy was out",
+    note="Placeholder note.",
+    sort=True,
+    search=True,
+)
+```
 
 What I’m interested in is demand and availability: which games were the hardest to get during the con?
 
@@ -157,33 +189,8 @@ charts.facets(
 ``` -->
 
 ```{python}
-charts.game_table(
-    data.ranked(table),
-    title="What games were people playing?",
-    subtitle="Checkouts and availability for all games checked out at least once. Click a column to sort by it",
-)
-```
-
-<!-- 
-```{python}
-charts.dumbbell(
-    data.rank_gap(table, n=25),
-    title="Checked out vs. in demand",
-    subtitle="Each game's rank on both, for the top 25 on either",
-)
-```
--->
-
-```{python}
 charts.lookup("964", title="One game's availability", subtitle="Each cell is 15 minutes")
 ```
-
-## What were the hottest games?
-
-The biggest question at the con: what’s hot? The board game hobby is more or less defined by the Hotness on BGG, the list of games that are currently drawing everyone’s clicks and attention.
-
-At the convention, this amounts to the Hot Games Room, where certain games are designated ahead of time as being ‘hot’ and are set up on tables for people to play.
-
 Naturally, these games were the ones most in demand.
 
 ```{python}
@@ -217,6 +224,24 @@ charts.game_map(
 ## What kinds of games do people tend to play?
 
 ```{python}
+dots, rate = data.by_year(con.games, con.library)
+charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="Every game in the library, by year published")
+```
+
+```{python}
+charts.share(
+    rate,
+    names=data.YEAR_NAMES,
+    ticks=data.YEAR_TICKS,
+    what="Published",
+    top=1,
+    title="Share of library games checked out, by year published",
+)
+```
+
+I plot games based on similarity and highlight,
+
+```{python}
 charts.game_map(
     title="Every game in the library",
     subtitle="Games near each other are similar",
@@ -237,22 +262,6 @@ charts.facets(
 ```
 
 Overwhelmingly, convention goers focus on playing newly published games.
-
-```{python}
-dots, rate = data.by_year(con.games, con.library)
-charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="Every game in the library, by year published")
-```
-
-```{python}
-charts.share(
-    rate,
-    names=data.YEAR_NAMES,
-    ticks=data.YEAR_TICKS,
-    what="Published",
-    top=1,
-    title="Share of library games checked out, by year published",
-)
-```
 
 This is one of the best parts of the convention, it’s your chance to check out and play games you might
 

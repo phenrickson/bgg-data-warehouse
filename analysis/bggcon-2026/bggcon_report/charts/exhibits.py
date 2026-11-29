@@ -144,4 +144,4 @@ def game_map(title, subtitle="", note="", still=False, color="weight", top=None,
 
 def numbers(items):
     """Summary numbers on one line: [[number, label], ...]"""
-    return HTML('<div class="sums">' + "".join(f"<span><b>{n}</b> {t}</span>" for n, t in items) + "</div>")
+    return HTML('<div class="sums">' + "".join(f"<span><b>{n}</b>{t}</span>" for n, t in items) + "</div>")
