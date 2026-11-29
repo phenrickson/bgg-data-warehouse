@@ -306,6 +306,27 @@ function eachDay(el, { H, days }) {
   });
 }
 
+// Average checkouts per clock hour, as bars on eachDay's frame: same height, hour columns, labels and scale.
+// avg: per hour (null if never recorded); days: how many days each average covers; top: eachDay's highest hour.
+function hourBars(el, { H, avg, days, top }) {
+  const most = Math.ceil(top / 100) * 100,
+    ticks = Array.from({ length: most / 100 + 1 }, (_, i) => i * 100),
+    data = avg.map((v, i) => ({ i, v })).filter((d) => d.v != null);
+  plot(el, {
+    heights: [260, 320],
+    left: 36,
+    n: H.length,
+    y: [0, most],
+    tip: (i) => [hr(H[i]), avg[i] == null ? [row('Not recorded', '')] : [row('Average checkouts', avg[i]), row('Days', days[i])]],
+    marks: ({ narrow }) => [
+      ...gridLines(ticks, (v) => v),
+      hourLabels(H, narrow),
+      Plot.rect(data, { x1: (d) => d.i + 0.15, x2: (d) => d.i + 0.85, y1: 0, y2: 'v', rx: 3, fill: 'var(--lit)' }),
+      Plot.text(data, { x: (d) => d.i + 0.5, y: 'v', text: 'v', lineAnchor: 'bottom', dy: -5, className: 'v', fontSize: narrow ? 10 : 12 }),
+    ],
+  });
+}
+
 // Stacked shares by hour. mix: one array of shares per hour, in band order
 function stack(el, { H, n, mix, names }) {
   // the map's complexity scale

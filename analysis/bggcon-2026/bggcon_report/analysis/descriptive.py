@@ -72,15 +72,14 @@ def by_hour_each_day(checkouts):
 
 
 def average_by_hour(checkouts):
-    """Average checkouts in each clock hour, over the days that hour was open and recorded, as bars."""
+    """Average checkouts in each clock hour, over the days that hour was open and recorded.
+
+    On the same hours and scale as by_hour_each_day (top: its highest hour), so the two charts line up.
+    """
     each_day = by_hour_each_day(checkouts)
-    bars = []
-    for i, h in enumerate(each_day["H"]):
-        counts = [day[i] for day in each_day["days"] if day[i] is not None]
-        if counts:
-            label = f"{h % 12 or 12} {'AM' if h < 12 else 'PM'}"
-            bars.append([label.replace(" ", ""), round(sum(counts) / len(counts)), f"{label}, average of {len(counts)} days"])
-    return bars
+    recorded = [[day[i] for day in each_day["days"] if day[i] is not None] for i in range(len(each_day["H"]))]
+    return dict(H=each_day["H"], avg=[round(sum(v) / len(v)) if v else None for v in recorded], days=[len(v) for v in recorded],
+                top=max(v for day in each_day["days"] for v in day if v is not None))
 
 
 def ranked(table, hot=None, year=None, years=None, checkouts=None):

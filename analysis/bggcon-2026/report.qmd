@@ -79,7 +79,7 @@ So, there was an outage, but nonetheless, here is the data.
 ```{python}
 charts.timeline(
     data.timeline(con.checkouts),
-    title="Checkouts through the con",
+    title="Game checkouts during the convention",
     subtitle="Library hours only",
     note="Note the lengthy outage on Thursday, in which no data was collected.",
 )
@@ -111,9 +111,8 @@ charts.bar_chart(
 ```
 
 ```{python}
-charts.bar_chart(
+charts.hour_bars(
     data.average_by_hour(con.checkouts),
-    what="Checkouts",
     title="Checkouts by time of day",
     subtitle="Average per hour, over the days that hour was recorded",
 )
@@ -128,7 +127,7 @@ charts.each_day(
 )
 ```
 
-## Checkouts during the con
+## About the data
 
 Of the X distinct games in the library, ~2800 were actually checked out and played.
 
@@ -183,7 +182,7 @@ charts.dumbbell(
 charts.lookup("964", title="One game's availability", subtitle="Each cell is 15 minutes")
 ```
 
-## What's hot?
+## What were the hottest games?
 
 The biggest question at the con: what’s hot? The board game hobby is more or less defined by the Hotness on BGG, the list of games that are currently drawing everyone’s clicks and attention.
 
