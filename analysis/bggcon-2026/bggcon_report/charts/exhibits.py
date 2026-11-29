@@ -59,15 +59,15 @@ def replay(totals, *, title="", subtitle="", note=""):
     return exhibit("replay", dict(bins=totals), title, subtitle, note)
 
 
-def bar_chart(items, *, what, title, subtitle="", note="", muted=None, heights=None):
+def bar_chart(items, *, what, title="", subtitle="", note="", muted=None, heights=None, left=None):
     """One bar per item. items: [[label, value, tooltip name], ...]. what names the value; muted greys out that many bars from the left.
-    heights: [narrow, wide] in pixels, if not the default."""
-    options = (dict(muted=muted) if muted else {}) | (dict(heights=heights) if heights else {})
+    heights: [narrow, wide] in pixels, if not the default. left: pixels kept clear at the left, to line up with a chart below."""
+    options = (dict(muted=muted) if muted else {}) | (dict(heights=heights) if heights else {}) | (dict(left=left) if left else {})
     return exhibit("barChart", dict(items=items, what=what) | options, title, subtitle, note)
 
 
 
-def pareto(shares, *, title, subtitle="", note=""):
+def pareto(shares, *, title="", subtitle="", note=""):
     """Cumulative share of checkouts against share of library games, most checked out first. shares: descriptive.pareto()."""
     return exhibit("pareto", shares, title, subtitle, note)
 

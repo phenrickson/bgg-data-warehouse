@@ -139,7 +139,6 @@ charts.bar_chart(
 charts.pareto(
     data.pareto(con.games, con.library),
     title="A few games take most of the checkouts",
-    subtitle="Share of all checkouts, by share of library games, most checked out first",
 )
 ```
 

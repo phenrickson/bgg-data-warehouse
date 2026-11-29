@@ -174,12 +174,13 @@ function replay(el, { bins }) {
 }
 
 // Bars: [[label, value, tooltip label]]
-function barChart(el, { items, what, muted = 0, heights = [220, 260] }) {
+function barChart(el, { items, what, muted = 0, heights = [220, 260], left = 0 }) {
   const data = items.map(([label, value], i) => ({ i, label, value, fill: i < muted ? 'var(--never)' : 'var(--lit)' })),
     labels = data.map((d) => ({ x: d.i + 0.5, text: d.label })),
     number = (d) => d.value.toLocaleString();
   plot(el, {
     heights,
+    left,
     top: 22,
     bottom: 26,
     highlightTop: 0,
@@ -199,10 +200,6 @@ function barChart(el, { items, what, muted = 0, heights = [220, 260] }) {
 function pareto(el, { cum, out }) {
   const data = [{ x: 0, y: 0 }, ...cum.map((y, i) => ({ x: i + 1, y }))],
     ticks = [0, 0.25, 0.5, 0.75, 1];
-  legend(el, [
-    ['var(--lit)', 'Share of all checkouts'],
-    ['var(--never)', 'Never checked out'],
-  ]);
   plot(el, {
     heights: [160, 180],
     left: 40,
@@ -215,9 +212,10 @@ function pareto(el, { cum, out }) {
       ...gridLines(ticks, pc),
       Plot.areaY(data, { x: 'x', y: 'y', fill: 'var(--lit)', fillOpacity: 0.2 }),
       Plot.line(data, { x: 'x', y: 'y', stroke: 'var(--lit)', strokeWidth: 2 }),
-      Plot.text([{ x: (out * 100 + 100) / 2, y: 0.5 }], { x: 'x', y: 'y', text: () => `${pc(1 - out)} of games never checked out`, fill: 'var(--muted)' }),
+      Plot.text([{ x: out * 100, y: 0 }], { x: 'x', y: 'y', text: () => `${pc(1 - out)} of games never checked out`, textAnchor: 'start', dx: 10, dy: -10, fill: 'var(--muted)' }),
       Plot.dot([{ x: 10, y: cum[9] }], { x: 'x', y: 'y', r: 4, fill: 'var(--lit)' }),
-      Plot.text([{ x: 10, y: cum[9] }], { x: 'x', y: 'y', text: () => `Top 10% of games → ${pc(cum[9])} of checkouts`, textAnchor: 'start', dx: 10, dy: 8, fill: 'var(--fg)' }),
+      Plot.ruleX([10], { y1: 0, y2: cum[9], stroke: 'var(--lit)', strokeDasharray: '3 3' }),
+      Plot.text([{ x: 10, y: 0 }], { x: 'x', y: 'y', text: () => `Top 10% of games: ${pc(cum[9])} of checkouts`, textAnchor: 'start', dx: 8, dy: -10, fill: 'var(--fg)' }),
       bottomText(ticks.map((t) => ({ x: t * 100, text: pc(t) })), 20),
       Plot.ruleY([0], { stroke: 'var(--border)' }),
     ],
