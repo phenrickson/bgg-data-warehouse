@@ -39,7 +39,7 @@ charts.setup(table)
 ::::::: op
 
 ::: op-title
-# BGGCon 2026 at a glance
+# BGGCon 2026 At a Glance
 
 Every checkout from the BGGCon game library, recorded minute by minute over five days in Dallas: what people played, what was hardest to get, and when.
 :::
@@ -60,7 +60,7 @@ charts.numbers([
 
 ::: op-top
 ```{python}
-charts.timeline(data.timeline(con.checkouts), heights=[140, 140])
+charts.timeline(data.timeline(con.checkouts), heights=[110, 110])
 ```
 :::
 
@@ -78,7 +78,7 @@ charts.game_map(
     still=True,
     color="unavailable",
     top=0.8,
-    height=300,
+    height=330,
 )
 ```
 :::
@@ -86,10 +86,10 @@ charts.game_map(
 ::: op-right
 ```{python}
 charts.game_list(
-    {"All": data.ranked(table)[:6]},
+    {"All": data.ranked(table)[:7]},
     title="Most in demand games",
     subtitle="Share of the con when every copy was out",
-    height=276,
+    height=322,
 )
 ```
 :::
