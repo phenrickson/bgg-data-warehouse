@@ -60,7 +60,7 @@ charts.numbers([
 
 ::: op-top
 ```{python}
-charts.timeline(data.timeline(con.checkouts), heights=[110, 110])
+charts.timeline(data.timeline(con.checkouts), heights=[136, 136])
 ```
 :::
 
