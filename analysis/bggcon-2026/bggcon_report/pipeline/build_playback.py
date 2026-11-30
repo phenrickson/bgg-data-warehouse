@@ -101,7 +101,7 @@ for i in wide:
     lab[i] = 101 + part[i]
 # Region names. Each names the region holding its first example; regions not listed get no label.
 NAMES = [("Engine-builders", ["SETI: Search for Extraterrestrial Intelligence", "Dune: Imperium"]), ("Adventure & co-op", ["Gloomhaven", "Arkham Horror"]), ("Puzzly & abstract", ["Cascadia", "Calico"]),
-         ("Trains & economic", ["Brass: Birmingham", "Age of Steam"]), ("Area control", ["Root", "Rising Sun"]), ("Trick-taking & card games", ["SCOUT", "The Crew: The Quest for Planet Nine"]), ("Party & social deduction", ["Codenames", "The Resistance"]),
+         ("Trains & networks", ["Brass: Birmingham", "Age of Steam"]), ("Trick-taking & card games", ["SCOUT", "The Crew: The Quest for Planet Nine"]), ("Party & social deduction", ["Codenames", "The Resistance"]),
          ("Family & dexterity", ["Rhino Hero", "ICECOOL"]), ("Wargames", ["Twilight Struggle", "Undaunted: Normandy"])]
 REG, used = [], {}
 for name, ex in NAMES:
