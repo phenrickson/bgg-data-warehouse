@@ -99,10 +99,10 @@ wide = np.where(lab == lab[at["Brass: Birmingham"]])[0]
 part = dict(zip(wide, KMeans(4, n_init=20, random_state=1).fit_predict(P[wide])))
 for i in wide:
     lab[i] = 101 + part[i]
-# PLACEHOLDER names (Phil's to write). Each names the region holding its first example; regions not listed get no label.
-NAMES = [("Modern strategy", ["SETI: Search for Extraterrestrial Intelligence", "Dune: Imperium"]), ("Co-op adventures", ["Gloomhaven", "Arkham Horror"]), ("Puzzly tile-layers", ["Cascadia", "Calico"]),
+# Region names. Each names the region holding its first example; regions not listed get no label.
+NAMES = [("Engine-builders", ["SETI: Search for Extraterrestrial Intelligence", "Dune: Imperium"]), ("Adventure & co-op", ["Gloomhaven", "Arkham Horror"]), ("Puzzly & abstract", ["Cascadia", "Calico"]),
          ("Trains & economic", ["Brass: Birmingham", "Age of Steam"]), ("Area control", ["Root", "Rising Sun"]), ("Trick-taking & card games", ["SCOUT", "The Crew: The Quest for Planet Nine"]), ("Party & social deduction", ["Codenames", "The Resistance"]),
-         ("Kids & dexterity", ["Rhino Hero", "ICECOOL"]), ("Wargames", ["Twilight Struggle", "Undaunted: Normandy"])]
+         ("Family & dexterity", ["Rhino Hero", "ICECOOL"]), ("Wargames", ["Twilight Struggle", "Undaunted: Normandy"])]
 REG, used = [], {}
 for name, ex in NAMES:
     ids = [next(i for i, g in enumerate(rows) if g["n"] == x) for x in ex]
