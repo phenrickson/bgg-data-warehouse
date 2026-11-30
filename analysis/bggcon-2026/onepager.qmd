@@ -53,7 +53,7 @@ charts.numbers([
     [f"{con.games.height:,}", "different games checked out"],
     [f"{con.library.height - con.games.height:,}", "games never checked out"],
     [f"{day} {hour}", f"busiest hour ({most} checkouts)"],
-    [str(oldest["year"]), f"oldest game checked out ({oldest['name']})"],
+    [oldest["name"], f"oldest game checked out ({oldest['year']})"],
 ])
 ```
 :::
