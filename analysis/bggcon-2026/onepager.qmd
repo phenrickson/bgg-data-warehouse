@@ -39,29 +39,35 @@ charts.setup(table)
 ::::::: op
 
 ::: op-title
-::: op-head
 # BGGCon 2026 at a glance
 
 Every checkout from the BGGCon game library, recorded minute by minute over five days in Dallas: what people played, what was hardest to get, and when.
 :::
 
+::: op-top
 ```{python}
 charts.numbers([
     [f"{len(con.checkouts):,}", "checkouts"],
     [f"{con.games.height:,}", "different games"],
 ])
 ```
-:::
 
-::: op-top
 ```{python}
-charts.timeline(data.timeline(con.checkouts), heights=[185, 185])
+charts.timeline(data.timeline(con.checkouts), heights=[160, 160])
+```
+
+```{python}
+day, hour, most = data.busiest_hour(con.checkouts)
+charts.numbers([
+    [f"{day} {hour}", f"busiest hour ({most} checkouts)"],
+    [f"{con.library.height - con.games.height:,}", "games never checked out"],
+])
 ```
 :::
 
 ::: op-left
 ```{python}
-charts.facets({"Checkouts": data.top_games(table, "checkouts", n=12)}, title="Most checked out games")
+charts.facets({"Checkouts": data.top_games(table, "checkouts", n=15)}, title="Most checked out games")
 ```
 :::
 
