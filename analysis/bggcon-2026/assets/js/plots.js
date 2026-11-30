@@ -105,7 +105,7 @@ function timeline(el, bins) {
 
 // The timeline replayed on a loop: bars appear through the con while counters beside it run up.
 // bins: [[start minute, checkouts, checkouts so far, games so far]]. Holds the whole con for a moment, then starts over.
-function replay(el, { bins }) {
+function replay(el, { bins, still = false, heights = [170, 210] }) {
   const wrap = make('div', 'replay', el),
     chart = make('div', 'rc', wrap),
     side = make('div', 'rt', wrap);
@@ -118,7 +118,7 @@ function replay(el, { bins }) {
     bottom = 26,
     most = Math.ceil(Math.max(...bins.map((b) => b[1])) / 20) * 20;
   plot(chart, {
-    heights: [170, 210],
+    heights,
     left,
     top,
     bottom,
@@ -159,7 +159,7 @@ function replay(el, { bins }) {
     when.textContent = stamp(t + 15);
     side.classList.toggle('down', down);
   };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return frame(bins.length - 1);
+  if (still || matchMedia('(prefers-reduced-motion: reduce)').matches) return frame(bins.length - 1);
   const SECONDS = 14, // one pass through the con
     HOLD = 2.5; // the whole con, before starting over
   let start = null;

@@ -54,9 +54,10 @@ def timeline(counts, *, title, subtitle="", note=""):
     return exhibit("timeline", counts, title, subtitle, note)
 
 
-def replay(totals, *, title="", subtitle="", note=""):
-    """The timeline drawing itself on a loop, with running counts beside it. totals: descriptive.running_totals()."""
-    return exhibit("replay", dict(bins=totals), title, subtitle, note)
+def replay(totals, *, title="", subtitle="", note="", still=False, heights=None):
+    """The timeline drawing itself on a loop, with running counts beside it. totals: descriptive.running_totals().
+    still: the whole con at once, no animation. heights: [narrow, wide] in pixels."""
+    return exhibit("replay", dict(bins=totals) | (dict(still=True) if still else {}) | (dict(heights=heights) if heights else {}), title, subtitle, note)
 
 
 def bar_chart(items, *, what, title="", subtitle="", note="", muted=None, heights=None, left=None, x_label=None, y_label=None):

@@ -6,6 +6,13 @@ format:
     theme: none
     embed-resources: true
     css: [assets/report.css, assets/onepager.css]
+    include-after-body:
+      text: |
+        <script>
+        // the canvas is drawn at 1920x1050, then scaled to fit the window
+        const fitPage = () => document.body.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1050)})`;
+        fitPage(); addEventListener('resize', fitPage);
+        </script>
 execute:
   echo: false
   warning: false
@@ -31,33 +38,11 @@ charts.setup(table)
 
 ::::::: op
 
-:::: op-top
-::: op-nums
+::: op-top
 ```{python}
-day, hour, most = data.busiest_hour(con.checkouts)
-days = sorted(data.by_day(con.checkouts), key=lambda d: d[1], reverse=True)
-went_out = con.games.height
-charts.numbers([
-    [f"{len(con.checkouts):,}", "checkouts over five days"],
-    [f"{con.library.height:,}", f"games in the library ({con.library['copies'].sum():,} copies)"],
-    [f"{went_out / con.library.height:.0%}", "of games went out at least once"],
-    [days[0][2], f"busiest day, {days[0][1]:,} checkouts"],
-    [f"{day} {hour}", f"busiest hour, {most} checkouts"],
-])
+charts.replay(data.running_totals(con.checkouts), still=True, heights=[190, 190])
 ```
 :::
-
-::: op-days
-```{python}
-charts.each_day(
-    data.by_hour_each_day(con.checkouts),
-    totals=data.by_day(con.checkouts),
-    title="Checkouts, hour by hour",
-    heights=[190, 190],
-)
-```
-:::
-::::
 
 ::: op-left
 ```{python}
@@ -78,7 +63,7 @@ charts.game_map(
     still=True,
     color="unavailable",
     top=0.8,
-    height=300,
+    height=330,
 )
 ```
 :::
