@@ -53,7 +53,7 @@ charts.numbers([
 ```
 
 ```{python}
-charts.timeline(data.timeline(con.checkouts), title="Checkouts over the con", subtitle="Wednesday to Sunday, library hours only", heights=[140, 140])
+charts.timeline(data.timeline(con.checkouts), heights=[150, 150])
 ```
 
 ```{python}
