@@ -236,7 +236,7 @@ function pareto(el, { cum, out, games, total, heights = [176, 196], yLabel = tru
 }
 
 // Share of games checked out, one bar per column of dots. rate: [games, checked out]
-function share(el, { rate, names, ticks, what, max }) {
+function share(el, { rate, names, ticks, what, max, heights = [210, 250] }) {
   const sum = (k) => rate.reduce((t, r) => t + r[k], 0),
     average = sum(1) / sum(0),
     data = rate.map(([all, out], i) => ({ i, all, out, value: out / all })),
@@ -246,7 +246,7 @@ function share(el, { rate, names, ticks, what, max }) {
     ['var(--fg)', `All games (${pc(average)})`, '2px dashed'],
   ]);
   plot(el, {
-    heights: [210, 250],
+    heights,
     left: 40,
     bottom: 28,
     n: names.length,
@@ -437,5 +437,46 @@ function stack(el, { H, n, mix, names }) {
       hourLabels(H, narrow),
       Plot.rect(data, { x1: (d) => d.i + 0.05, x2: (d) => d.i + 0.95, y1: 'y1', y2: 'y2', fill: 'fill', ...inset }),
     ],
+  });
+}
+
+// Each game's demand early in the con against late, a panel per group, stacked. groups: [[title, [[id, name, early, late], ...]], ...]
+// Shares, so 0 to 1 on y. Names sit by the right-hand ends, pushed apart where they'd overlap.
+function slopes(el, { groups, heights = [190, 190] }) {
+  const apart = (ys, top, bottom) => {
+    // ys in drawing order -> the same, at least 15px apart, kept inside top..bottom
+    const o = ys.map((y, i) => ({ i, y })).sort((a, b) => a.y - b.y);
+    for (let k = 1; k < o.length; k++) o[k].y = Math.max(o[k].y, o[k - 1].y + 15);
+    const over = Math.max(0, o.at(-1).y - bottom);
+    o.forEach((e) => (e.y = Math.max(top, e.y - over)));
+    return Object.fromEntries(o.map((e) => [e.i, e.y]));
+  };
+  groups.forEach(([title, rows], gi) => {
+    const p = make('div', '', el),
+      color = gi === 0 ? 'var(--w2)' : 'var(--w0)';
+    if (gi) p.style.marginTop = '14px';
+    fit(p, (w) => {
+      const H = heights[w < 520 ? 0 : 1],
+        T = 40,
+        B = 8,
+        x0 = 44,
+        x1 = Math.round(Math.min(w * 0.4, 240)),
+        y = (v) => T + (1 - v) * (H - T - B),
+        left = apart(rows.map((r) => y(r[2])), T, H - B),
+        right = apart(rows.map((r) => y(r[3])), T, H - B);
+      let o =
+        `<text x="0" y="14" style="fill:${color};font-weight:600;font-size:14px">${esc(title)}</text>` +
+        `<text x="${x0}" y="32" text-anchor="middle">Wed–Thu</text><text x="${x1}" y="32" text-anchor="middle">Fri–Sat</text>` +
+        [x0, x1].map((x) => `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="var(--border)"/>`).join('');
+      rows.forEach(([, name, a, b], i) => {
+        o +=
+          `<line x1="${x0}" y1="${y(a)}" x2="${x1}" y2="${y(b)}" stroke="${color}" stroke-width="2"/>` +
+          `<circle cx="${x0}" cy="${y(a)}" r="3.5" fill="${color}"/><circle cx="${x1}" cy="${y(b)}" r="3.5" fill="${color}"/>` +
+          `<text x="${x0 - 8}" y="${left[i] + 4}" text-anchor="end">${pc(a)}</text>` +
+          `<text x="${x1 + 8}" y="${right[i] + 4}">${pc(b)}</text>` +
+          `<text class="nm" x="${x1 + 48}" y="${right[i] + 4}">${esc(name)}</text>`;
+      });
+      p.innerHTML = svg(w, H, o);
+    });
   });
 }

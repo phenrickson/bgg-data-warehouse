@@ -31,6 +31,7 @@ import polars as pl
 
 from bggcon_report.analysis import complexity_by_hour as hours
 from bggcon_report.analysis import descriptive as data
+from bggcon_report.analysis import patterns
 from bggcon_report.analysis.availability import GAP_SPANS
 from bggcon_report.charts import exhibits as charts
 from bggcon_report.readers import flat_files
@@ -129,9 +130,9 @@ n = len(xs)
 gini = sum((2 * i - n - 1) * x for i, x in enumerate(xs, 1)) / (n * sum(xs))
 charts.pareto(
     shares,
-    title="A few games take most of the checkouts",
-    subtitle=f"The top 10% of games took {shares['cum'][9]:.0%} of checkouts (Gini coefficient {gini:.2f})",
-    heights=[400, 400],
+    title=f"The top 10% of games took {shares['cum'][9]:.0%} of checkouts",
+    subtitle=f"Share of all checkouts, most checked out games first. Gini coefficient {gini:.2f}",
+    heights=[380, 380],
     y_label=False,
 )
 ```
@@ -146,38 +147,46 @@ charts.dots(
     ticks=data.YEAR_TICKS,
     what="Published",
     title="New releases get checked out the most",
-    subtitle="Every game in the library, by year published",
-    heights=[380, 380],
+    subtitle="Every game in the library by year published, and the share of each year's games checked out",
+    heights=[190, 190],
 )
+charts.share(rate, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", top=1, heights=[150, 150])
 ```
 :::
 
 ::: op-c
 ```{python}
-charts.lookup(
-    "463605",
-    search=False,
-    title="Checkouts aren't demand",
-    subtitle="Hell of a Deal was the most checked out game, but with five copies it was often sitting in the library. Class of '89 had one copy, out 90% of the con.",
+charts.slopes(
+    patterns.shifts(5),
+    title="What got hotter, and what cooled off",
+    subtitle="Share of the time every copy was out, early in the con against late",
+    heights=[200, 200],
 )
-```
-
-```{python}
-charts.lookup("442093", search=False)
 ```
 :::
 
 ::: op-d
 ```{python}
 by_hour = hours.summary(hours.load(), rng)
-charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day", heights=[380, 380])
+charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day", heights=[340, 340])
 ```
 :::
 
 ::: op-e
 ```{python}
 party = hours.summary(hours.load(hours.in_category("Party Game")), rng)
-charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Party games come out at night", subtitle="Share of checkouts that were party games", heights=[380, 380])
+charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Party games come out at night", subtitle="Share of checkouts that were party games", heights=[340, 340])
+```
+:::
+
+::: op-f
+```{python}
+charts.game_list(
+    {"Off the list": data.ranked(table, hot=False)[:6]},
+    title="Just as hard to get, without the Hot Games room",
+    subtitle="Most in demand games that weren't on the Hot Games list",
+    height=276,
+)
 ```
 :::
 

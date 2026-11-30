@@ -80,6 +80,23 @@ def groups():
             "Night games": top(lambda r: r["night"]), "Daytime games": top(lambda r: r["day"])}
 
 
+
+def shifts(n=5):
+    """The n games that got hotter and the n that cooled off most, with the two averages groups() ranks them by.
+
+    {"Got hotter": [[game id, name, early, late], ...], "Cooled off": [...]}: early is average demand Wed noon-Thu, late Fri-Sat, as shares.
+    """
+    rows = []
+    for g in games.iter_rows(named=True):
+        if not g["copies"] or g["checkouts"] < MIN_CHECKOUTS or g["name"] in LEFT_OUT:
+            continue
+        line, _ = demand(by_hour(all_out_steps(g)))
+        early, late = np.nanmean(line[HOURS < 48]), np.nanmean(line[HOURS >= 48])
+        rows.append([g["game"], g["name"], round(float(early), 3), round(float(late), 3)])
+    by_shift = sorted(rows, key=lambda r: r[3] - r[2])
+    return {"Got hotter": by_shift[::-1][:n], "Cooled off": by_shift[:n]}
+
+
 if __name__ == "__main__":
     by_id = game_rows()
     for name, ids in groups().items():
