@@ -46,7 +46,7 @@ From this folder:
 
 Then open `data/bggcon-2026/report.html`. `onepager.qmd` and `multipager.qmd` render the same way; their HTML is left in this folder, untracked. Every page is one self-contained file (chart code, libraries and data inlined), so it can be sent as is.
 
-The pages keep Python running between renders (`daemon: true`). After changing anything under `bggcon_report/`, render with `--execute-daemon-restart`, or the old code is used.
+The pages keep Python running between renders while previewing (`daemon: true`); a plain `quarto render` starts fresh. When previewing, after changing anything under `bggcon_report/` (or rebuilding `playback.json`), restart with `--execute-daemon-restart`, or the old code and data are used.
 
 The one-pager and multipager are drawn on fixed 1920×1080 canvases and scaled to the window, so they look the same at any size. Panel heights are set in the `.qmd` files and `assets/onepager.css` / `assets/multipager.css`; charts given `fill` take the height left in their grid cell.
 
