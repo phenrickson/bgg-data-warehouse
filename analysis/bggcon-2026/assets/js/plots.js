@@ -29,10 +29,11 @@ const hourLabels = (H, narrow) => {
 // Draws a chart at the width it has, and again when that changes.
 // heights: [narrow, wide]; y: [low, high]; n: how many columns (none: x is in pixels); tip(i): [title, rows] for a column.
 // marks(size) gives the marks; size has narrow, width, height and column (a column's width in pixels).
-function plot(el, { heights, left = 0, top = 8, bottom = 30, n, y, tip, highlightTop = top, marks }) {
+// fill: as tall as the box it sits in allows (see room), in place of heights.
+function plot(el, { heights, fill = false, left = 0, top = 8, bottom = 30, n, y, tip, highlightTop = top, marks }) {
   fit(el, (width) => {
     const narrow = width < 520,
-      height = heights[narrow ? 0 : 1],
+      height = fill ? room(el) : heights[narrow ? 0 : 1],
       highlight = tip ? [raw(hovs(left, n, width, highlightTop, height - bottom))] : [];
     const chart = Plot.plot({
       width,
@@ -200,11 +201,12 @@ function barChart(el, { items, what, muted = 0, heights = [220, 260], left = 0, 
 }
 
 // Cumulative share of checkouts by share of library games, most checked out first. cum[i]: share for the top i + 1 percent.
-function pareto(el, { cum, out, games, total, heights = [176, 196], yLabel = true }) {
+function pareto(el, { cum, out, games, total, heights = [176, 196], fill = false, yLabel = true }) {
   const data = [{ x: 0, y: 0 }, ...cum.map((y, i) => ({ x: i + 1, y }))],
     ticks = [0, 0.25, 0.5, 0.75, 1];
   plot(el, {
     heights,
+    fill,
     left: 40,
     bottom: 44,
     n: 100,

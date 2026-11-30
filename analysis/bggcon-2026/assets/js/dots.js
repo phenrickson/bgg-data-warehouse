@@ -3,7 +3,9 @@
 // Sized like the map: area is the measure to the power 0.7.
 // games: [name, value, checkouts, column, demand]; ticks: [[position in columns, label, show when narrow]]
 // heights: [narrow, wide], the most pixels the chart may take, like the other charts; the dots shrink until they fit.
-function dots(el, { games: G, names, ticks, what, heights = [260, 320] }) {
+// fill: as tall as the box it sits in, axis at the bottom (see room). xLabel: a name under the axis, spaced like pareto's so the two line up.
+function dots(el, { games: G, names, ticks, what, heights = [260, 320], fill = false, xLabel = '' }) {
+  const B = xLabel ? 46.5 : 34; // from the bottom of the chart to the bottom of the dots
   const top = { c: Math.max(...GAMES.map((g) => g.c)), p: 100 },
     at = { c: 2, p: 4 },
     base = (n) => (n ? 6.4 * Math.sqrt((n / top[by]) ** 0.7) : 1.2),
@@ -60,13 +62,13 @@ function dots(el, { games: G, names, ticks, what, heights = [260, 320] }) {
     for (const p of P) {
       x.fillStyle = v(p.g[2] ? (by === 'c' ? '--lit' : '--hot') : '--never');
       x.beginPath();
-      x.arc(p.x, H - 34 - p.y, p.r, 0, 7);
+      x.arc(p.x, H - B - p.y, p.r, 0, 7);
       x.fill();
     }
     x.strokeStyle = v('--border');
     x.beginPath();
-    x.moveTo(0, H - 31.5);
-    x.lineTo(w, H - 31.5);
+    x.moveTo(0, H - B + 2.5);
+    x.lineTo(w, H - B + 2.5);
     x.stroke();
     x.fillStyle = v('--muted');
     x.font = getComputedStyle(el).fontFamily && '13px ' + getComputedStyle(el).fontFamily;
@@ -76,17 +78,19 @@ function dots(el, { games: G, names, ticks, what, heights = [260, 320] }) {
         x.fillText(
           t,
           Math.max(x.measureText(t).width / 2, Math.min(w - x.measureText(t).width / 2, (at * w) / names.length)),
-          H - 12,
+          H - B + 22,
         );
+    if (xLabel) x.fillText(xLabel, w / 2, H - B + 40);
   };
   const layout = () => {
     f = Math.max(0.62, Math.min(1, w / 900));
     place();
-    const height = heights[w < 520 ? 0 : 1];
+    const height = fill ? room(C) : heights[w < 520 ? 0 : 1];
     while (H > height && f > 0.2) {
       f *= 0.92;
       place();
     }
+    if (fill) H = height; // the dots sit on the axis, at the bottom
     draw();
   };
   const place = () => {
@@ -117,7 +121,7 @@ function dots(el, { games: G, names, ticks, what, heights = [260, 320] }) {
       }
       tallest = Math.max(tallest, y);
     });
-    H = Math.ceil(tallest) + 38;
+    H = Math.ceil(tallest) + B + 4;
   };
   fit(el, (width) => {
     w = width;
@@ -127,7 +131,7 @@ function dots(el, { games: G, names, ticks, what, heights = [260, 320] }) {
   C.onpointermove = (e) => {
     const b = C.getBoundingClientRect(),
       mx = e.clientX - b.left,
-      my = H - 34 - (e.clientY - b.top);
+      my = H - B - (e.clientY - b.top);
     let best = null,
       bd = 3;
     for (const p of P) {

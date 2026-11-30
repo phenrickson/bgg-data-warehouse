@@ -67,10 +67,10 @@ def bar_chart(items, *, what, title="", subtitle="", note="", muted=None, height
 
 
 
-def pareto(shares, *, title="", subtitle="", note="", heights=None, y_label=True):
+def pareto(shares, *, title="", subtitle="", note="", heights=None, fill=False, y_label=True):
     """Cumulative share of checkouts against share of library games, most checked out first. shares: descriptive.pareto().
-    heights: [narrow, wide] in pixels. y_label=False drops the "Share of checkouts" label."""
-    options = (dict(heights=heights) if heights else {}) | ({} if y_label else dict(yLabel=False))
+    heights: [narrow, wide] in pixels. fill: as tall as the box it sits in. y_label=False drops the "Share of checkouts" label."""
+    options = (dict(heights=heights) if heights else {}) | (dict(fill=True) if fill else {}) | ({} if y_label else dict(yLabel=False))
     return exhibit("pareto", shares | options, title, subtitle, note)
 
 def hour_bars(averages, *, title, subtitle="", note=""):
@@ -109,9 +109,11 @@ def dumbbell(panels, *, title, subtitle="", note=""):
     return exhibit("dumbbell", panels, title, subtitle, note)
 
 
-def dots(games, *, names, ticks, what, title, subtitle="", note="", heights=None):
-    """Every library game as a dot, in columns. games, names: from descriptive.by_year() or by_complexity(). heights: [narrow, wide], the most pixels."""
-    return exhibit("dots", dict(games=games, names=names, ticks=ticks, what=what) | (dict(heights=heights) if heights else {}), title, subtitle, note)
+def dots(games, *, names, ticks, what, title, subtitle="", note="", heights=None, fill=False, x_label=None):
+    """Every library game as a dot, in columns. games, names: from descriptive.by_year() or by_complexity(). heights: [narrow, wide], the most pixels.
+    fill: as tall as the box it sits in, axis at the bottom. x_label: a name under the axis, spaced like pareto's so the axes line up."""
+    options = (dict(heights=heights) if heights else {}) | (dict(fill=True) if fill else {}) | (dict(xLabel=x_label) if x_label else {})
+    return exhibit("dots", dict(games=games, names=names, ticks=ticks, what=what) | options, title, subtitle, note)
 
 
 def share(rate, *, names, ticks, what, top, title="", subtitle="", note="", heights=None):

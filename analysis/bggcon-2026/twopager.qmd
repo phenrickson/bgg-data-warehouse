@@ -132,7 +132,7 @@ charts.pareto(
     shares,
     title=f"The top 10% of games took {shares['cum'][9]:.0%} of checkouts",
     subtitle=f"Share of all checkouts, most checked out games first. Gini coefficient {gini:.2f}",
-    heights=[387, 387],  # sized so this x-axis lines up with the year chart's beside it
+    fill=True,
     y_label=False,
 )
 ```
@@ -148,7 +148,8 @@ charts.dots(
     what="Published",
     title="New releases get checked out the most",
     subtitle="Every game in the library, by year published",
-    heights=[370, 370],
+    fill=True,
+    x_label="Year published",
 )
 ```
 :::

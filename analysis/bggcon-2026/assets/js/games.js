@@ -381,16 +381,13 @@ function facetPanels(el, { by, panels, height = panels.length > 1 ? 900 : 440, f
     grid_ = make('div', one ? 'facets one' : 'facets', box);
   box.style.maxHeight = `min(${height}px, 80vh)`;
   box.onscroll = hide; // taller than this scrolls
-  let room = Infinity; // rows that fit, with fillCell
+  let rows = Infinity; // rows that fit, with fillCell
   if (fillCell) {
     box.style.maxHeight = 'none';
-    let c = box.parentElement;
-    while (c.parentElement && getComputedStyle(c).overflow !== 'hidden') c = c.parentElement;
-    const k = c.offsetHeight / c.getBoundingClientRect().height || 1; // undo any scaling of the page
-    room = Math.floor(((c.getBoundingClientRect().bottom - box.getBoundingClientRect().top) * k - 22 - 2 - 16) / RH); // 22: the header row; 16: room left below, like the charts beside it
+    rows = Math.floor((room(box) - 22 - 2 - 16) / RH); // 22: the header row; 16: room left below, like the charts beside it
   }
   for (const [t, full] of all) {
-    const list = full.slice(0, room);
+    const list = full.slice(0, rows);
     const c = make('div', 'facet', grid_);
     if (t) make('h4', '', c).textContent = t;
     const p = make('div', 'fp', c);

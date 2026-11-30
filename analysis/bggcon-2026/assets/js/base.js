@@ -33,6 +33,13 @@ addEventListener('scroll', hide, { passive: true });
 const n1 = (n, w) => n.toLocaleString() + ' ' + w + (n === 1 ? '' : 's');
 
 // ---- helpers
+// The height left for a chart, from its top to the bottom of the box it sits in (the nearest ancestor that clips), in the page's own pixels even when the page is scaled.
+function room(el) {
+  let c = el.parentElement;
+  while (c.parentElement && getComputedStyle(c).overflow !== 'hidden') c = c.parentElement;
+  const k = c.offsetHeight / c.getBoundingClientRect().height || 1;
+  return Math.floor((c.getBoundingClientRect().bottom - el.getBoundingClientRect().top) * k);
+}
 function fit(el, f) {
   // draw now, and again whenever the width changes
   let last = 0;
