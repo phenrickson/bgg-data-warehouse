@@ -67,7 +67,7 @@ charts.numbers([
 
 ::: op-left
 ```{python}
-charts.facets({"Checkouts": data.top_games(table, "checkouts", n=40)}, title="Most checked out games", fill=True)
+charts.facets({"Checkouts": data.top_games(table, "checkouts", n=40)}, title="Most checked out games", subtitle="Times checked out during the con", fill=True)
 ```
 :::
 
@@ -89,6 +89,7 @@ charts.game_map(
 charts.game_list(
     {"All": data.ranked(table)[:7]},
     title="Most in demand games",
+    subtitle="Share of the con when every copy was out",
     height=322,
 )
 ```
@@ -96,21 +97,21 @@ charts.game_list(
 
 ::: op-b1
 ```{python}
-charts.pareto(data.pareto(con.games, con.library), title="A few games take most of the checkouts", heights=[250, 250], y_label=False)
+charts.pareto(data.pareto(con.games, con.library), title="A few games take most of the checkouts", subtitle="Share of all checkouts, most checked out games first", heights=[228, 228], y_label=False)
 ```
 :::
 
 ::: op-b2
 ```{python}
 dots, rate = data.by_year(con.games, con.library)
-charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="New releases get checked out the most", heights=[220, 220])
+charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="New releases get checked out the most", subtitle="Every game in the library, by year published", heights=[200, 200])
 ```
 :::
 
 ::: op-b3
 ```{python}
 by_hour = hours.summary(hours.load(), rng)
-charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", heights=[200, 200])
+charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day", heights=[180, 180])
 ```
 :::
 
