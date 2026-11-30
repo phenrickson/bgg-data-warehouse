@@ -1,0 +1,119 @@
+---
+pagetitle: "BGGCon 2026 at a glance"
+format:
+  html:
+    minimal: true
+    theme: none
+    embed-resources: true
+    css: [assets/report.css, assets/onepager.css]
+execute:
+  echo: false
+  warning: false
+  daemon: true
+---
+
+```{python}
+import numpy as np
+import polars as pl
+
+from bggcon_report.analysis import complexity_by_hour as hours
+from bggcon_report.analysis import descriptive as data
+from bggcon_report.analysis import patterns
+from bggcon_report.charts import exhibits as charts
+from bggcon_report.charts import trends
+
+rng = np.random.default_rng(1999)
+from bggcon_report.readers import flat_files
+con = flat_files.load()
+table = data.games_table(con.games)
+charts.setup(table)
+```
+
+::::::: op
+
+:::: op-top
+::: op-nums
+```{python}
+day, hour, most = data.busiest_hour(con.checkouts)
+days = sorted(data.by_day(con.checkouts), key=lambda d: d[1], reverse=True)
+went_out = con.games.height
+charts.numbers([
+    [f"{len(con.checkouts):,}", "checkouts over five days"],
+    [f"{con.library.height:,}", f"games in the library ({con.library['copies'].sum():,} copies)"],
+    [f"{went_out / con.library.height:.0%}", "of games went out at least once"],
+    [days[0][2], f"busiest day, {days[0][1]:,} checkouts"],
+    [f"{day} {hour}", f"busiest hour, {most} checkouts"],
+])
+```
+:::
+
+::: op-days
+```{python}
+charts.each_day(
+    data.by_hour_each_day(con.checkouts),
+    totals=data.by_day(con.checkouts),
+    title="Checkouts, hour by hour",
+)
+```
+:::
+::::
+
+::: op-left
+```{python}
+charts.game_list(
+    {"Hot Games Room": data.ranked(table, hot=True)[:12]},
+    title="Hottest games: the Hot Games Room",
+    subtitle="Share of the con when every copy was out",
+)
+```
+:::
+
+::: op-map
+```{python}
+charts.game_map(
+    title="Every game in the library, by demand",
+    subtitle="Games near each other are similar; color is the share of the con when every copy was out",
+    still=True,
+    color="unavailable",
+    top=0.8,
+)
+```
+:::
+
+::: op-right
+```{python}
+charts.game_list(
+    {"Library shelves": data.ranked(table, hot=False)[:12]},
+    title="Hottest games: off the Hot list",
+    subtitle="Share of the con when every copy was out",
+)
+```
+:::
+
+::: op-b1
+```{python}
+by_hour = hours.summary(hours.load(), rng)
+charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day")
+```
+:::
+
+::: op-b2
+```{python}
+party = hours.summary(hours.load(hours.in_category("Party Game")), rng)
+charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Party games come out at night", subtitle="Share of checkouts that were party games")
+```
+:::
+
+::: op-b3
+```{python}
+groups = patterns.groups()
+charts.demand_trends(
+    {name: trends.cards(groups[name][:3], patterns.HALF_LIFE) for name in ["Got hotter", "Cooled off"]},
+    strip=trends.D,
+    title="How demand changed over the con",
+    subtitle="How often every copy was out lately",
+)
+```
+:::
+
+:::::::

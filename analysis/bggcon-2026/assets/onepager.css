@@ -1,0 +1,9 @@
+/* The one-page summary: a fixed 1920x900 canvas to screenshot and paste into a slide under its title bar. Controls are hidden; it's a picture. */
+body{display:block;width:1920px;height:900px;padding:20px 28px;box-sizing:border-box;overflow:hidden;font-size:14px;background:var(--bg)}
+.op{display:grid;grid-template-columns:1fr 1.5fr 1fr;grid-template-rows:auto 1fr auto;grid-template-areas:"top top top" "left map right" "b1 b2 b3";gap:12px 36px;height:100%}
+.op-top{grid-area:top;display:grid;grid-template-columns:560px 1fr;gap:36px;align-items:center}
+.op-left{grid-area:left}.op-map{grid-area:map}.op-right{grid-area:right}.op-b1{grid-area:b1}.op-b2{grid-area:b2}.op-b3{grid-area:b3}
+.op>div,.op-top>div{min-width:0;min-height:0;overflow:hidden}
+.op figure{margin:0}
+.op .sums{margin:0;gap:14px 32px}
+.op .bar,.op .src,.op .cmap .ctl,.op .cmap .row,.op .cmap .top,.op input[type=search]{display:none!important}
