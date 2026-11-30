@@ -44,24 +44,23 @@ charts.setup(table)
 Every checkout from the BGGCon game library, recorded minute by minute over five days in Dallas: what people played, what was hardest to get, and when.
 :::
 
-::: op-top
-```{python}
-charts.numbers([
-    [f"{len(con.checkouts):,}", "checkouts"],
-    [f"{con.games.height:,}", "different games"],
-])
-```
-
-```{python}
-charts.timeline(data.timeline(con.checkouts), heights=[150, 150])
-```
-
+::: op-kpis
 ```{python}
 day, hour, most = data.busiest_hour(con.checkouts)
+oldest = con.games.filter(pl.col("year") > 0).sort("year").row(0, named=True)
 charts.numbers([
-    [f"{day} {hour}", f"busiest hour ({most} checkouts)"],
+    [f"{len(con.checkouts):,}", "checkouts"],
+    [f"{con.games.height:,}", "different games checked out"],
     [f"{con.library.height - con.games.height:,}", "games never checked out"],
+    [f"{day} {hour}", f"busiest hour ({most} checkouts)"],
+    [str(oldest["year"]), f"oldest game checked out ({oldest['name']})"],
 ])
+```
+:::
+
+::: op-top
+```{python}
+charts.timeline(data.timeline(con.checkouts), heights=[140, 140])
 ```
 :::
 
@@ -79,7 +78,7 @@ charts.game_map(
     still=True,
     color="unavailable",
     top=0.8,
-    height=330,
+    height=300,
 )
 ```
 :::
@@ -87,31 +86,31 @@ charts.game_map(
 ::: op-right
 ```{python}
 charts.game_list(
-    {"All": data.ranked(table)[:7]},
+    {"All": data.ranked(table)[:6]},
     title="Most in demand games",
     subtitle="Share of the con when every copy was out",
-    height=322,
+    height=276,
 )
 ```
 :::
 
 ::: op-b1
 ```{python}
-charts.pareto(data.pareto(con.games, con.library), title="A few games take most of the checkouts", subtitle="Share of all checkouts, most checked out games first", heights=[236, 236], y_label=False)
+charts.pareto(data.pareto(con.games, con.library), title="A few games take most of the checkouts", subtitle="Share of all checkouts, most checked out games first", heights=[216, 216], y_label=False)
 ```
 :::
 
 ::: op-b2
 ```{python}
 dots, rate = data.by_year(con.games, con.library)
-charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="New releases get checked out the most", subtitle="Every game in the library, by year published", heights=[210, 210])
+charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="New releases get checked out the most", subtitle="Every game in the library, by year published", heights=[190, 190])
 ```
 :::
 
 ::: op-b3
 ```{python}
 by_hour = hours.summary(hours.load(), rng)
-charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day", heights=[210, 210])
+charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day", heights=[190, 190])
 ```
 :::
 
