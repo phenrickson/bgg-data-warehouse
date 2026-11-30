@@ -107,9 +107,9 @@ def dumbbell(panels, *, title, subtitle="", note=""):
     return exhibit("dumbbell", panels, title, subtitle, note)
 
 
-def dots(games, *, names, ticks, what, title, subtitle="", note=""):
-    """Every library game as a dot, in columns. games, names: from descriptive.by_year() or by_complexity()."""
-    return exhibit("dots", dict(games=games, names=names, ticks=ticks, what=what), title, subtitle, note)
+def dots(games, *, names, ticks, what, title, subtitle="", note="", heights=None):
+    """Every library game as a dot, in columns. games, names: from descriptive.by_year() or by_complexity(). heights: [narrow, wide], the most pixels."""
+    return exhibit("dots", dict(games=games, names=names, ticks=ticks, what=what) | (dict(heights=heights) if heights else {}), title, subtitle, note)
 
 
 def share(rate, *, names, ticks, what, top, title, subtitle="", note=""):

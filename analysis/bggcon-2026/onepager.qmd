@@ -9,7 +9,7 @@ format:
     include-after-body:
       text: |
         <script>
-        // the canvas is drawn at 1920x1050, then scaled to fit the window
+        // the canvas is drawn at 1920x1080, then scaled to fit the window
         const fitPage = () => document.body.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1050)})`;
         fitPage(); addEventListener('resize', fitPage);
         </script>
@@ -38,6 +38,10 @@ charts.setup(table)
 
 ::::::: op
 
+::: op-title
+# BGGCon 2026 at a glance
+:::
+
 ::: op-top
 ```{python}
 charts.replay(data.running_totals(con.checkouts), still=True, heights=[190, 190])
@@ -47,10 +51,9 @@ charts.replay(data.running_totals(con.checkouts), still=True, heights=[190, 190]
 ::: op-left
 ```{python}
 charts.game_list(
-    {"Hot Games Room": data.ranked(table, hot=True)[:12]},
-    title="Hottest games: the Hot Games Room",
-    subtitle="Share of the con when every copy was out",
-    height=276,
+    {"All": data.ranked(table)[:7]},
+    title="Most in demand games",
+    height=322,
 )
 ```
 :::
@@ -58,50 +61,39 @@ charts.game_list(
 ::: op-map
 ```{python}
 charts.game_map(
-    title="Every game in the library, by demand",
-    subtitle="Games near each other are similar; color is the share of the con when every copy was out",
+    title="The most in-demand games were new, modern strategy games",
+    subtitle="Similar games sit together; the brighter the orange, the more of the con every copy was out",
     still=True,
     color="unavailable",
     top=0.8,
-    height=330,
+    height=360,
 )
 ```
 :::
 
 ::: op-right
 ```{python}
-charts.game_list(
-    {"Library shelves": data.ranked(table, hot=False)[:12]},
-    title="Hottest games: off the Hot list",
-    subtitle="Share of the con when every copy was out",
-    height=276,
-)
+charts.facets({"Checkouts": data.top_games(table, "checkouts", n=12)}, title="Most checked out games")
 ```
 :::
 
 ::: op-b1
 ```{python}
-by_hour = hours.summary(hours.load(), rng)
-charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day", heights=[230, 230])
+charts.pareto(data.pareto(con.games, con.library), title="A few games take most of the checkouts")
 ```
 :::
 
 ::: op-b2
 ```{python}
-party = hours.summary(hours.load(hours.in_category("Party Game")), rng)
-charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Party games come out at night", subtitle="Share of checkouts that were party games", heights=[230, 230])
+dots, rate = data.by_year(con.games, con.library)
+charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="New releases get checked out the most", heights=[220, 220])
 ```
 :::
 
 ::: op-b3
 ```{python}
-groups = patterns.groups()
-charts.demand_trends(
-    {"": trends.cards([groups["Got hotter"][0], groups["Cooled off"][0]], patterns.HALF_LIFE)},
-    strip=trends.D,
-    title="How demand changed over the con",
-    subtitle="Left: the game that got hottest. Right: the one that cooled off most",
-)
+by_hour = hours.summary(hours.load(), rng)
+charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", heights=[200, 200])
 ```
 :::
 

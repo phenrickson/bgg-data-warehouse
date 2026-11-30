@@ -221,11 +221,12 @@ function pareto(el, { cum, out, games, total }) {
       ...gridLines(ticks, pc),
       Plot.areaY(data, { x: 'x', y: 'y', fill: 'var(--lit)', fillOpacity: 0.2 }),
       Plot.line(data, { x: 'x', y: 'y', stroke: 'var(--lit)', strokeWidth: 2 }),
-      Plot.text([{ x: out * 100, y: 0 }], { x: 'x', y: 'y', text: () => `${pc(1 - out)} of games never checked out`, textAnchor: 'start', dx: 10, dy: -10, fill: 'var(--muted)' }),
+      Plot.text([{ x: 100, y: 1 }], { x: 'x', y: 'y', text: () => `${pc(1 - out)} of games never checked out`, textAnchor: 'end', dx: -8, dy: 16, fill: 'var(--muted)' }), // top right, inside the grey, clear of the top-10% label
       Plot.dot([{ x: 10, y: cum[9] }], { x: 'x', y: 'y', r: 4, fill: 'var(--lit)' }),
       Plot.ruleX([10], { y1: 0, y2: cum[9], stroke: 'var(--lit)', strokeDasharray: '3 3' }),
       Plot.text([{ x: 10, y: 0 }], { x: 'x', y: 'y', text: () => `Top 10% of games: ${pc(cum[9])} of checkouts`, textAnchor: 'start', dx: 8, dy: -10, fill: 'var(--fg)' }),
-      bottomText(ticks.map((t) => ({ x: t * 100, text: pc(t) })), 20),
+      bottomText(ticks.slice(0, -1).map((t) => ({ x: t * 100, text: pc(t) })), 20),
+      bottomText([{ x: 100, text: '100%' }], 20, { textAnchor: 'end' }), // inside the right edge
       bottomText([{ x: 50, text: 'Share of library games' }], 38, { fill: 'var(--muted)' }),
       Plot.text([{ x: 0, y: 1 }], { x: 'x', y: 'y', text: () => 'Share of checkouts', textAnchor: 'start', dx: 6, dy: 12, fill: 'var(--muted)' }),
       Plot.ruleY([0], { stroke: 'var(--border)' }),
