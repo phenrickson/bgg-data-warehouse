@@ -67,9 +67,11 @@ def bar_chart(items, *, what, title="", subtitle="", note="", muted=None, height
 
 
 
-def pareto(shares, *, title="", subtitle="", note=""):
-    """Cumulative share of checkouts against share of library games, most checked out first. shares: descriptive.pareto()."""
-    return exhibit("pareto", shares, title, subtitle, note)
+def pareto(shares, *, title="", subtitle="", note="", heights=None, y_label=True):
+    """Cumulative share of checkouts against share of library games, most checked out first. shares: descriptive.pareto().
+    heights: [narrow, wide] in pixels. y_label=False drops the "Share of checkouts" label."""
+    options = (dict(heights=heights) if heights else {}) | ({} if y_label else dict(yLabel=False))
+    return exhibit("pareto", shares | options, title, subtitle, note)
 
 def hour_bars(averages, *, title, subtitle="", note=""):
     """Average checkouts per clock hour, drawn on each_day's frame so the two line up. averages: descriptive.average_by_hour()."""

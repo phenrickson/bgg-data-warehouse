@@ -200,11 +200,11 @@ function barChart(el, { items, what, muted = 0, heights = [220, 260], left = 0, 
 }
 
 // Cumulative share of checkouts by share of library games, most checked out first. cum[i]: share for the top i + 1 percent.
-function pareto(el, { cum, out, games, total }) {
+function pareto(el, { cum, out, games, total, heights = [176, 196], yLabel = true }) {
   const data = [{ x: 0, y: 0 }, ...cum.map((y, i) => ({ x: i + 1, y }))],
     ticks = [0, 0.25, 0.5, 0.75, 1];
   plot(el, {
-    heights: [176, 196],
+    heights,
     left: 40,
     bottom: 44,
     n: 100,
@@ -229,7 +229,7 @@ function pareto(el, { cum, out, games, total }) {
       bottomText(ticks.slice(0, -1).map((t) => ({ x: t * 100, text: pc(t) })), 20),
       bottomText([{ x: 100, text: '100%' }], 20, { textAnchor: 'end' }), // inside the right edge
       bottomText([{ x: 50, text: 'Share of library games' }], 38, { fill: 'var(--muted)' }),
-      Plot.text([{ x: 0, y: 1 }], { x: 'x', y: 'y', text: () => 'Share of checkouts', textAnchor: 'start', dx: 6, dy: 12, fill: 'var(--muted)' }),
+      yLabel ? Plot.text([{ x: 0, y: 1 }], { x: 'x', y: 'y', text: () => 'Share of checkouts', textAnchor: 'start', dx: 6, dy: 12, fill: 'var(--muted)' }) : null,
       Plot.ruleY([0], { stroke: 'var(--border)' }),
     ],
   });

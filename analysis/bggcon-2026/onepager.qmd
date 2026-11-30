@@ -39,37 +39,29 @@ charts.setup(table)
 ::::::: op
 
 ::: op-title
+::: op-head
 # BGGCon 2026 at a glance
 
 Every checkout from the BGGCon game library, recorded minute by minute over five days in Dallas: what people played, what was hardest to get, and when.
 :::
 
-::: op-top
 ```{python}
-charts.timeline(data.timeline(con.checkouts), heights=[160, 160])
-```
-
-```{python}
-day, hour, most = data.busiest_hour(con.checkouts)
-days = sorted(data.by_day(con.checkouts), key=lambda d: d[1], reverse=True)
 charts.numbers([
     [f"{len(con.checkouts):,}", "checkouts"],
     [f"{con.games.height:,}", "different games"],
-    [f"{con.library.height:,}", "games in the library"],
-    [f"{con.games.height / con.library.height:.0%}", "checked out at least once"],
-    [days[0][2], f"busiest day ({days[0][1]:,})"],
-    [f"{day} {hour}", f"busiest hour ({most})"],
 ])
+```
+:::
+
+::: op-top
+```{python}
+charts.timeline(data.timeline(con.checkouts), heights=[185, 185])
 ```
 :::
 
 ::: op-left
 ```{python}
-charts.game_list(
-    {"All": data.ranked(table)[:7]},
-    title="Most in demand games",
-    height=322,
-)
+charts.facets({"Checkouts": data.top_games(table, "checkouts", n=12)}, title="Most checked out games")
 ```
 :::
 
@@ -81,20 +73,24 @@ charts.game_map(
     still=True,
     color="unavailable",
     top=0.8,
-    height=360,
+    height=380,
 )
 ```
 :::
 
 ::: op-right
 ```{python}
-charts.facets({"Checkouts": data.top_games(table, "checkouts", n=12)}, title="Most checked out games")
+charts.game_list(
+    {"All": data.ranked(table)[:7]},
+    title="Most in demand games",
+    height=322,
+)
 ```
 :::
 
 ::: op-b1
 ```{python}
-charts.pareto(data.pareto(con.games, con.library), title="A few games take most of the checkouts")
+charts.pareto(data.pareto(con.games, con.library), title="A few games take most of the checkouts", heights=[250, 250], y_label=False)
 ```
 :::
 
