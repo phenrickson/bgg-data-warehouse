@@ -140,13 +140,15 @@ function games(el, { views, search = false, sort = false, height = 448 }) {
 }
 
 // One game, day by day, in 15-minute cells; search to pick it.
-function lookup(el, first) {
+// opts: { game: BGG id shown first, search: false for just that game, with no search box }
+function lookup(el, { game: first, search = true }) {
   const bar = document.createElement('div');
   bar.className = 'bar';
   el.before(bar);
   const wrap = make('div', 'pick', bar),
     input = make('input', '', wrap),
     menu = make('div', 'menu', wrap);
+  wrap.hidden = !search;
   input.type = 'search';
   input.setAttribute('aria-label', 'Find a game');
   input.setAttribute('role', 'combobox');
@@ -223,7 +225,7 @@ function lookup(el, first) {
   }
   function draw() {
     if (!w) return;
-    info.textContent = `${n1(g.k, 'copy').replace('copys', 'copies')} · ${n1(g.c, 'checkout')} · every copy out ${g.p.toFixed(0)}% of the con`;
+    info.textContent = `${search ? '' : name(g) + ' · '}${n1(g.k, 'copy').replace('copys', 'copies')} · ${n1(g.c, 'checkout')} · every copy out ${g.p.toFixed(0)}% of the con`;
     const sm = w < 520,
       L = 40,
       T = 22,

@@ -116,9 +116,11 @@ def share(rate, *, names, ticks, what, top, title, subtitle="", note=""):
     return exhibit("share", dict(rate=rate, names=names, ticks=ticks, what=what, max=top), title, subtitle, note)
 
 
-def lookup(game, *, title, subtitle="", note=""):
-    """One game's availability, with a search box. game: the BGG id shown first."""
-    return exhibit("lookup", game, title, subtitle, note)
+def lookup(game, *, title, subtitle="", note="", search=True):
+    """One game's availability. game: the BGG id shown (first, with search).
+    search=False shows just that game, with no search box.
+    """
+    return exhibit("lookup", dict(game=game, search=search), title, subtitle, note)
 
 
 def hourly(summary, *, ticks, title, subtitle="", note="", percent=False):
