@@ -23,7 +23,7 @@ function games(el, { views, search = false, sort = false, height = 448 }) {
       bar,
       'Sort',
       [
-        ['p', 'Time all out'],
+        ['p', 'Demand'],
         ['c', 'Checkouts'],
       ],
       'p',
@@ -44,7 +44,7 @@ function games(el, { views, search = false, sort = false, height = 448 }) {
     };
   }
   legend(el, [
-    ['var(--lit)', 'Every copy out'],
+    ['var(--hot)', 'Every copy out'],
     ['var(--never)', 'Available'],
     [HATCH, 'Not observed'],
   ]);
@@ -111,7 +111,7 @@ function games(el, { views, search = false, sort = false, height = 448 }) {
       if (g.k)
         o +=
           A.seg.map((s) => `<rect x="${s.x}" y="${y}" width="${s.w}" height="${H}" fill="var(--never)"/>`).join('') +
-          bars(A, g.ao, 'var(--lit)', y, H) +
+          bars(A, g.ao, 'var(--hot)', y, H) +
           bars(
             A,
             CON.U.filter(([a, b]) => b - a > 5),
@@ -123,7 +123,7 @@ function games(el, { views, search = false, sort = false, height = 448 }) {
       o += `<text class="v" x="${w}" y="${y + 13}" text-anchor="end">${by === 'c' ? g.c : g.p == null ? '' : g.p.toFixed(0) + '%'}</text><rect data-i="${a + i}" x="0" y="${y0}" width="${w}" height="${RH}" fill="transparent"/>`;
     });
     layer.innerHTML = svg(w, part.length * RH, o) + names;
-    head.querySelector('text:last-child').textContent = by === 'c' ? 'Count' : 'All out';
+    head.querySelector('text:last-child').textContent = by === 'c' ? 'Checkouts' : 'Demand';
   }
   box.onscroll = () => {
     paint();
@@ -153,7 +153,7 @@ function lookup(el, first) {
   menu.hidden = true;
   const info = make('span', 'count', bar);
   legend(el, [
-    ['var(--lit)', 'Every copy out'],
+    ['var(--hot)', 'Every copy out'],
     ['var(--some)', 'Some copies out'],
     ['var(--never)', 'None out'],
     [HATCH, 'Not observed'],
@@ -237,7 +237,7 @@ function lookup(el, first) {
       C.push(Array.from({ length: 64 }, (_, q) => cell(d, q)));
       C[d].forEach((c, q) => {
         if (c)
-          o += `<rect x="${(L + q * cw).toFixed(2)}" y="${T + d * RH + 1}" width="${Math.max(1, cw - (sm ? 0.5 : 1.2)).toFixed(2)}" height="${RH - 4}" rx="${sm ? 0 : 1.5}" fill="${{ u: 'url(#ht-lk)', o: 'var(--lit)', s: 'var(--some)', a: 'var(--never)' }[c.t]}"/>`;
+          o += `<rect x="${(L + q * cw).toFixed(2)}" y="${T + d * RH + 1}" width="${Math.max(1, cw - (sm ? 0.5 : 1.2)).toFixed(2)}" height="${RH - 4}" rx="${sm ? 0 : 1.5}" fill="${{ u: 'url(#ht-lk)', o: 'var(--hot)', s: 'var(--some)', a: 'var(--never)' }[c.t]}"/>`;
       });
     }
     el.innerHTML = svg(w, T + 5 * RH, o);
