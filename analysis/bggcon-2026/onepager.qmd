@@ -6,8 +6,6 @@ format:
     theme: none
     embed-resources: true
     css: [assets/report.css, assets/onepager.css]
-    include-in-header:
-      text: <script>document.documentElement.dataset.theme = 'light'</script>
 execute:
   echo: false
   warning: false

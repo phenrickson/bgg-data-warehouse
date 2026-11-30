@@ -1,4 +1,4 @@
-/* The one-page summary: a fixed 1920x1050 canvas, light, to screenshot and paste under a slide's title bar.
+/* The one-page summary: a fixed 1920x1050 canvas to screenshot and paste under a slide's title bar.
    Rows have fixed heights and each chart is given a height to fit its cell (see onepager.qmd). Controls are hidden; it's a picture. */
 body{display:block;width:1920px;height:1050px;margin:0;padding:24px 32px;box-sizing:border-box;overflow:hidden;font-size:14px}
 .op{display:grid;grid-template-columns:1fr 1.5fr 1fr;grid-template-rows:250px 390px 330px;grid-template-areas:"top top top" "left map right" "b1 b2 b3";gap:16px 40px}
