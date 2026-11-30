@@ -132,7 +132,7 @@ charts.pareto(
     shares,
     title=f"The top 10% of games took {shares['cum'][9]:.0%} of checkouts",
     subtitle=f"Share of all checkouts, most checked out games first. Gini coefficient {gini:.2f}",
-    heights=[414, 414],  # the year chart's 370, plus the 44px of labels under this axis: the two x-axes line up
+    heights=[387, 387],  # sized so this x-axis lines up with the year chart's beside it
     y_label=False,
 )
 ```
