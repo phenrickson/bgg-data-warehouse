@@ -265,7 +265,8 @@ function lookup(el, first) {
 // Top games as bars, one panel per group, all on the same scale. by: 'c' checkouts, 'p' share of the con with every copy out
 // Checkouts and unavailability side by side, one row per game. Click a column's header to sort by it; ranks follow the sort.
 // ids: the games to list. Games with no copy count have no unavailability and sort last on it.
-function gameTable(el, { ids, height = 560 }) {
+// sort: the column it opens sorted by, high to low: 'c' checkouts or 'p' demand.
+function gameTable(el, { ids, height = 560, sort = 'c' }) {
   legend(el, []).innerHTML = '<span><b class="hotname">Bold</b> = in the Hot Games room</span>';
   const list = ids.map((b) => byId.get(b)),
     maxC = Math.max(...list.map((g) => g.c)),
@@ -276,7 +277,7 @@ function gameTable(el, { ids, height = 560 }) {
       { key: 'c', label: 'Checkouts', value: (g) => g.c },
       { key: 'p', label: 'Demand', value: (g) => g.p },
     ];
-  let sortBy = 'c',
+  let sortBy = sort,
     up = false; // false: high to low (A to Z for names)
   const box = make('div', 'rbox', el),
     table = make('table', 'gt', box);

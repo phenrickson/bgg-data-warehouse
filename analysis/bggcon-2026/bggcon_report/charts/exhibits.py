@@ -94,9 +94,11 @@ def game_list(views, *, title, subtitle="", note="", sort=False, search=False):
     return exhibit("games", options | dict(views=[[name, ids] for name, ids in views.items()]), title, subtitle, note)
 
 
-def game_table(ids, *, title, subtitle="", note=""):
-    """A sortable table of games: copies, checkouts and share of the con unavailable. ids: the games to list."""
-    return exhibit("gameTable", dict(ids=ids), title, subtitle, note)
+def game_table(ids, *, title, subtitle="", note="", sort="checkouts"):
+    """A sortable table of games: copies, checkouts and share of the con unavailable. ids: the games to list.
+    sort: the column it opens sorted by, "checkouts" or "demand".
+    """
+    return exhibit("gameTable", dict(ids=ids, sort=dict(checkouts="c", demand="p")[sort]), title, subtitle, note)
 
 
 def dumbbell(panels, *, title, subtitle="", note=""):
