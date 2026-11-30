@@ -2,8 +2,8 @@
 // checkouts (blue) and demand (orange, the share of the con with every copy out).
 // Sized like the map: area is the measure to the power 0.7.
 // games: [name, value, checkouts, column, demand]; ticks: [[position in columns, label, show when narrow]]
-// height, if given: the most pixels the dots may take; they shrink until they fit.
-function dots(el, { games: G, names, ticks, what, height }) {
+// heights: [narrow, wide], the most pixels the chart may take, like the other charts; the dots shrink until they fit.
+function dots(el, { games: G, names, ticks, what, heights = [260, 320] }) {
   const top = { c: Math.max(...GAMES.map((g) => g.c)), p: 100 },
     at = { c: 2, p: 4 },
     base = (n) => (n ? 6.4 * Math.sqrt((n / top[by]) ** 0.7) : 1.2),
@@ -82,7 +82,8 @@ function dots(el, { games: G, names, ticks, what, height }) {
   const layout = () => {
     f = Math.max(0.62, Math.min(1, w / 900));
     place();
-    while (height && H > height && f > 0.2) {
+    const height = heights[w < 520 ? 0 : 1];
+    while (H > height && f > 0.2) {
       f *= 0.92;
       place();
     }
