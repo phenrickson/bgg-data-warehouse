@@ -2,7 +2,7 @@
 // top: share of the con, all copies out, that gets the hottest in-demand color.
 // The map of every library game. still: the whole con at once, with no playback or controls; color: weight, category or unavailable.
 const RMIN = 4; // the scatter's lowest rating
-R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatter = false } = {}) => {
+R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatter = false, height } = {}) => {
   // Times: minutes since Wed 18 Nov 00:00 Chicago. O = library hours, U = not-observed windows.
   // Playback time p runs over open hours only (nights are skipped): total length = sum of O.
   const $ = (i) => root.querySelector(`[data-m="${i}"]`),
@@ -219,7 +219,7 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
     layout();
     dpr = devicePixelRatio || 1;
     W = $('wrap').clientWidth;
-    H = Math.round(Math.min(W * (W < 560 ? 1.1 : 0.9), 640));
+    H = height || Math.round(Math.min(W * (W < 560 ? 1.1 : 0.9), 640));
     map.width = W * dpr;
     map.height = H * dpr;
     map.style.height = H + 'px';

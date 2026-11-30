@@ -6,6 +6,8 @@ format:
     theme: none
     embed-resources: true
     css: [assets/report.css, assets/onepager.css]
+    include-in-header:
+      text: <script>document.documentElement.dataset.theme = 'light'</script>
 execute:
   echo: false
   warning: false
@@ -53,6 +55,7 @@ charts.each_day(
     data.by_hour_each_day(con.checkouts),
     totals=data.by_day(con.checkouts),
     title="Checkouts, hour by hour",
+    heights=[190, 190],
 )
 ```
 :::
@@ -64,6 +67,7 @@ charts.game_list(
     {"Hot Games Room": data.ranked(table, hot=True)[:12]},
     title="Hottest games: the Hot Games Room",
     subtitle="Share of the con when every copy was out",
+    height=276,
 )
 ```
 :::
@@ -76,6 +80,7 @@ charts.game_map(
     still=True,
     color="unavailable",
     top=0.8,
+    height=300,
 )
 ```
 :::
@@ -86,6 +91,7 @@ charts.game_list(
     {"Library shelves": data.ranked(table, hot=False)[:12]},
     title="Hottest games: off the Hot list",
     subtitle="Share of the con when every copy was out",
+    height=276,
 )
 ```
 :::
@@ -93,14 +99,14 @@ charts.game_list(
 ::: op-b1
 ```{python}
 by_hour = hours.summary(hours.load(), rng)
-charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day")
+charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day", heights=[230, 230])
 ```
 :::
 
 ::: op-b2
 ```{python}
 party = hours.summary(hours.load(hours.in_category("Party Game")), rng)
-charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Party games come out at night", subtitle="Share of checkouts that were party games")
+charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Party games come out at night", subtitle="Share of checkouts that were party games", heights=[230, 230])
 ```
 :::
 
@@ -108,10 +114,10 @@ charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Party
 ```{python}
 groups = patterns.groups()
 charts.demand_trends(
-    {name: trends.cards(groups[name][:3], patterns.HALF_LIFE) for name in ["Got hotter", "Cooled off"]},
+    {"": trends.cards([groups["Got hotter"][0], groups["Cooled off"][0]], patterns.HALF_LIFE)},
     strip=trends.D,
     title="How demand changed over the con",
-    subtitle="How often every copy was out lately",
+    subtitle="Left: the game that got hottest. Right: the one that cooled off most",
 )
 ```
 :::

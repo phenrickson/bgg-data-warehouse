@@ -278,7 +278,7 @@ function share(el, { rate, names, ticks, what, max }) {
 }
 
 // Value by clock hour: all days, each day, and the range chance alone would give.
-function hourly(el, { S, ticks, percent }) {
+function hourly(el, { S, ticks, percent, heights = [260, 320] }) {
   const format = percent ? pc : two,
     average = S.H.map((_, i) => ({ x: i + 0.5, value: S.m[i], low: S.band[0][i], high: S.band[1][i] })),
     byDay = S.days.flatMap((values, day) => values.map((v, i) => ({ x: i + 0.5, day, value: v ?? NaN })));
@@ -288,7 +288,7 @@ function hourly(el, { S, ticks, percent }) {
     ['var(--bandc)', 'Range from chance alone'],
   ]);
   plot(el, {
-    heights: [260, 320],
+    heights,
     left: 40,
     n: S.H.length,
     y: [ticks[0], ticks.at(-1)],
@@ -314,7 +314,7 @@ function hourly(el, { S, ticks, percent }) {
 
 // Checkouts per clock hour, one line per day. days: Wed-Sun, null = closed or not recorded
 // totals, if given: [[day, checkouts, name]] Wed-Sun, drawn as bars to the right of the lines, largest first.
-function eachDay(el, { H, days, totals }) {
+function eachDay(el, { H, days, totals, heights = [260, 320] }) {
   const color = (day) => `var(--day-${day + 1})`,
     most = Math.ceil(Math.max(...days.flat()) / 100) * 100,
     ticks = Array.from({ length: most / 100 + 1 }, (_, i) => i * 100),
@@ -336,10 +336,10 @@ function eachDay(el, { H, days, totals }) {
     lines = document.createElement('div');
     pair.append(lines, bars);
     el.append(pair);
-    dayTotals(bars, totals, color);
+    dayTotals(bars, totals, color, heights);
   }
   plot(lines, {
-    heights: [260, 320],
+    heights,
     left: 36,
     n: H.length,
     y: [0, most],
@@ -356,7 +356,7 @@ function eachDay(el, { H, days, totals }) {
 }
 
 // Each day's checkouts as horizontal bars, largest at the top, beside eachDay's lines and the same height.
-function dayTotals(el, totals, color) {
+function dayTotals(el, totals, color, heights = [200, 320]) {
   const data = totals.map(([label, value], day) => ({ label, value, day })).sort((a, b) => b.value - a.value),
     most = Math.max(...data.map((d) => d.value));
   fit(el, (width) => {
@@ -364,7 +364,7 @@ function dayTotals(el, totals, color) {
     el.replaceChildren(
       Plot.plot({
         width,
-        height: narrow ? 200 : 320,
+        height: heights[narrow ? 0 : 1],
         marginLeft: 40,
         marginRight: 0,
         marginTop: 8,

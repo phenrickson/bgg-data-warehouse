@@ -76,11 +76,11 @@ def hour_bars(averages, *, title, subtitle="", note=""):
     return exhibit("hourBars", averages, title, subtitle, note)
 
 
-def each_day(counts, *, totals=None, title, subtitle="", note=""):
+def each_day(counts, *, totals=None, title, subtitle="", note="", heights=None):
     """Checkouts per hour, one line per day. counts: descriptive.by_hour_each_day().
     totals: descriptive.by_day(), drawn as bars beside the lines.
     """
-    return exhibit("eachDay", counts | (dict(totals=totals) if totals else {}), title, subtitle, note)
+    return exhibit("eachDay", counts | (dict(totals=totals) if totals else {}) | (dict(heights=heights) if heights else {}), title, subtitle, note)
 
 
 def facets(views, *, title, subtitle="", note=""):
@@ -88,9 +88,9 @@ def facets(views, *, title, subtitle="", note=""):
     return exhibit("facets", dict(views=[[label, panels] for label, panels in views.items()]), title, subtitle, note)
 
 
-def game_list(views, *, title, subtitle="", note="", sort=False, search=False):
-    """A list of games with a tab per view. views: {tab name: [game id, ...]}."""
-    options = (dict(sort=True) if sort else {}) | (dict(search=True) if search else {})
+def game_list(views, *, title, subtitle="", note="", sort=False, search=False, height=None):
+    """A list of games with a tab per view. views: {tab name: [game id, ...]}. height: pixels before the list scrolls."""
+    options = (dict(sort=True) if sort else {}) | (dict(search=True) if search else {}) | (dict(height=height) if height else {})
     return exhibit("games", options | dict(views=[[name, ids] for name, ids in views.items()]), title, subtitle, note)
 
 
@@ -123,9 +123,9 @@ def lookup(game, *, title="", subtitle="", note="", search=True):
     return exhibit("lookup", dict(game=game, search=search), title, subtitle, note)
 
 
-def hourly(summary, *, ticks, title, subtitle="", note="", percent=False):
-    """Averages by hour, with the range chance would give. summary: complexity_by_hour.summary()."""
-    return exhibit("hourly", dict(S=summary, ticks=ticks) | (dict(percent=True) if percent else {}), title, subtitle, note)
+def hourly(summary, *, ticks, title, subtitle="", note="", percent=False, heights=None):
+    """Averages by hour, with the range chance would give. summary: complexity_by_hour.summary(). heights: [narrow, wide] in pixels."""
+    return exhibit("hourly", dict(S=summary, ticks=ticks) | (dict(percent=True) if percent else {}) | (dict(heights=heights) if heights else {}), title, subtitle, note)
 
 
 def stack(summary, mix, *, names, title, subtitle="", note=""):
@@ -138,7 +138,7 @@ def demand_trends(views, *, strip, title, subtitle="", note=""):
     return exhibit("trends", dict(views=[[name, cards] for name, cards in views.items()], strip=strip), title, subtitle, note)
 
 
-def game_map(title, subtitle="", note="", still=False, color="weight", top=None, scatter=False):
+def game_map(title, subtitle="", note="", still=False, color="weight", top=None, scatter=False, height=None):
     """The map: with playback, or still=True for the whole con at once, colored by weight, category or unavailable (in demand).
     top is the share of the con, with every copy out, that gets the hottest in-demand color (default: about half).
     scatter puts complexity on x and average rating on y in place of the map.
@@ -146,7 +146,7 @@ def game_map(title, subtitle="", note="", still=False, color="weight", top=None,
     Needs build_playback.py to have run (it writes playback.json).
     """
     i = f"x{next(_ids)}"
-    opts = _json(dict(still=still or scatter, color=color, scatter=scatter) | (dict(top=top) if top else {}))
+    opts = _json(dict(still=still or scatter, color=color, scatter=scatter) | (dict(top=top) if top else {}) | (dict(height=height) if height else {}))
     src = f'<div class="src">{note}</div>' if note else ""
     data = (DATA / "playback.json").read_text(encoding="utf-8")
     load = "" if getattr(game_map, "loaded", False) else "const MAPDATA=" + data + ";" + _read("js/map.js")
