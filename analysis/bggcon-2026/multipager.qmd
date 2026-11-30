@@ -200,42 +200,72 @@ When each copy was out, in 15-minute steps, Wednesday to Sunday.
 ::: op-a
 ```{python}
 g = con.games.filter(pl.col("game") == "123570").row(0, named=True)  # Strike
-charts.lookup("123570", search=False, title=f"{g['name']} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+shelf = con.library.filter(pl.col("game") == "123570")["name"][0]  # the name it had in the library
+charts.lookup("123570", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
 ```
 :::
 
 ::: op-b
 ```{python}
 g = con.games.filter(pl.col("game") == "964").row(0, named=True)  # Kapitän Wackelpudding
-charts.lookup("964", search=False, title=f"{g['name']} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+shelf = con.library.filter(pl.col("game") == "964")["name"][0]  # the name it had in the library
+charts.lookup("964", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
 ```
 :::
 
 ::: op-c
 ```{python}
 g = con.games.filter(pl.col("game") == "209282").row(0, named=True)  # Picassimo
-charts.lookup("209282", search=False, title=f"{g['name']} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+shelf = con.library.filter(pl.col("game") == "209282")["name"][0]  # the name it had in the library
+charts.lookup("209282", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
 ```
 :::
 
 ::: op-d
 ```{python}
 g = con.games.filter(pl.col("game") == "291453").row(0, named=True)  # SCOUT
-charts.lookup("291453", search=False, title=f"{g['name']} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+shelf = con.library.filter(pl.col("game") == "291453")["name"][0]  # the name it had in the library
+charts.lookup("291453", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
 ```
 :::
 
 ::: op-e
 ```{python}
 g = con.games.filter(pl.col("game") == "433").row(0, named=True)  # Shark
-charts.lookup("433", search=False, title=f"{g['name']} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+shelf = con.library.filter(pl.col("game") == "433")["name"][0]  # the name it had in the library
+charts.lookup("433", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
 ```
 :::
 
 ::: op-f
 ```{python}
 g = con.games.filter(pl.col("game") == "220").row(0, named=True)  # High Society
-charts.lookup("220", search=False, title=f"{g['name']} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+shelf = con.library.filter(pl.col("game") == "220")["name"][0]  # the name it had in the library
+charts.lookup("220", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-g
+```{python}
+g = con.games.filter(pl.col("game") == "284189").row(0, named=True)  # Foundations of Rome
+shelf = con.library.filter(pl.col("game") == "284189")["name"][0]  # the name it had in the library
+charts.lookup("284189", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-h
+```{python}
+g = con.games.filter(pl.col("game") == "209010").row(0, named=True)  # Mechs vs. Minions: Bandle City Edition
+shelf = con.library.filter(pl.col("game") == "209010")["name"][0]  # the name it had in the library
+charts.lookup("209010", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-i
+```{python}
+g = con.games.filter(pl.col("game") == "338960").row(0, named=True)  # Slay the Spire: The Board Game
+shelf = con.library.filter(pl.col("game") == "338960")["name"][0]  # the name it had in the library
+charts.lookup("338960", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
 ```
 :::
 
