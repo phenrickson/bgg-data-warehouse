@@ -78,7 +78,7 @@ charts.facets({"Checkouts": data.top_games(table, "checkouts", n=40)}, title="Mo
 ```{python}
 hottest = con.games.filter(pl.col("all_out_pct") >= 75)  # out 75%+ of the con
 charts.game_map(
-    title="The most in-demand games were the newest",
+    title="The most in-demand games were new engine-builders and puzzly euros",
     subtitle=f"{hottest.filter(pl.col('year') >= 2024).height} of the {hottest.height} games out 75%+ of the con came out in 2024 or later. The brighter the orange, the more of the con every copy was out",
     still=True,
     color="unavailable",
