@@ -53,7 +53,7 @@ charts.numbers([
 ```
 
 ```{python}
-charts.timeline(data.timeline(con.checkouts), heights=[160, 160])
+charts.timeline(data.timeline(con.checkouts), heights=[150, 150])
 ```
 
 ```{python}
@@ -67,7 +67,7 @@ charts.numbers([
 
 ::: op-left
 ```{python}
-charts.facets({"Checkouts": data.top_games(table, "checkouts", n=15)}, title="Most checked out games")
+charts.facets({"Checkouts": data.top_games(table, "checkouts", n=40)}, title="Most checked out games", fill=True)
 ```
 :::
 

@@ -361,7 +361,8 @@ function facets(el, { views }) {
 }
 
 // Top-game bars, a panel per group: a table of rank, name, then the bar and its value.
-function facetPanels(el, { by, panels, height = panels.length > 1 ? 900 : 440 }) {
+// fill: show only the whole rows that fit in the box the chart sits in (the nearest ancestor that clips), in place of scrolling.
+function facetPanels(el, { by, panels, height = panels.length > 1 ? 900 : 440, fill = false }) {
   const val = (g) => (by === 'c' ? g.c : g.p),
     lab = (g) => (by === 'c' ? g.c : g.p.toFixed(0) + '%'),
     fill = by === 'c' ? 'var(--lit)' : 'var(--hot)',
@@ -380,7 +381,16 @@ function facetPanels(el, { by, panels, height = panels.length > 1 ? 900 : 440 })
     grid_ = make('div', one ? 'facets one' : 'facets', box);
   box.style.maxHeight = `min(${height}px, 80vh)`;
   box.onscroll = hide; // taller than this scrolls
-  for (const [t, list] of all) {
+  let room = Infinity; // rows that fit, with fill
+  if (fill) {
+    box.style.maxHeight = 'none';
+    let c = box.parentElement;
+    while (c.parentElement && getComputedStyle(c).overflow !== 'hidden') c = c.parentElement;
+    const k = c.offsetHeight / c.getBoundingClientRect().height || 1; // undo any scaling of the page
+    room = Math.floor(((c.getBoundingClientRect().bottom - box.getBoundingClientRect().top) * k - 22 - 2) / RH); // 22: the header row
+  }
+  for (const [t, full] of all) {
+    const list = full.slice(0, room);
     const c = make('div', 'facet', grid_);
     if (t) make('h4', '', c).textContent = t;
     const p = make('div', 'fp', c);
