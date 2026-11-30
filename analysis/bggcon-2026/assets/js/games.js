@@ -387,7 +387,7 @@ function facetPanels(el, { by, panels, height = panels.length > 1 ? 900 : 440, f
     let c = box.parentElement;
     while (c.parentElement && getComputedStyle(c).overflow !== 'hidden') c = c.parentElement;
     const k = c.offsetHeight / c.getBoundingClientRect().height || 1; // undo any scaling of the page
-    room = Math.floor(((c.getBoundingClientRect().bottom - box.getBoundingClientRect().top) * k - 22 - 2) / RH); // 22: the header row
+    room = Math.floor(((c.getBoundingClientRect().bottom - box.getBoundingClientRect().top) * k - 22 - 2 - 16) / RH); // 22: the header row; 16: room left below, like the charts beside it
   }
   for (const [t, full] of all) {
     const list = full.slice(0, room);

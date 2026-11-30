@@ -1,5 +1,5 @@
 ---
-pagetitle: "BGGCon 2026 at a glance"
+pagetitle: "BGGCon 2026 At a Glance"
 format:
   html:
     minimal: true
