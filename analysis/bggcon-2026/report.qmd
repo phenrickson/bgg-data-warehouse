@@ -94,6 +94,11 @@ most_out = con.games.sort("checkouts", descending=True).row(0, named=True)
 in_demand = con.games.sort("all_out_pct", descending=True, nulls_last=True).row(0, named=True)
 went_out = con.games.height
 once = con.games.filter(pl.col("checkouts") == 1).height
+not_hot = con.games.filter(~pl.col("hot")).sort("all_out_pct", descending=True, nulls_last=True).row(0, named=True)
+most_copies = con.library.sort("copies", descending=True).row(0, named=True)
+idle = con.library.filter(~pl.col("game").is_in(con.games["game"].implode())).sort("copies", descending=True).row(0, named=True)
+oldest = con.games.filter(pl.col("year") > 0).sort("year").row(0, named=True)
+minutes = con.checkouts.filter(pl.col("back").is_not_null()).select((pl.col("back") - pl.col("out")).dt.total_minutes().median()).item()
 print(f"""
 - **{con.library.height:,}** games in the library, **{con.library["copies"].sum():,}** copies in all
 - **{len(con.checkouts):,}** checkouts by attendees over five days
@@ -103,7 +108,11 @@ print(f"""
 - Busiest hour: **{dict(Wed="Wednesday", Thu="Thursday", Fri="Friday", Sat="Saturday", Sun="Sunday")[day]} {hour}**, with **{most}** checkouts
 - Most checked out game: **{most_out["name"]}**, **{most_out["checkouts"]}** times
 - Most in demand game: **{in_demand["name"]}**, unavailable **{in_demand["all_out_pct"]:.0f}%** of the con
-- Most in demand game not on the Hot Games list: **Slay the Spire: The Board Game**, unavailable **92%** of the con
+- Most in demand game not on the Hot Games list: **{not_hot["name"]}**, unavailable **{not_hot["all_out_pct"]:.0f}%** of the con
+- Most copies of one game: **{most_copies["name"]}**, with **{most_copies["copies"]}**
+- Most copies of a game that never went out: **{idle["name"]}**, with **{idle["copies"]}**
+- Oldest game checked out: **{oldest["name"]}** ({oldest["year"]})
+- Typical checkout: half came back within **{int(minutes // 60)} hours {int(minutes % 60)} minutes**
 """)
 ```
 
