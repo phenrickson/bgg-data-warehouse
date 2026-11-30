@@ -1,0 +1,186 @@
+---
+pagetitle: "BGGCon 2026 in two slides"
+format:
+  html:
+    minimal: true
+    theme: none
+    embed-resources: true
+    css: [assets/report.css, assets/twopager.css]
+    include-after-body:
+      text: |
+        <script>
+        // each slide is drawn at 1920x1080, then scaled to the window's width; the page scrolls from one to the next
+        const fitSlides = () => {
+          const s = innerWidth / 1920;
+          document.querySelectorAll('.slide').forEach((e) => {
+            e.style.transform = `scale(${s})`;
+            e.parentElement.style.height = 1080 * s + 'px';
+          });
+        };
+        fitSlides(); addEventListener('resize', fitSlides);
+        </script>
+execute:
+  echo: false
+  warning: false
+  daemon: true
+---
+
+```{python}
+import numpy as np
+import polars as pl
+
+from bggcon_report.analysis import complexity_by_hour as hours
+from bggcon_report.analysis import descriptive as data
+from bggcon_report.analysis.availability import GAP_SPANS
+from bggcon_report.charts import exhibits as charts
+from bggcon_report.readers import flat_files
+
+rng = np.random.default_rng(1999)
+con = flat_files.load()
+table = data.games_table(con.games)
+charts.setup(table)
+```
+
+<!-- Slide 1: what was played -->
+
+::::::::: frame
+:::::::: {.slide .s1}
+::::::: op
+
+::: op-title
+# BGGCon 2026: What Was Played
+
+Every checkout from the BGGCon game library, recorded minute by minute over five days in Dallas.
+:::
+
+::: op-kpis
+```{python}
+day, hour, most = data.busiest_hour(con.checkouts)
+oldest = con.games.filter(pl.col("year") > 0).sort("year").row(0, named=True)
+panics = [(a, b) for a, b in GAP_SPANS if b - a >= 30]  # outages of 30 minutes or more: Thursday's and Saturday's
+charts.numbers([
+    [f"{len(con.checkouts):,}", "checkouts"],
+    [f"{con.games.height:,}", "different games"],
+    [f"{con.library.height - con.games.height:,}", "games never checked out"],
+    [f"{day} {hour}", f"busiest hour ({most} checkouts)"],
+    [oldest["name"], f"oldest game checked out ({oldest['year']})"],
+    [f"{len(panics)}", "outages that sent Phil into a panic"],
+])
+```
+:::
+
+::: op-top
+```{python}
+charts.timeline(data.timeline(con.checkouts), heights=[134, 134])
+```
+:::
+
+::: op-left
+```{python}
+charts.facets({"Checkouts": data.top_games(table, "checkouts", n=60)}, title="Most checked out games", subtitle="Times checked out during the con", fill=True)
+```
+:::
+
+::: op-map
+```{python}
+charts.game_map(
+    title="The most in-demand games were new, modern strategy games",
+    subtitle="Similar games sit together; the brighter the orange, the more of the con every copy was out",
+    still=True,
+    color="unavailable",
+    top=0.8,
+    height=600,
+)
+```
+:::
+
+::: op-right
+```{python}
+charts.game_list(
+    {"All": data.ranked(table)[:12]},
+    title="Most in demand games",
+    subtitle="Share of the con when every copy was out",
+    height=552,
+)
+```
+:::
+
+:::::::
+::::::::
+:::::::::
+
+<!-- Slide 2: what the data says -->
+
+::::::::: frame
+:::::::: {.slide .s2}
+::::::: op
+
+::: op-title
+# BGGCon 2026: What the Data Says
+
+A handful of games do most of the work, new releases rule, and the games get lighter as the night goes on.
+:::
+
+::: op-a
+```{python}
+shares = data.pareto(con.games, con.library)
+xs = sorted(con.games["checkouts"].to_list() + [0] * (con.library.height - con.games.height))
+n = len(xs)
+gini = sum((2 * i - n - 1) * x for i, x in enumerate(xs, 1)) / (n * sum(xs))
+charts.pareto(
+    shares,
+    title="A few games take most of the checkouts",
+    subtitle=f"The top 10% of games took {shares['cum'][9]:.0%} of checkouts (Gini coefficient {gini:.2f})",
+    heights=[400, 400],
+    y_label=False,
+)
+```
+:::
+
+::: op-b
+```{python}
+dots, rate = data.by_year(con.games, con.library)
+charts.dots(
+    dots,
+    names=data.YEAR_NAMES,
+    ticks=data.YEAR_TICKS,
+    what="Published",
+    title="New releases get checked out the most",
+    subtitle="Every game in the library, by year published",
+    heights=[380, 380],
+)
+```
+:::
+
+::: op-c
+```{python}
+charts.lookup(
+    "463605",
+    search=False,
+    title="Checkouts aren't demand",
+    subtitle="Hell of a Deal was the most checked out game, but with five copies it was often sitting in the library. Class of '89 had one copy, out 90% of the con.",
+)
+```
+
+```{python}
+charts.lookup("442093", search=False)
+```
+:::
+
+::: op-d
+```{python}
+by_hour = hours.summary(hours.load(), rng)
+charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day", heights=[380, 380])
+```
+:::
+
+::: op-e
+```{python}
+party = hours.summary(hours.load(hours.in_category("Party Game")), rng)
+charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Party games come out at night", subtitle="Share of checkouts that were party games", heights=[380, 380])
+```
+:::
+
+:::::::
+::::::::
+:::::::::
