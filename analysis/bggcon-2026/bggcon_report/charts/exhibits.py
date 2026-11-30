@@ -88,7 +88,7 @@ def each_day(counts, *, totals=None, title, subtitle="", note="", heights=None):
 def facets(views, *, title, subtitle="", note="", fill=False):
     """Top-game bars, one panel per group, with a toggle between views. views: {toggle label: descriptive.top_games()}.
     fill: show only the whole rows that fit the space the chart sits in, in place of scrolling."""
-    return exhibit("facets", dict(views=[[label, panels | (dict(fill=True) if fill else {})] for label, panels in views.items()]), title, subtitle, note)
+    return exhibit("facets", dict(views=[[label, panels | (dict(fillCell=True) if fill else {})] for label, panels in views.items()]), title, subtitle, note)
 
 
 def game_list(views, *, title, subtitle="", note="", sort=False, search=False, height=None):
