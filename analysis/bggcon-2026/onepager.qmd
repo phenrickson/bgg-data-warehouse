@@ -28,6 +28,7 @@ from bggcon_report.analysis import descriptive as data
 from bggcon_report.analysis import patterns
 from bggcon_report.charts import exhibits as charts
 from bggcon_report.charts import trends
+from bggcon_report.analysis.availability import GAP_SPANS
 
 rng = np.random.default_rng(1999)
 from bggcon_report.readers import flat_files
@@ -50,10 +51,11 @@ day, hour, most = data.busiest_hour(con.checkouts)
 oldest = con.games.filter(pl.col("year") > 0).sort("year").row(0, named=True)
 charts.numbers([
     [f"{len(con.checkouts):,}", "checkouts"],
-    [f"{con.games.height:,}", "different games checked out"],
+    [f"{con.games.height:,}", "different games"],
     [f"{con.library.height - con.games.height:,}", "games never checked out"],
     [f"{day} {hour}", f"busiest hour ({most} checkouts)"],
     [oldest["name"], f"oldest game checked out ({oldest['year']})"],
+    [f"{len(GAP_SPANS)}", f"outages ({sum(b - a for a, b in GAP_SPANS) / 60:.0f} hours) that sent Phil into a panic"],
 ])
 ```
 :::
