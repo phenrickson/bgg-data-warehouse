@@ -158,7 +158,9 @@ charts.dots(
 groups = patterns.groups(12)
 charts.game_list({"Got hotter": groups["Got hotter"]}, title="Games that got hotter", subtitle="In more demand on Friday and Saturday than Wednesday and Thursday", height=336)
 ```
+:::
 
+::: op-f
 ```{python}
 charts.game_list({"Cooled off": groups["Cooled off"]}, title="Games that cooled off", subtitle="In less demand on Friday and Saturday than Wednesday and Thursday", height=336)
 ```
