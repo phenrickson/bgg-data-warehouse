@@ -46,7 +46,20 @@ Every checkout from the BGGCon game library, recorded minute by minute over five
 
 ::: op-top
 ```{python}
-charts.replay(data.running_totals(con.checkouts), heights=[180, 180])
+charts.timeline(data.timeline(con.checkouts), heights=[160, 160])
+```
+
+```{python}
+day, hour, most = data.busiest_hour(con.checkouts)
+days = sorted(data.by_day(con.checkouts), key=lambda d: d[1], reverse=True)
+charts.numbers([
+    [f"{len(con.checkouts):,}", "checkouts"],
+    [f"{con.games.height:,}", "different games"],
+    [f"{con.library.height:,}", "games in the library"],
+    [f"{con.games.height / con.library.height:.0%}", "checked out at least once"],
+    [days[0][2], f"busiest day ({days[0][1]:,})"],
+    [f"{day} {hour}", f"busiest hour ({most})"],
+])
 ```
 :::
 

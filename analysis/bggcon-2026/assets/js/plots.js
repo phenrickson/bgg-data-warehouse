@@ -54,7 +54,8 @@ function plot(el, { heights, left = 0, top = 8, bottom = 30, n, y, tip, highligh
 }
 
 // Checkouts in each 15 minutes of library time.
-function timeline(el, bins) {
+function timeline(el, data) {
+  const { bins, heights = [170, 210] } = Array.isArray(data) ? { bins: data } : data; // the bins alone, or {bins, heights}
   legend(el, [
     ['var(--lit)', 'Checkouts per 15 minutes'],
     [HATCH, 'Not observed'],
@@ -64,7 +65,7 @@ function timeline(el, bins) {
     bottom = 26,
     most = Math.ceil(Math.max(...bins.map((b) => b[1])) / 20) * 20;
   plot(el, {
-    heights: [170, 210],
+    heights,
     left,
     top,
     bottom,
@@ -105,7 +106,7 @@ function timeline(el, bins) {
 
 // The timeline replayed on a loop: bars appear through the con while counters beside it run up.
 // bins: [[start minute, checkouts, checkouts so far, games so far]]. Holds the whole con for a moment, then starts over.
-function replay(el, { bins, still = false, heights = [170, 210] }) {
+function replay(el, { bins }) {
   const wrap = make('div', 'replay', el),
     chart = make('div', 'rc', wrap),
     side = make('div', 'rt', wrap);
@@ -118,7 +119,7 @@ function replay(el, { bins, still = false, heights = [170, 210] }) {
     bottom = 26,
     most = Math.ceil(Math.max(...bins.map((b) => b[1])) / 20) * 20;
   plot(chart, {
-    heights,
+    heights: [170, 210],
     left,
     top,
     bottom,
@@ -159,7 +160,7 @@ function replay(el, { bins, still = false, heights = [170, 210] }) {
     when.textContent = stamp(t + 15);
     side.classList.toggle('down', down);
   };
-  if (still || matchMedia('(prefers-reduced-motion: reduce)').matches) return frame(bins.length - 1);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return frame(bins.length - 1);
   const SECONDS = 14, // one pass through the con
     HOLD = 2.5; // the whole con, before starting over
   let start = null;
