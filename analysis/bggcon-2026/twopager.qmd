@@ -34,7 +34,6 @@ from bggcon_report.analysis import descriptive as data
 from bggcon_report.analysis import patterns
 from bggcon_report.analysis.availability import GAP_SPANS
 from bggcon_report.charts import exhibits as charts
-from bggcon_report.charts import trends
 from bggcon_report.readers import flat_files
 
 rng = np.random.default_rng(1999)
@@ -148,7 +147,7 @@ charts.dots(
     ticks=data.YEAR_TICKS,
     what="Published",
     title="New releases get checked out the most",
-    subtitle="Every game in the library by year published, and the share of each year's games checked out",
+    subtitle="Every game by year published, and the share of each year's games checked out",
     heights=[190, 190],
 )
 ```
@@ -161,21 +160,11 @@ charts.share(rate, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published
 ::: op-c
 ```{python}
 groups = patterns.groups()
-charts.demand_trends(
-    {"Got hotter": trends.cards(groups["Got hotter"][:2], patterns.HALF_LIFE)},
-    strip=trends.D,
-    title="Games that got hotter",
-    subtitle="Demand over the con: how often every copy was out lately",
-)
+charts.game_list({"Got hotter": groups["Got hotter"]}, title="Games that got hotter", subtitle="In more demand on Friday and Saturday than Wednesday and Thursday", height=276)
 ```
 
 ```{python}
-charts.demand_trends(
-    {"Cooled off": trends.cards(groups["Cooled off"][:2], patterns.HALF_LIFE)},
-    strip=trends.D,
-    title="Games that cooled off",
-    subtitle="Demand over the con: how often every copy was out lately",
-)
+charts.game_list({"Cooled off": groups["Cooled off"]}, title="Games that cooled off", subtitle="In less demand on Friday and Saturday than Wednesday and Thursday", height=276)
 ```
 :::
 
