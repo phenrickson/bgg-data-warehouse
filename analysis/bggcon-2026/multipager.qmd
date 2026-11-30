@@ -256,7 +256,7 @@ charts.lookup("284189", search=False, title=f"{shelf} ({g['year']})", subtitle=f
 ::: op-h
 ```{python}
 g = con.games.filter(pl.col("game") == "209010").row(0, named=True)  # Mechs vs. Minions: Bandle City Edition
-shelf = con.library.filter(pl.col("game") == "209010")["name"][0]  # the name it had in the library
+shelf = con.library.filter(pl.col("game") == "209010")["name"][0].replace(" (English edition)", "")  # the name it had in the library
 charts.lookup("209010", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
 ```
 :::
