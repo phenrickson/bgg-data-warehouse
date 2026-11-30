@@ -40,11 +40,13 @@ charts.setup(table)
 
 ::: op-title
 # BGGCon 2026 at a glance
+
+Every checkout from the BGGCon game library, recorded minute by minute over five days in Dallas: what people played, what was hardest to get, and when.
 :::
 
 ::: op-top
 ```{python}
-charts.replay(data.running_totals(con.checkouts), still=True, heights=[190, 190])
+charts.replay(data.running_totals(con.checkouts), heights=[180, 180])
 ```
 :::
 
