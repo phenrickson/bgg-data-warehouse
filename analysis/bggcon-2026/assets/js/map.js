@@ -301,17 +301,20 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
   function placeLabels() {
     mx.font = LABEL_FONT;
     spots = [];
-    placedFor = $('lab').value;
-    if (!placedFor) return;
-    const order = DATA[placedFor].map((l) => {
-      const [x, y] = place(l);
+    placedFor = $('lab').value + $('by').value;
+    if (!$('lab').value) return;
+    // under each region name: example games of its kind, or, when colored by demand, its most in-demand games
+    const sub = (l) => ($('by').value === 'unavailable' && l.h) || l.s || '';
+    const order = DATA[$('lab').value].map((l) => {
+      const [x, y] = place(l),
+        s = sub(l);
       return {
         t: l.t,
         x,
         y,
-        s: l.s || '',
-        w: Math.max(mx.measureText(l.t).width, (l.s || '').length * 5.8) + 8,
-        h: l.s ? 36 : 20,
+        s,
+        w: Math.max(mx.measureText(l.t).width, s.length * 5.8) + 8,
+        h: s ? 36 : 20,
       };
     });
     const left = X === 'a' ? Math.min(...G.map((g) => g.px)) - 4 : 6,
@@ -429,7 +432,7 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
     mx.restore();
   }
   function labels() {
-    if (placedFor !== $('lab').value) placeLabels();
+    if (placedFor !== $('lab').value + $('by').value) placeLabels();
     mx.setTransform(dpr, 0, 0, dpr, 0, 0);
     mx.globalAlpha = 1;
     mx.font = LABEL_FONT;

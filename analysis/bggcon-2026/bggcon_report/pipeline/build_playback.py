@@ -111,7 +111,11 @@ for name, ex in NAMES:
     used[lab[ids[0]]] = name
     m_ = np.where(lab == lab[ids[0]])[0]
     c_ = m_[np.exp(-((P[m_][:, None] - P[m_][None]) ** 2).sum(2) / (2 * .35**2)).sum(1).argmax()]
-    REG.append(dict(t=name, s=", ".join(x if x.startswith("Dune") else x.split(":")[0] for x in ex), x=rows[c_]["x"], y=rows[c_]["y"], **pca_spot(m_)))
+    short = lambda x: x if x.startswith("Dune") else x.split(":")[0]
+    # h: the region's two most in-demand games (most of the con with every copy out), shown in place of the examples when the map is colored by demand
+    hot_ = sorted((i for i in m_ if GAMES.get(rows[i]["b"], {}).get("copies") and GAMES[rows[i]["b"]]["all_out_pct"] is not None),
+                  key=lambda i: -GAMES[rows[i]["b"]]["all_out_pct"])[:2]
+    REG.append(dict(t=name, s=", ".join(short(x) for x in ex), h=", ".join(short(rows[i]["n"]) for i in hot_), x=rows[c_]["x"], y=rows[c_]["y"], **pca_spot(m_)))
     co_ = sum(len(rows[i]["iv"]) for i in m_)
     print(f"{name:28s} games {len(m_):5d} checkouts {co_:5d} ({co_ / len(m_):.1f}/game)")
 print("labeled share of checkouts", round(sum(len(rows[i]["iv"]) for i in range(len(rows)) if lab[i] in used) / sum(len(g["iv"]) for g in rows), 3))
