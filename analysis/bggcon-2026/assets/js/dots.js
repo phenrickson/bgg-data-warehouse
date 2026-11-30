@@ -1,22 +1,47 @@
-// Every library game as a dot, in columns filled from the bottom, most checked out first.
-// Sized like the map: area is checkouts to the power 0.7.
-// games: [name, value, checkouts, column]; ticks: [[position in columns, label, show when narrow]]
+// Every library game as a dot, in columns filled from the bottom, largest first, with a toggle between
+// checkouts (blue) and demand (orange, the share of the con with every copy out).
+// Sized like the map: area is the measure to the power 0.7.
+// games: [name, value, checkouts, column, demand]; ticks: [[position in columns, label, show when narrow]]
 function dots(el, { games: G, names, ticks, what }) {
-  const top = Math.max(...GAMES.map((g) => g.c)),
-    base = (n) => (n ? 6.4 * Math.sqrt((n / top) ** 0.7) : 1.2),
-    lg = legend(el, []);
-  lg.innerHTML =
-    [1, 5, 25, top]
-      .map(
-        (n) =>
-          `<span><i class="dot" style="background:var(--lit);width:${2 * base(n)}px;height:${2 * base(n)}px"></i>${n === 1 ? '1 checkout' : n}</span>`,
-      )
-      .join('') +
-    '<span><i class="dot" style="background:var(--never);width:4px;height:4px"></i>Never checked out</span>';
+  const top = { c: Math.max(...GAMES.map((g) => g.c)), p: 100 },
+    at = { c: 2, p: 4 },
+    base = (n) => (n ? 6.4 * Math.sqrt((n / top[by]) ** 0.7) : 1.2),
+    size = (g) => base(g[at[by]]),
+    bar = document.createElement('div');
+  bar.className = 'bar';
+  el.before(bar);
+  let by = 'c';
+  seg(
+    bar,
+    'Size by',
+    [
+      ['c', 'Checkouts'],
+      ['p', 'Demand'],
+    ],
+    by,
+    (v) => {
+      by = v;
+      sort();
+      key();
+      layout();
+    },
+  );
+  const lg = legend(el, []),
+    key = () =>
+      (lg.innerHTML =
+        (by === 'c' ? [1, 5, 25, top.c] : [10, 25, 50, 100])
+          .map(
+            (n) =>
+              `<span><i class="dot" style="background:var(${by === 'c' ? '--lit' : '--hot'});width:${2 * base(n)}px;height:${2 * base(n)}px"></i>${by === 'c' ? (n === 1 ? '1 checkout' : n) : n + '%'}</span>`,
+          )
+          .join('') +
+        '<span><i class="dot" style="background:var(--never);width:4px;height:4px"></i>Never checked out</span>');
+  key();
   const C = make('canvas', '', el),
     cols = Array.from({ length: names.length }, () => []);
   G.forEach((g) => cols[g[3]].push(g));
-  cols.forEach((c) => c.sort((a, b) => b[2] - a[2]));
+  const sort = () => cols.forEach((c) => c.sort((a, b) => b[at[by]] - a[at[by]] || b[2] - a[2]));
+  sort();
   let P = [],
     w = 0,
     H = 0,
@@ -32,7 +57,7 @@ function dots(el, { games: G, names, ticks, what }) {
     const x = C.getContext('2d');
     x.scale(r, r);
     for (const p of P) {
-      x.fillStyle = v(p.g[2] ? '--lit' : '--never');
+      x.fillStyle = v(p.g[2] ? (by === 'c' ? '--lit' : '--hot') : '--never');
       x.beginPath();
       x.arc(p.x, H - 34 - p.y, p.r, 0, 7);
       x.fill();
@@ -53,22 +78,21 @@ function dots(el, { games: G, names, ticks, what }) {
           H - 12,
         );
   };
-  fit(el, (width) => {
-    w = width;
+  const layout = () => {
     f = Math.max(0.62, Math.min(1, w / 900));
     P = [];
     const cw = w / names.length;
-    let top = 0;
+    let tallest = 0;
     cols.forEach((c, i) => {
       let y = 0,
         k = 0;
       while (k < c.length) {
-        const d = (n) => 2 * base(n) * f + 0.6,
-          h = d(c[k][2]);
+        const d = (g) => 2 * size(g) * f + 0.6,
+          h = d(c[k]);
         let wd = 0,
           line = [];
         while (k < c.length) {
-          const q = d(c[k][2]);
+          const q = d(c[k]);
           if (line.length && wd + q > cw - (w < 520 ? 3 : 7)) break;
           line.push([c[k], q]);
           wd += q;
@@ -76,15 +100,19 @@ function dots(el, { games: G, names, ticks, what }) {
         }
         let px = i * cw + (cw - wd) / 2;
         for (const [g, q] of line) {
-          P.push({ g, x: px + q / 2, y: y + h / 2, r: base(g[2]) * f });
+          P.push({ g, x: px + q / 2, y: y + h / 2, r: size(g) * f });
           px += q;
         }
         y += h;
       }
-      top = Math.max(top, y);
+      tallest = Math.max(tallest, y);
     });
-    H = Math.ceil(top) + 38;
+    H = Math.ceil(tallest) + 38;
     draw();
+  };
+  fit(el, (width) => {
+    w = width;
+    layout();
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
   C.onpointermove = (e) => {
@@ -102,7 +130,7 @@ function dots(el, { games: G, names, ticks, what }) {
     }
     if (!best) return hide();
     const g = best.g;
-    show(e, g[0], [row(what, g[1]), row('Checkouts', g[2])]);
+    show(e, g[0], [row(what, g[1]), row('Checkouts', g[2]), row('Demand', g[2] ? g[4].toFixed(0) + '%' : '–')]);
   };
   C.onpointerleave = hide;
 }

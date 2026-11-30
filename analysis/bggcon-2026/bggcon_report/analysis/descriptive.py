@@ -174,9 +174,13 @@ def pareto(games, library):
     return dict(cum=[at(k) for k in range(1, 101)], out=len(counts) / n, games=n, total=total)
 
 def dots_and_share(games, library, column_of, value_of, names):
-    """Every library game as [name, value, checkouts, column], and [games, checked out] for each column."""
+    """Every library game as [name, value, checkouts, column, demand], and [games, checked out] for each column.
+
+    demand: % of the con with every copy out, rounded to 0.1; 0 if never checked out.
+    """
     counts = dict(games.select("game", "checkouts").iter_rows())
-    dots = [[meta(b)[0] or name, value_of(b), counts.get(b, 0), column_of(b)] for b, name in library.select("game", "name").iter_rows() if column_of(b) is not None]
+    demand = {b: round(p, 1) for b, p in games.select("game", "all_out_pct").iter_rows() if p is not None}
+    dots = [[meta(b)[0] or name, value_of(b), counts.get(b, 0), column_of(b), demand.get(b, 0)] for b, name in library.select("game", "name").iter_rows() if column_of(b) is not None]
     rate = [[sum(d[3] == i for d in dots), sum(d[3] == i and d[2] > 0 for d in dots)] for i in range(len(names))]
     return dots, rate
 
