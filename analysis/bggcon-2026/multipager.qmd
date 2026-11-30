@@ -1,11 +1,11 @@
 ---
-pagetitle: "BGGCon 2026 in two slides"
+pagetitle: "BGGCon 2026 in slides"
 format:
   html:
     minimal: true
     theme: none
     embed-resources: true
-    css: [assets/report.css, assets/twopager.css]
+    css: [assets/report.css, assets/multipager.css]
     include-after-body:
       text: |
         <script>
@@ -178,6 +178,64 @@ charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get ligh
 ```{python}
 party = hours.summary(hours.load(hours.in_category("Party Game")), rng)
 charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Party games come out at night", subtitle="Share of checkouts that were party games", heights=[340, 340])
+```
+:::
+
+:::::::
+::::::::
+:::::::::
+
+<!-- Slide 3: a few games, copy by copy -->
+
+::::::::: frame
+:::::::: {.slide .s3}
+::::::: op
+
+::: op-title
+# BGGCon 2026: A Few Games Up Close
+
+When each copy was out, in 15-minute steps, Wednesday to Sunday.
+:::
+
+::: op-a
+```{python}
+g = con.games.filter(pl.col("game") == "123570").row(0, named=True)  # Strike
+charts.lookup("123570", search=False, title=f"{g['name']} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-b
+```{python}
+g = con.games.filter(pl.col("game") == "964").row(0, named=True)  # Kapitän Wackelpudding
+charts.lookup("964", search=False, title=f"{g['name']} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-c
+```{python}
+g = con.games.filter(pl.col("game") == "209282").row(0, named=True)  # Picassimo
+charts.lookup("209282", search=False, title=f"{g['name']} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-d
+```{python}
+g = con.games.filter(pl.col("game") == "291453").row(0, named=True)  # SCOUT
+charts.lookup("291453", search=False, title=f"{g['name']} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-e
+```{python}
+g = con.games.filter(pl.col("game") == "433").row(0, named=True)  # Shark
+charts.lookup("433", search=False, title=f"{g['name']} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-f
+```{python}
+g = con.games.filter(pl.col("game") == "220").row(0, named=True)  # High Society
+charts.lookup("220", search=False, title=f"{g['name']} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
 ```
 :::
 
