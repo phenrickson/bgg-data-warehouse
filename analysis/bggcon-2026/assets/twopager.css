@@ -14,4 +14,4 @@ body{display:block;margin:0;padding:0}
 .op>div{min-width:0;min-height:0;overflow:hidden}
 .op figure{margin:0}
 .op .bar,.op .src,.op .cmap .ctl,.op .cmap .row,.op .cmap .top,.op input[type=search],.op-left .lg{display:none!important}
-.op-b .cell+.cell figure,.op-c .cell+.cell figure{margin-top:24px}
+.op-c .cell+.cell figure{margin-top:24px}

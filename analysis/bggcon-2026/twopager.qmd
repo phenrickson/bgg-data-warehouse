@@ -147,24 +147,20 @@ charts.dots(
     ticks=data.YEAR_TICKS,
     what="Published",
     title="New releases get checked out the most",
-    subtitle="Every game by year published, and the share of each year's games checked out",
-    heights=[190, 190],
+    subtitle="Every game in the library, by year published",
+    heights=[390, 390],
 )
-```
-
-```{python}
-charts.share(rate, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", top=1, heights=[150, 150])
 ```
 :::
 
 ::: op-c
 ```{python}
-groups = patterns.groups()
-charts.game_list({"Got hotter": groups["Got hotter"]}, title="Games that got hotter", subtitle="In more demand on Friday and Saturday than Wednesday and Thursday", height=276)
+groups = patterns.groups(12)
+charts.game_list({"Got hotter": groups["Got hotter"]}, title="Games that got hotter", subtitle="In more demand on Friday and Saturday than Wednesday and Thursday", height=336)
 ```
 
 ```{python}
-charts.game_list({"Cooled off": groups["Cooled off"]}, title="Games that cooled off", subtitle="In less demand on Friday and Saturday than Wednesday and Thursday", height=276)
+charts.game_list({"Cooled off": groups["Cooled off"]}, title="Games that cooled off", subtitle="In less demand on Friday and Saturday than Wednesday and Thursday", height=336)
 ```
 :::
 

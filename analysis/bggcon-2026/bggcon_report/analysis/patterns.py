@@ -65,8 +65,8 @@ def night_gaps(y):
     return [rate(d, hour >= 18) - rate(d, hour < 16) for d in (0, 2, 3)]
 
 
-def groups():
-    """{group: [game id, ...]}, strongest first. A game can be in more than one."""
+def groups(per_group=PER_GROUP):
+    """{group: [game id, ...]}, strongest first, per_group of each. A game can be in more than one."""
     rows = []
     for g in games.iter_rows(named=True):
         if not g["copies"] or g["checkouts"] < MIN_CHECKOUTS or g["name"] in LEFT_OUT:
@@ -75,7 +75,7 @@ def groups():
         line, _ = demand(y)
         gaps = night_gaps(y)
         rows.append(dict(b=g["game"], shift=np.nanmean(line[HOURS >= 48]) - np.nanmean(line[HOURS < 48]), low=np.nanmin(line), night=min(gaps), day=-max(gaps)))
-    top = lambda key: [r["b"] for r in sorted(rows, key=key, reverse=True)[:PER_GROUP]]
+    top = lambda key: [r["b"] for r in sorted(rows, key=key, reverse=True)[:per_group]]
     return {"Got hotter": top(lambda r: r["shift"]), "Cooled off": top(lambda r: -r["shift"]), "In demand all con": top(lambda r: r["low"]),
             "Night games": top(lambda r: r["night"]), "Daytime games": top(lambda r: r["day"])}
 
