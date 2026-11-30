@@ -10,7 +10,7 @@ format:
       text: |
         <script>
         // the canvas is drawn at 1920x1080, then scaled to fit the window
-        const fitPage = () => document.body.style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1050)})`;
+        const fitPage = () => document.querySelector('.slide').style.transform = `scale(${Math.min(innerWidth / 1920, innerHeight / 1080)})`;
         fitPage(); addEventListener('resize', fitPage);
         </script>
 execute:
@@ -37,6 +37,7 @@ table = data.games_table(con.games)
 charts.setup(table)
 ```
 
+:::::::: slide
 ::::::: op
 
 ::: op-title
@@ -118,3 +119,4 @@ charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get ligh
 :::
 
 :::::::
+::::::::

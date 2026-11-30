@@ -665,7 +665,7 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
   };
   map.onpointermove = (e) => {
     const r = map.getBoundingClientRect();
-    mouse = [e.clientX - r.left, e.clientY - r.top];
+    mouse = [((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * H) / r.height]; // in the map's own pixels, even if the page is scaled
     hover();
   };
   // The game under the pointer is the dot you see there: the topmost one covering it, else the nearest edge within 4px.
