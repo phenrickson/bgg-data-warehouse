@@ -229,7 +229,7 @@ function pareto(el, { cum, out, games, total, heights = [176, 196], yLabel = tru
       bottomText(ticks.slice(0, -1).map((t) => ({ x: t * 100, text: pc(t) })), 20),
       bottomText([{ x: 100, text: '100%' }], 20, { textAnchor: 'end' }), // inside the right edge
       bottomText([{ x: 50, text: 'Share of library games' }], 38, { fill: 'var(--muted)' }),
-      yLabel ? Plot.text([{ x: 0, y: 1 }], { x: 'x', y: 'y', text: () => 'Share of checkouts', textAnchor: 'start', dx: 6, dy: 12, fill: 'var(--muted)' }) : null,
+      ...(yLabel ? [Plot.text([{ x: 0, y: 1 }], { x: 'x', y: 'y', text: () => 'Share of checkouts', textAnchor: 'start', dx: 6, dy: 12, fill: 'var(--muted)' })] : []),
       Plot.ruleY([0], { stroke: 'var(--border)' }),
     ],
   });
