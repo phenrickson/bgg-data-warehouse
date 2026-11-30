@@ -15,7 +15,7 @@ _json = lambda d: json.dumps(d, ensure_ascii=False, separators=(",", ":")).repla
 # The chart code, in load order; one closure, so the files share names.
 _CODE = ["base.js", "plots.js", "games.js", "dots.js"]
 _LIBRARIES = ["d3-7.9.0.min.js", "plot-0.6.17.min.js"]  # Observable Plot, and D3, which it needs
-_EXPORTS = "data, seg, fit, show, hide, row, timeline, replay, games, lookup, barChart, dots, share, hourly, facets, gameTable, dumbbell, trends, eachDay, hourBars, stack, pareto, slopes"
+_EXPORTS = "data, seg, fit, show, hide, row, timeline, replay, games, lookup, barChart, dots, share, hourly, facets, gameTable, dumbbell, trends, eachDay, hourBars, stack, pareto"
 
 
 def _code():
@@ -112,11 +112,6 @@ def dumbbell(panels, *, title, subtitle="", note=""):
 def dots(games, *, names, ticks, what, title, subtitle="", note="", heights=None):
     """Every library game as a dot, in columns. games, names: from descriptive.by_year() or by_complexity(). heights: [narrow, wide], the most pixels."""
     return exhibit("dots", dict(games=games, names=names, ticks=ticks, what=what) | (dict(heights=heights) if heights else {}), title, subtitle, note)
-
-
-def slopes(groups, *, title="", subtitle="", note="", heights=None):
-    """Each game's demand early against late in the con, a panel per group. groups: patterns.shifts(). heights: [narrow, wide] per panel."""
-    return exhibit("slopes", dict(groups=[[name, rows] for name, rows in groups.items()]) | (dict(heights=heights) if heights else {}), title, subtitle, note)
 
 
 def share(rate, *, names, ticks, what, top, title="", subtitle="", note="", heights=None):
