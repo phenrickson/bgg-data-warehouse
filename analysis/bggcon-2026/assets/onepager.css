@@ -1,5 +1,5 @@
 /* The one-page summary: drawn on a fixed 1920x1080 canvas, then scaled to fit the window (script in onepager.qmd), to screenshot and paste into a slide.
-   Rows have fixed heights and each chart is given a height to fit its cell. Controls and extra labels are hidden; it's a picture. */
+   Rows have fixed heights and each chart is given a height to fit its cell. Controls are hidden; it's a picture. */
 html{overflow:hidden}
 body{display:block;width:1920px;height:1080px;margin:0;padding:24px 32px;box-sizing:border-box;overflow:hidden;font-size:14px;transform-origin:0 0}
 .op{display:grid;grid-template-columns:1fr 1.6fr 1fr;grid-template-rows:64px 190px 440px 290px;grid-template-areas:"title title title" "top top top" "left map right" "b1 b2 b3";gap:16px 40px}
@@ -10,4 +10,4 @@ body{display:block;width:1920px;height:1080px;margin:0;padding:24px 32px;box-siz
 .op-left{grid-area:left}.op-map{grid-area:map}.op-right{grid-area:right}.op-b1{grid-area:b1}.op-b2{grid-area:b2}.op-b3{grid-area:b3}
 .op>div{min-width:0;min-height:0;overflow:hidden}
 .op figure{margin:0}
-.op .bar,.op .src,.op .cmap .ctl,.op .cmap .row,.op .cmap .top,.op .cmap .key,.op input[type=search],.op-top .lg,.op-left .lg{display:none!important}
+.op .bar,.op .src,.op .cmap .ctl,.op .cmap .row,.op .cmap .top,.op input[type=search]{display:none!important}
