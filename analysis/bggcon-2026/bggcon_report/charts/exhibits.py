@@ -143,16 +143,18 @@ def demand_trends(views, *, strip, title, subtitle="", note=""):
     return exhibit("trends", dict(views=[[name, cards] for name, cards in views.items()], strip=strip), title, subtitle, note)
 
 
-def game_map(title, subtitle="", note="", still=False, color="weight", top=None, scatter=False, height=None):
+def game_map(title, subtitle="", note="", still=False, color="weight", top=None, scatter=False, height=None, labels="regions", label_games=12):
     """The map: with playback, or still=True for the whole con at once, colored by weight, category or unavailable (in demand).
     top is the share of the con, with every copy out, that gets the hottest in-demand color (default: about half).
     scatter puts complexity on x and average rating on y in place of the map.
-
+    labels: what the map names to start with, "regions", "categories", "games" (the label_games hottest games, each in its
+    demand color) or None; where the controls show, readers can switch.
 
     Needs build_playback.py to have run (it writes playback.json).
     """
     i = f"x{next(_ids)}"
-    opts = _json(dict(still=still or scatter, color=color, scatter=scatter) | (dict(top=top) if top else {}) | (dict(height=height) if height else {}))
+    lab = {"regions": "R", "categories": "L", "games": "GM", None: ""}[labels]
+    opts = _json(dict(still=still or scatter, color=color, scatter=scatter, labelSet=lab, labelGames=label_games) | (dict(top=top) if top else {}) | (dict(height=height) if height else {}))
     src = f'<div class="src">{note}</div>' if note else ""
     data = (DATA / "playback.json").read_text(encoding="utf-8")
     load = "" if getattr(game_map, "loaded", False) else "const MAPDATA=" + data + ";" + _read("js/map.js")

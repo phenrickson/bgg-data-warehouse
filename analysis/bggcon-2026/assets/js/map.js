@@ -1,8 +1,13 @@
 // scatter: complexity by average rating in place of the map; only games that have both.
 // top: share of the con, all copies out, that gets the hottest in-demand color.
 // The map of every library game. still: the whole con at once, with no playback or controls; color: weight, category or unavailable.
+// labelSet: what it names to start with, R (regions), L (categories), GM (the labelGames hottest games) or '' (none).
 const RMIN = 4; // the scatter's lowest rating
-R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatter = false, height } = {}) => {
+R.map = (
+  root,
+  DATA,
+  { still = false, color = 'weight', top = DATA.topNA, scatter = false, height, labelSet = 'R', labelGames = 12 } = {},
+) => {
   // Times: minutes since Wed 18 Nov 00:00 Chicago. O = library hours, U = not-observed windows.
   // Playback time p runs over open hours only (nights are skipped): total length = sum of O.
   const $ = (i) => root.querySelector(`[data-m="${i}"]`),
@@ -299,18 +304,27 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
       o(ax, ay, bx, by, cx, cy) !== o(ax, ay, bx, by, dx, dy) && o(cx, cy, dx, dy, ax, ay) !== o(cx, cy, dx, dy, bx, by)
     );
   };
+  // What each Labels setting names. Games: the hottest games with a copy count, each with its demand on the dots' scale.
+  const LAB = { R: DATA.R, L: DATA.L, GM: null };
+  const gameLabels = () =>
+    G.filter((g) => g.k)
+      .map((g) => [g, unavailable(g, 1e9)])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, labelGames)
+      .map(([g, u]) => ({ t: g.n, x: g.x, y: g.y, a: g.a, b2: g.b2, heat: Math.min(1, u / top) }));
   function placeLabels() {
+    if ($('lab').value === 'GM' && !LAB.GM) LAB.GM = gameLabels();
     mx.font = LABEL_FONT;
     spots = [];
     placedFor = $('lab').value + $('by').value;
     if (!$('lab').value) return;
     // under each region name: example games of its kind, or, when colored by demand, its most in-demand games
     const hot = $('by').value === 'unavailable',
-      ds = DATA[$('lab').value].map((l) => l.d).filter((d) => d != null),
+      ds = LAB[$('lab').value].map((l) => l.d).filter((d) => d != null),
       least = Math.min(...ds),
       span = Math.max(...ds) - least || 1,
       sub = (l) => (hot && l.h ? l.h.map((g) => g[0]).join(', ') : l.s || '');
-    const order = DATA[$('lab').value].map((l) => {
+    const order = LAB[$('lab').value].map((l) => {
       const [x, y] = place(l),
         s = sub(l);
       return {
@@ -322,6 +336,7 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
         // coolest region (0) to the hottest (1); each named game by its own demand, on the dots' scale
         lit: hot && l.d != null ? (l.d - least) / span : null,
         games: hot && l.h ? l.h.map(([n, p]) => [n, Math.min(1, p / top)]) : null,
+        heat: hot && l.heat != null ? l.heat : null, // a game's name, in its own demand color
         w: Math.max(mx.measureText(l.t).width, s.length * 5.8) + 8,
         h: s ? 36 : 20,
       };
@@ -474,7 +489,13 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
         mx.fillStyle = ink;
         mx.fillText(t, x, y);
       };
-      put(l.t, l.cx, l.cy - (l.s ? 8 : 0), LABEL_FONT, l.lit == null ? cols['--fg'] : hue(FLOOR + (1 - FLOOR) * l.lit));
+      put(
+        l.t,
+        l.cx,
+        l.cy - (l.s ? 8 : 0),
+        LABEL_FONT,
+        l.heat != null ? hue(l.heat) : l.lit == null ? cols['--fg'] : hue(FLOOR + (1 - FLOOR) * l.lit),
+      );
       const SUB = '11px system-ui, sans-serif';
       if (l.games) {
         // each game in its own demand color, the line centered as a whole
@@ -780,7 +801,7 @@ ${n} checkout${n === 1 ? '' : 's'}${n && best.k ? `, all copies out ${Math.round
   for (const i of ['proj', 'mode', 'by', 'lab']) {
     // the viewer's segmented control in place of each menu
     const s = $(i);
-    if (i === 'lab') s.value = $('wrap').clientWidth < 560 ? '' : 'R'; // no room for region names on a phone
+    if (i === 'lab') s.value = $('wrap').clientWidth < 560 ? '' : labelSet; // no room for names on a phone
     const set = R.seg(
       s.parentNode,
       s.parentNode.firstChild.textContent.trim(),
