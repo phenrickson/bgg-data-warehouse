@@ -108,11 +108,12 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
     SEQ = mix(['--w0', '--w1', '--w2'], 13);
   }
   const demand = (g, t) => Math.min(1, unavailable(g, t) / top);
+  const hue = (v) => DEM[Math.min(15, Math.floor(16 * v))]; // a demand from 0 to 1 as its color
   const step = (v, lo, hi, n = 12) => Math.min(n - 1, Math.max(0, Math.floor(((v - lo) / (hi - lo)) * n)));
   const BY = {
     weight: (g) => (g.w ? SEQ[step(g.w, 1, 4, SEQ.length)] : cols['--c0']),
     category: (g) => cols['--c' + g.c],
-    unavailable: (g, t) => DEM[Math.min(15, Math.floor(16 * demand(g, t)))],
+    unavailable: (g, t) => hue(demand(g, t)),
   };
   function key() {
     const K = $('key');
@@ -315,9 +316,9 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
         x,
         y,
         s,
-        // when colored by demand: how bright the region name is (its share of hot games, against the region with the most)
-        // and each named game's own demand, on the dots' scale
-        lit: hot && l.d != null ? l.d / most : 1,
+        // when colored by demand, in the dots' demand colors: the region name by its share of hot games (against the region
+        // with the most), each named game by its own demand, on the dots' scale
+        lit: hot && l.d != null ? l.d / most : null,
         games: hot && l.h ? l.h.map(([n, p]) => [n, Math.min(1, p / top)]) : null,
         w: Math.max(mx.measureText(l.t).width, s.length * 5.8) + 8,
         h: s ? 36 : 20,
@@ -465,21 +466,18 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
         mx.strokeStyle = cols['--fg'];
         path();
       }
-      // brightness: 0 is dim, 1 is full; drawn as the text's opacity over its halo
-      const put = (t, x, y, font, ink, bright = 1) => {
+      const put = (t, x, y, font, ink) => {
         mx.font = font;
         mx.lineWidth = 4;
         mx.strokeStyle = cols['--bg'];
         mx.strokeText(t, x, y);
-        mx.globalAlpha = 0.35 + 0.65 * bright;
         mx.fillStyle = ink;
         mx.fillText(t, x, y);
-        mx.globalAlpha = 1;
       };
-      put(l.t, l.cx, l.cy - (l.s ? 8 : 0), LABEL_FONT, cols['--fg'], l.lit);
+      put(l.t, l.cx, l.cy - (l.s ? 8 : 0), LABEL_FONT, l.lit == null ? cols['--fg'] : hue(l.lit));
       const SUB = '11px system-ui, sans-serif';
       if (l.games) {
-        // each game in its own brightness, the line centered as a whole
+        // each game in its own demand color, the line centered as a whole
         mx.font = SUB;
         const parts = l.games.flatMap(([n, b], i) =>
             i
@@ -493,7 +491,7 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
         let x = l.cx - widths.reduce((a, b) => a + b, 0) / 2;
         mx.textAlign = 'left';
         parts.forEach(([t, b], i) => {
-          put(t, x, l.cy + 9, SUB, b == null ? cols['--muted'] : cols['--fg'], b ?? 1);
+          put(t, x, l.cy + 9, SUB, b == null ? cols['--muted'] : hue(b));
           x += widths[i];
         });
         mx.textAlign = 'center';
