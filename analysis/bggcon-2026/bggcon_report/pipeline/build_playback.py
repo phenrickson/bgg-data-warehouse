@@ -104,7 +104,6 @@ NAMES = [("Engine-builders", ["SETI: Search for Extraterrestrial Intelligence", 
          ("Trains & networks", ["Brass: Birmingham", "Age of Steam"]), ("Trick-taking & card games", ["SCOUT", "The Crew: The Quest for Planet Nine"]), ("Party & social deduction", ["Codenames", "The Resistance"]),
          ("Family & dexterity", ["Rhino Hero", "ICECOOL"]), ("Wargames", ["Twilight Struggle", "Undaunted: Normandy"])]
 REG, used = [], {}
-HOT = 50  # a hot game: every copy out for at least this share of the con (percent)
 for name, ex in NAMES:
     ids = [next(i for i, g in enumerate(rows) if g["n"] == x) for x in ex]
     assert len({lab[i] for i in ids}) == 1, (name, ex, [lab[i] for i in ids])
@@ -116,12 +115,14 @@ for name, ex in NAMES:
     # h: the region's two most in-demand games (most of the con with every copy out), shown in place of the examples when the map is colored by demand
     hot_ = sorted((i for i in m_ if GAMES.get(rows[i]["b"], {}).get("copies") and GAMES[rows[i]["b"]]["all_out_pct"] is not None),
                   key=lambda i: -GAMES[rows[i]["b"]]["all_out_pct"])[:2]
-    # d: the share of the region's library games that were hot (every copy out for HOT or more of the con); h carries each named game's demand
+    # d: the region's average demand (share of the con with every copy out) over its games that were checked out and have a copy count;
+    # h carries each named game's demand
     pct = lambda i: GAMES.get(rows[i]["b"], {}).get("all_out_pct") if GAMES.get(rows[i]["b"], {}).get("copies") else None
-    d_ = sum(1 for i in m_ if (pct(i) or 0) >= HOT) / len(m_)
+    played = [pct(i) for i in m_ if rows[i]["iv"] and pct(i) is not None]
+    d_ = sum(played) / len(played) / 100
     REG.append(dict(t=name, s=", ".join(short(x) for x in ex), h=[[short(rows[i]["n"]), round(pct(i) / 100, 2)] for i in hot_], d=round(d_, 4), x=rows[c_]["x"], y=rows[c_]["y"], **pca_spot(m_)))
     co_ = sum(len(rows[i]["iv"]) for i in m_)
-    print(f"{name:28s} games {len(m_):5d} checkouts {co_:5d} ({co_ / len(m_):.1f}/game) hot {d_:.1%}")
+    print(f"{name:28s} games {len(m_):5d} checkouts {co_:5d} ({co_ / len(m_):.1f}/game) average demand {d_:.1%}")
 print("labeled share of checkouts", round(sum(len(rows[i]["iv"]) for i in range(len(rows)) if lab[i] in used) / sum(len(g["iv"]) for g in rows), 3))
 rows += [row(b, xy) for b, xy in EXTRA.items() if b not in XY]  # after the regions, so they don't move
 on_map = {g["b"] for g in rows}

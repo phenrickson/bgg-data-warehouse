@@ -316,7 +316,7 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
         x,
         y,
         s,
-        // when colored by demand, in the dots' demand colors: the region name by its share of hot games (against the region
+        // when colored by demand, in the dots' demand colors: the region name by its average demand over its played games (against the region
         // with the most), each named game by its own demand, on the dots' scale
         lit: hot && l.d != null ? l.d / most : null,
         games: hot && l.h ? l.h.map(([n, p]) => [n, Math.min(1, p / top)]) : null,
