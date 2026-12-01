@@ -117,7 +117,7 @@ R.map = (
         0,
       ) / g.k,
     );
-  // Year published, grey to the bright blue, stepped so the newest years stand apart: 2019 and before stay grey, 2020-23 rise
+  // Year published, grey to violet (its own color: blue means checkouts), stepped so the newest years stand apart: 2019 and before stay grey, 2020-23 rise
   // slowly, then 2024, 2025 and 2026+ each take a big step. Brightness carries it, not hue.
   const YEARS = [
     [2019, '2019 or before', 0],
@@ -143,7 +143,7 @@ R.map = (
     NOW = mix(['--n0', '--d1', '--d2'], 16);
     DEM = mix(['--d0', '--d1', '--d2'], 16);
     SEQ = mix(['--w0', '--w1', '--w2'], 13);
-    const [a, b] = ['--never', '--lit'].map((k) => pixel(cols[k])); // --never is oklch, which rgb() can't read
+    const [a, b] = ['--never', '--yr'].map((k) => pixel(cols[k])); // --never is oklch, which rgb() can't read
     YR = YEARS.map(([, , f]) => `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',')})`);
   }
   const demand = (g, t) => Math.min(1, unavailable(g, t) / top);
@@ -278,6 +278,7 @@ R.map = (
         '--border',
         '--context',
         '--never',
+        '--yr',
         '--lit',
         '--flash',
         '--closed',
@@ -626,7 +627,7 @@ R.map = (
       mx.globalAlpha = 1;
     }
     if (!scatter && $('proj').value === 'pca') axes();
-    if (!scatter && $('lab').value) labels();
+    if (!scatter && $('lab').value && W >= 420) labels(); // no room for names on a phone-width map
     $('clock').textContent = whole ? 'Whole con' : clock(Math.floor(t / 10) * 10);
     $('n').textContent =
       un && !build
@@ -854,7 +855,7 @@ ${n} checkout${n === 1 ? '' : 's'}${n && best.k ? `, all copies out ${Math.round
   for (const i of ['proj', 'mode', 'by', 'lab']) {
     // the viewer's segmented control in place of each menu
     const s = $(i);
-    if (i === 'lab') s.value = $('wrap').clientWidth < 560 ? '' : labelSet; // no room for names on a phone
+    if (i === 'lab') s.value = labelSet;
     const set = R.seg(
       s.parentNode,
       s.parentNode.firstChild.textContent.trim(),

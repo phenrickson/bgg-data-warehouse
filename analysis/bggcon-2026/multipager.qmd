@@ -257,37 +257,37 @@ charts.lookup("338960", search=False, title=f"{shelf} ({g['year']})", subtitle=f
 ::::::::
 :::::::::
 
-<!-- Slide 4: the map four ways. Titles and subtitles are placeholders. -->
+<!-- Slide 4: the map four ways. -->
 ::::::::: frame
 :::::::: {.slide .s4}
 ::::::: op
 
 ::: op-title
 # BGGCon 2026: The Map Four Ways
-[Placeholder: one line on what the map is: every library game, placed so similar games sit together.]
+Every game in the library, placed so similar games sit near each other, colored four ways.
 :::
 
 ::: op-a
 ```{python}
-charts.game_map(title="[Categories, by demand]", subtitle="[Placeholder]", still=True, color="unavailable", top=0.8, labels="regions")
+charts.game_map(title="Engine-builders were the hardest kind of game to get", subtitle="Each region named in its average demand; dots brighter the more of the con every copy was out", still=True, color="unavailable", top=0.8, labels="regions")
 ```
 :::
 
 ::: op-b
 ```{python}
-charts.game_map(title="[Games, by demand]", subtitle="[Placeholder]", still=True, color="unavailable", top=0.8, labels="games")
+charts.game_map(title="The most played games weren't the hardest to get", subtitle="The 8 games in most demand and the 5 checked out most, each named in its demand color", still=True, color="unavailable", top=0.8, labels="games")
 ```
 :::
 
 ::: op-c
 ```{python}
-charts.game_map(title="[Year published]", subtitle="[Placeholder]", still=True, color="year", labels="regions")
+charts.game_map(title="The newest releases crowd in among the engine-builders", subtitle="Checked-out games by year published; the brightest came out in 2026", still=True, color="year", labels="regions")
 ```
 :::
 
 ::: op-d
 ```{python}
-charts.game_map(title="[Complexity]", subtitle="[Placeholder]", still=True, color="weight", labels="regions")
+charts.game_map(title="The heaviest games sit with the engine-builders and train games", subtitle="Checked-out games by complexity, light (teal) to heavy (red)", still=True, color="weight", labels="regions")
 ```
 :::
 
