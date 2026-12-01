@@ -1,18 +1,23 @@
-/* The summary in slides: each slide is drawn on a fixed 1920x1080 canvas, then scaled to the window's width (script in multipager.qmd), to screenshot and paste into a deck.
-   Rows have fixed heights and each chart is given a height to fit its cell. Controls are hidden; they're pictures. */
-html,body{overflow-x:hidden}
+/* The summary in slides. On a wide screen each slide is 16:9, the full width of the window, one under the next: a grid whose
+   rows take their share of the slide, and charts that fill their cells. A 1920-wide window gives 1920x1080 slides to screenshot.
+   On a narrower screen each slide's panels stack in page order and the page scrolls; charts take their usual heights. Controls are hidden. */
 body{display:block;margin:0;padding:0}
-.frame{overflow:hidden;border-bottom:1px solid var(--border)}
-.slide{width:1920px;height:1080px;padding:20px 32px;box-sizing:border-box;overflow:hidden;font-size:14px;transform-origin:0 0} /* scaled, not the body, so the fixed tooltip stays with the pointer */
-.op{display:grid;gap:12px 40px;height:100%}
-.s1 .op{grid-template-columns:1fr 1.6fr 1fr;grid-template-rows:62px 52px 172px 1fr;grid-template-areas:"title title title" "kpis kpis kpis" "top top top" "left map right"}
-.s2 .op{grid-template-columns:1fr 1fr 1fr;grid-template-rows:62px 1fr 1fr;grid-template-areas:"title title title" "a b c" "d e f";gap:20px 40px}
-.s3 .op{grid-template-columns:1fr 1fr 1fr;grid-template-rows:62px 1fr 1fr 1fr;grid-template-areas:"title title title" "a b c" "d e f" "g h i";gap:16px 40px}
-.op-title{grid-area:title}.op-kpis{grid-area:kpis}.op-top{grid-area:top}.op-left{grid-area:left}.op-map{grid-area:map}.op-right{grid-area:right}
-.op-a{grid-area:a}.op-b{grid-area:b}.op-c{grid-area:c}.op-d{grid-area:d}.op-e{grid-area:e}.op-f{grid-area:f}.op-g{grid-area:g}.op-h{grid-area:h}.op-i{grid-area:i}
+.frame{border-bottom:1px solid var(--border)}
+.slide{padding:20px 16px 32px;box-sizing:border-box;font-size:14px}
+.op{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+.op>div{min-width:0}
 .op-title h1{margin:0;font-size:32px;line-height:40px}.op-title p{margin:2px 0 0;font-size:16px;line-height:22px;color:var(--muted)}
-.op-kpis .sums{display:flex;justify-content:space-between;gap:0 32px;margin:0;padding:0;border:0}.op-kpis .sums span{font-size:14px;white-space:nowrap}.op-kpis .sums b{font-size:28px}
-.op>div{min-width:0;min-height:0;overflow:hidden}
+.op-kpis .sums{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin:0;padding:0;border:0}.op-kpis .sums span{font-size:14px}.op-kpis .sums b{font-size:28px}
 .op figure{margin:0}
 .op .bar,.op .src,.op .cmap .ctl,.op .cmap .row,.op .cmap .top,.op input[type=search],.op-left .lg{display:none!important}
-.s1 .op-left{margin-bottom:26px} /* the checkouts list fills its cell: this stops it level with the map's key and the demand list */
+@media (min-width:1280px){
+  .slide{width:100%;aspect-ratio:16/9;padding:20px 32px;overflow:hidden}
+  .op{height:100%;gap:12px 40px}
+  .op>div{min-height:0;overflow:hidden} /* a cell: charts with fill take the height left in it */
+  .op-kpis .sums{flex-wrap:nowrap}.op-kpis .sums span{white-space:nowrap}
+  .op-title{grid-area:title}.op-kpis{grid-area:kpis}.op-top{grid-area:top}.op-left{grid-area:left}.op-map{grid-area:map}.op-right{grid-area:right}
+  .op-a{grid-area:a}.op-b{grid-area:b}.op-c{grid-area:c}.op-d{grid-area:d}.op-e{grid-area:e}.op-f{grid-area:f}.op-g{grid-area:g}.op-h{grid-area:h}.op-i{grid-area:i}
+  .s1 .op{grid-template-columns:1fr 1.6fr 1fr;grid-template-rows:auto auto minmax(0,.65fr) minmax(0,2.6fr);grid-template-areas:"title title title" "kpis kpis kpis" "top top top" "left map right"}
+  .s2 .op{grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);grid-template-areas:"title title title" "a b c" "d e f";gap:20px 40px}
+  .s3 .op{grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"title title title" "a b c" "d e f" "g h i";gap:16px 40px}
+}

@@ -6,19 +6,6 @@ format:
     theme: none
     embed-resources: true
     css: [assets/report.css, assets/multipager.css]
-    include-after-body:
-      text: |
-        <script>
-        // each slide is drawn at 1920x1080, then scaled to the window's width; the page scrolls from one to the next
-        const fitSlides = () => {
-          const s = innerWidth / 1920;
-          document.querySelectorAll('.slide').forEach((e) => {
-            e.style.transform = `scale(${s})`;
-            e.parentElement.style.height = 1080 * s + 'px';
-          });
-        };
-        fitSlides(); addEventListener('resize', fitSlides);
-        </script>
 execute:
   echo: false
   warning: false
@@ -72,7 +59,7 @@ charts.numbers([
 
 ::: op-top
 ```{python}
-charts.timeline(data.timeline(con.checkouts), heights=[134, 134])
+charts.timeline(data.timeline(con.checkouts), fill=True)
 ```
 :::
 
@@ -91,7 +78,7 @@ charts.game_map(
     still=True,
     color="unavailable",
     top=0.8,
-    height=600,
+    fill=True,
 )
 ```
 :::
@@ -102,7 +89,7 @@ charts.game_list(
     {"All": data.ranked(table)[:12]},
     title="Most in demand games",
     subtitle="Share of the con when every copy was out",
-    height=552,
+    fill=True,
 )
 ```
 :::
@@ -158,27 +145,27 @@ charts.dots(
 ::: op-c
 ```{python}
 groups = patterns.groups(12)
-charts.game_list({"Got hotter": groups["Got hotter"]}, title="Games that got hotter", subtitle="In more demand on Friday and Saturday than Wednesday and Thursday", height=336)
+charts.game_list({"Got hotter": groups["Got hotter"]}, title="Games that got hotter", subtitle="In more demand on Friday and Saturday than Wednesday and Thursday", fill=True)
 ```
 :::
 
 ::: op-f
 ```{python}
-charts.game_list({"Cooled off": groups["Cooled off"]}, title="Games that cooled off", subtitle="In less demand on Friday and Saturday than Wednesday and Thursday", height=336)
+charts.game_list({"Cooled off": groups["Cooled off"]}, title="Games that cooled off", subtitle="In less demand on Friday and Saturday than Wednesday and Thursday", fill=True)
 ```
 :::
 
 ::: op-d
 ```{python}
 by_hour = hours.summary(hours.load(), rng)
-charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day", heights=[340, 340])
+charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day", fill=True)
 ```
 :::
 
 ::: op-e
 ```{python}
 party = hours.summary(hours.load(hours.in_category("Party Game")), rng)
-charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Party games come out at night", subtitle="Share of checkouts that were party games", heights=[340, 340])
+charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Party games come out at night", subtitle="Share of checkouts that were party games", fill=True)
 ```
 :::
 
