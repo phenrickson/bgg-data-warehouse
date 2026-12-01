@@ -148,7 +148,7 @@ def game_map(title, subtitle="", note="", still=False, color="weight", top=None,
     top is the share of the con, with every copy out, that gets the hottest in-demand color (default: about half).
     scatter puts complexity on x and average rating on y in place of the map.
     labels: what the map names to start with, "regions", "categories", "games" or None; where the controls show, readers can switch.
-    "games" names the label_hot hottest games (in their demand colors) and the label_checked most checked out (in blue).
+    "games" names the label_hot hottest games and the label_checked most checked out, each in its demand color.
 
     Needs build_playback.py to have run (it writes playback.json).
     """

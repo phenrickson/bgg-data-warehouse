@@ -314,8 +314,8 @@ R.map = (
       o(ax, ay, bx, by, cx, cy) !== o(ax, ay, bx, by, dx, dy) && o(cx, cy, dx, dy, ax, ay) !== o(cx, cy, dx, dy, bx, by)
     );
   };
-  // What each Labels setting names. Games: the hottest games with a copy count, each in its demand color on the dots' scale,
-  // then the most checked out that aren't already named, in the checkouts blue.
+  // What each Labels setting names. Games: the hottest games with a copy count, then the most checked out that aren't already
+  // named, each in its demand color on the dots' scale (the text color when its copies aren't known).
   const LAB = { R: DATA.R, L: DATA.L, GM: null };
   const gameLabels = () => {
     const spot = (g) => ({ t: g.n, x: g.x, y: g.y, a: g.a, b2: g.b2 }),
@@ -330,7 +330,7 @@ R.map = (
         .slice(0, labelChecked);
     return [
       ...hot.map(([g, u]) => ({ ...spot(g), heat: Math.min(1, u / top) })),
-      ...most.map((g) => ({ ...spot(g), ink: '--lit' })),
+      ...most.map((g) => ({ ...spot(g), heat: g.k ? Math.min(1, unavailable(g, 1e9) / top) : null })),
     ];
   };
   function placeLabels() {
@@ -358,7 +358,6 @@ R.map = (
         lit: hot && l.d != null ? (l.d - least) / span : null,
         games: hot && l.h ? l.h.map(([n, p]) => [n, Math.min(1, p / top)]) : null,
         heat: hot && l.heat != null ? l.heat : null, // a game's name, in its own demand color
-        ink: l.ink, // or a set color (the most checked out)
         w: Math.max(mx.measureText(l.t).width, s.length * 5.8) + 8,
         h: s ? 36 : 20,
       };
@@ -516,13 +515,7 @@ R.map = (
         l.cx,
         l.cy - (l.s ? 8 : 0),
         LABEL_FONT,
-        l.ink
-          ? cols[l.ink]
-          : l.heat != null
-            ? hue(l.heat)
-            : l.lit == null
-              ? cols['--fg']
-              : hue(FLOOR + (1 - FLOOR) * l.lit),
+        l.heat != null ? hue(l.heat) : l.lit == null ? cols['--fg'] : hue(FLOOR + (1 - FLOOR) * l.lit),
       );
       const SUB = '11px system-ui, sans-serif';
       if (l.games) {
