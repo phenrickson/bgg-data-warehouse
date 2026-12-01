@@ -47,6 +47,7 @@ function dots(el, { games: G, names, ticks, what, heights = [260, 320], xLabel =
   sort();
   let P = [],
     w = 0,
+    h = null, // the height the page gives, if any
     H = 0,
     f = 1;
   const draw = () => {
@@ -85,11 +86,13 @@ function dots(el, { games: G, names, ticks, what, heights = [260, 320], xLabel =
   const layout = () => {
     f = Math.max(0.62, Math.min(1, w / 900));
     place();
-    const height = heights[w < 520 ? 0 : 1];
+    fills(el, heights[w < 520 ? 0 : 1]);
+    const height = Math.max(h || 0, heights[w < 520 ? 0 : 1]);
     while (H > height && f > 0.2) {
       f *= 0.92;
       place();
     }
+    if (h) H = height; // given a height: the dots sit on the axis, at the bottom
     draw();
   };
   const place = () => {
@@ -122,8 +125,9 @@ function dots(el, { games: G, names, ticks, what, heights = [260, 320], xLabel =
     });
     H = Math.ceil(tallest) + B + 4;
   };
-  fit(el, (width) => {
+  fit(el, (width, given) => {
     w = width;
+    h = given;
     layout();
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);

@@ -30,9 +30,10 @@ const hourLabels = (H, narrow) => {
 // heights: [narrow, wide]; y: [low, high]; n: how many columns (none: x is in pixels); tip(i): [title, rows] for a column.
 // marks(size) gives the marks; size has narrow, width, height and column (a column's width in pixels).
 function plot(el, { heights, left = 0, top = 8, bottom = AXIS_BOTTOM, n, y, tip, highlightTop = top, marks }) {
-  fit(el, (width) => {
-    const narrow = width < 520,
-      height = heights[narrow ? 0 : 1],
+  fit(el, (width, given) => {
+    const narrow = width < 520;
+    fills(el, heights[narrow ? 0 : 1]);
+    const height = Math.max(given || 0, heights[narrow ? 0 : 1]),
       highlight = tip ? [raw(hovs(left, n, width, highlightTop, height - bottom))] : [];
     const chart = Plot.plot({
       width,

@@ -85,7 +85,7 @@ charts.game_map(
 ::: op-right
 ```{python}
 charts.game_list(
-    {"All": data.ranked(table)[:12]},
+    {"All": data.ranked(table)[:50]},
     title="Most in demand games",
     subtitle="Share of the con when every copy was out",
 )

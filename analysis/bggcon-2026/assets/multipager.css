@@ -10,6 +10,11 @@ body{display:block;margin:0;padding:0}
 .op-title h1{margin:0;font-size:32px;line-height:40px}.op-title p{margin:2px 0 0;font-size:16px;line-height:22px;color:var(--muted)}
 .op-kpis .sums{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin:0;padding:0;border:0}.op-kpis .sums span{font-size:14px}.op-kpis .sums b{font-size:28px}
 .op figure{margin:0}
+/* each panel is a column: caption and key at the top, the chart taking the rest, so the charts in a row share its height */
+.op>div,.op .cell,.op .cell-output,.op figure{display:flex;flex-direction:column;min-height:0}
+.op .cell,.op .cell-output,.op figure,.op .plot{flex:1 1 auto}
+.op .plot,.op .view{display:flex;flex-direction:column}.op .view{flex:1 1 auto}
+.op .fills{flex:1 1 auto;contain:size} /* sized by the panel, not by what's drawn in it (see fills in js/base.js) */
 .op .bar,.op .src,.op .cmap .ctl,.op .cmap .row,.op .cmap .top,.op input[type=search],.op-left .lg{display:none!important}
 /* slide 1 and 2 have an arrangement; slide 3 is just games in order */
 .op-kpis{grid-area:kpis}.op-top{grid-area:top}.op-left{grid-area:left}.op-map{grid-area:map}.op-right{grid-area:right}

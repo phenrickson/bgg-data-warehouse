@@ -59,7 +59,9 @@ function games(el, { views, search = false, sort = false, height = 448 }) {
     sm = false,
     A,
     L,
-    from = -1;
+    from = -1,
+    gh = null, // the height the page gives, if any
+    cap = height; // the list's height before it scrolls
   function apply() {
     list = views[view][1].map((b) => byId.get(b)).filter((g) => g && (!q || g.q.includes(q)));
     if (sort)
@@ -71,12 +73,16 @@ function games(el, { views, search = false, sort = false, height = 448 }) {
     size();
   }
   function size() {
+    // given a height, the list takes what's left under its header and scrolls the rest
+    fills(el, head.offsetHeight + Math.max(RH, Math.min(height, list.length * RH)));
+    cap = gh ? Math.max(RH, gh - head.offsetHeight) : height;
     inner.style.height = list.length * RH + 'px';
-    box.style.height = Math.max(RH, Math.min(height, list.length * RH)) + 'px';
+    box.style.height = (gh ? cap : Math.max(RH, Math.min(height, list.length * RH))) + 'px';
     from = -1;
     paint();
   }
-  function layout(width) {
+  function layout(width, given) {
+    gh = given;
     w = width - 14;
     sm = w < 520;
     RH = sm ? 46 : 28;
@@ -96,7 +102,7 @@ function games(el, { views, search = false, sort = false, height = 448 }) {
     const a = Math.max(0, Math.floor(box.scrollTop / RH) - 4);
     if (a === from) return;
     from = a;
-    const part = list.slice(a, a + Math.ceil(height / RH) + 10);
+    const part = list.slice(a, a + Math.ceil(cap / RH) + 10);
     layer.style.transform = `translateY(${a * RH}px)`;
     if (!list.length) {
       layer.innerHTML = '<p class="none">No games match.</p>';
@@ -345,7 +351,7 @@ function facets(el, { views }) {
   bar.className = 'bar';
   el.before(bar);
   const boxes = views.map(([, view]) => {
-    const box = make('div', '', el);
+    const box = make('div', 'view', el); // one per toggle; a page that sizes charts stretches it (.op .view)
     facetPanels(make('div', '', box), view);
     return box;
   });
@@ -382,6 +388,8 @@ function facetPanels(el, { by, panels, height = panels.length > 1 ? 900 : 440 })
     HD = 22; // the header row
   box.style.maxHeight = `min(${height}px, 80vh)`;
   box.onscroll = hide; // taller than this scrolls
+  fills(el, Math.min(height, 240));
+  fit(el, (w, given) => (box.style.maxHeight = given ? given + 'px' : `min(${height}px, 80vh)`)); // given a height, scroll within it
   for (const [t, full] of all) panel(t, full);
   function panel(t, list) {
     const c = make('div', 'facet', grid_);

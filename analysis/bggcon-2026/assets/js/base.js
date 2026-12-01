@@ -38,14 +38,26 @@ const n1 = (n, w) => n.toLocaleString() + ' ' + w + (n === 1 ? '' : 's');
 const AXIS_BOTTOM = 30,
   AXIS_BOTTOM_NAMED = 44;
 
+// The height a page gives a chart's box, or null when the chart sets its own. A page sizes the box by giving .fills
+// boxes contain:size and a share of the space (the one-pager's panels do); the chart keeps a min-height, its usual height.
+function given(el) {
+  return getComputedStyle(el).contain.includes('size') ? Math.floor(el.clientHeight) : null;
+}
+// A chart that can take the height its page gives it, never less than min pixels.
+function fills(el, min) {
+  el.classList.add('fills');
+  el.style.minHeight = min + 'px';
+}
 function fit(el, f) {
-  // draw now, and again whenever the width changes
-  let last = 0;
+  // draw now, and again whenever the width, or the height the page gives, changes; f(width, given height or null)
+  let last = '';
   const go = () => {
-    const w = Math.floor(el.clientWidth);
-    if (w && w !== last) {
-      last = w;
-      f(w);
+    const w = Math.floor(el.clientWidth),
+      h = given(el),
+      key = w + ' ' + h;
+    if (w && key !== last) {
+      last = key;
+      f(w, h);
     }
   };
   go();
