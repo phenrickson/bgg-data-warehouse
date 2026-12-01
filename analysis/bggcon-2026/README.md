@@ -3,10 +3,10 @@
 Analysis of the checkouts recorded by `src/bggcon` at BGG.CON 2026 (Nov 18–22). Everything is built from local flat files into standalone HTML pages:
 
 - `report.qmd`: the full report. Titles, labels and bracketed text are placeholders.
-- `onepager.qmd`: the report on one 1920×1080 slide.
-- `multipager.qmd`: the same as three slides: what was played, what the data says, and nine games up close.
+- `onepager.qmd`: the report on one page.
+- `multipager.qmd`: the same as three sections, one under the next: what was played, what the data says, and nine games up close.
 
-`slides/` has PNGs of the one-pager and the multipager's slides, for posting where HTML won't open (Discord, a deck).
+`slides/` has PNGs of the one-pager and each of the multipager's sections, for posting where HTML won't open (Discord, a deck).
 
 ## Set up on a new machine
 
@@ -18,6 +18,7 @@ Needs git, [uv](https://docs.astral.sh/uv/), [Quarto](https://quarto.org/docs/ge
        cd bgg-data-warehouse
        git switch feat/bggcon-analysis   # skip once merged
        uv sync --group analysis
+       uv run playwright install chromium   # for the slide images
 
 2. Get the data, about 40 MB. It's a frozen copy in a private bucket, shared between machines, so log in with an account that can read the project:
 
@@ -48,21 +49,17 @@ Then open `data/bggcon-2026/report.html`. `onepager.qmd` and `multipager.qmd` re
 
 The pages keep Python running between renders while previewing (`daemon: true`); a plain `quarto render` starts fresh. When previewing, after changing anything under `bggcon_report/` (or rebuilding `playback.json`), restart with `--execute-daemon-restart`, or the old code and data are used.
 
-The one-pager and multipager are drawn on fixed 1920×1080 canvases and scaled to the window, so they look the same at any size. Panel heights are set in the `.qmd` files and `assets/onepager.css` / `assets/multipager.css`; charts given `fill` take the height left in their grid cell.
+The one-pager and multipager are ordinary responsive pages: each section is a grid of panels, three columns on a wide window, two on a medium one and one on a phone (`assets/onepager.css`, `assets/multipager.css`). Panels are as tall as their content and the page scrolls; charts take the panel's width and their own default heights.
 
 ### Slide images
 
-To remake `slides/` after a render, screenshot each page in headless Chrome at twice the size, then cut the multipager into its three slides (each slide is 1080px plus a 1px rule):
+To remake `slides/` after rendering the one-pager and multipager, screenshot each section at 1920 wide (twice the size, dark):
 
-    CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"   # macOS
-    "$CHROME" --headless=new --force-dark-mode --blink-settings=preferredColorScheme=0 --hide-scrollbars --force-device-scale-factor=2 \
-      --window-size=1920,1080 --virtual-time-budget=10000 --screenshot="$PWD/slides/onepager.png" "file://$PWD/onepager.html"
-    "$CHROME" --headless=new --force-dark-mode --blink-settings=preferredColorScheme=0 --hide-scrollbars --force-device-scale-factor=2 \
-      --window-size=1920,3243 --virtual-time-budget=10000 --screenshot="$PWD/multi.png" "file://$PWD/multipager.html"
-    for i in 0 1 2; do ffmpeg -loglevel error -y -i multi.png -vf "crop=3840:2160:0:$((i*2162))" slides/multipager-$((i+1)).png; done
-    rm multi.png
+    uv run --group analysis python -X utf8 -m bggcon_report.pipeline.screenshots           # --light for light versions
 
-Drop the two dark-mode flags for light versions. `playback.json` (the map) comes with the data. Rebuild it, before rendering, only if the playback code changes; the trends page is separate:
+Each image is 3840 pixels wide and as tall as its section.
+
+`playback.json` (the map) comes with the data. Rebuild it, before rendering, only if the playback code changes; the trends page is separate:
 
     uv run --group analysis python -X utf8 -m bggcon_report.pipeline.build_playback
     uv run --group analysis python -X utf8 -m bggcon_report.pipeline.build_trends
@@ -71,8 +68,8 @@ Drop the two dark-mode flags for light versions. `playback.json` (the map) comes
 
 - `bggcon_report/readers/flat_files.py`: reads the files in `data/bggcon-2026/` into checkouts and games
 - `bggcon_report/analysis/`: the numbers. `availability.py` (when every copy was out), `descriptive.py` (counts and rankings), `complexity_by_hour.py` and `patterns.py` (the statistics), `game_types.py`, `regions.py`
-- `bggcon_report/charts/`: `exhibits.py` places each chart in a page (most take optional `heights`, and some `fill`); `trends.py` draws the demand charts
-- `bggcon_report/pipeline/`: builds the map data (`build_playback.py`) and the trends page (`build_trends.py`)
+- `bggcon_report/charts/`: `exhibits.py` places each chart in a page (most take optional `heights`); `trends.py` draws the demand charts
+- `bggcon_report/pipeline/`: builds the map data (`build_playback.py`), the trends page (`build_trends.py`) and the slide images (`screenshots.py`)
 - `assets/`: the chart code (`js/`), Observable Plot and D3 (`vendor/`, both ISC license), the styles and page templates
 
 The ordinary charts are in `assets/js/plots.js`. Format `assets/js/` with `npx prettier@3.6.2 --print-width 120 --single-quote --write assets/js/*.js`.
