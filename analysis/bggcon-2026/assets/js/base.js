@@ -38,33 +38,18 @@ const n1 = (n, w) => n.toLocaleString() + ' ' + w + (n === 1 ? '' : 's');
 const AXIS_BOTTOM = 30,
   AXIS_BOTTOM_NAMED = 44;
 
-// The box a chart sits in: the nearest ancestor that clips, or null when none does (the page flows, so there's no height to fill).
-function cell(el) {
-  for (let c = el.parentElement; c && c !== document.body; c = c.parentElement)
-    if (getComputedStyle(c).overflow === 'hidden') return c;
-  return null;
-}
-// The height left for a chart, from its top to the bottom of its cell; null with no cell.
-function room(el) {
-  const c = cell(el);
-  return c ? Math.floor(c.getBoundingClientRect().bottom - el.getBoundingClientRect().top) : null;
-}
 function fit(el, f) {
-  // draw now, and again whenever the width or the room in its cell changes
-  let last = '';
+  // draw now, and again whenever the width changes
+  let last = 0;
   const go = () => {
-    const w = Math.floor(el.clientWidth),
-      key = w + ' ' + room(el);
-    if (w && key !== last) {
-      last = key;
+    const w = Math.floor(el.clientWidth);
+    if (w && w !== last) {
+      last = w;
       f(w);
     }
   };
   go();
-  const o = new ResizeObserver(go);
-  o.observe(el);
-  const c = cell(el);
-  if (c) o.observe(c);
+  new ResizeObserver(go).observe(el);
 }
 function legend(el, items) {
   const d = document.createElement('div');

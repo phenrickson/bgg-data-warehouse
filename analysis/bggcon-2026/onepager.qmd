@@ -57,13 +57,13 @@ charts.numbers([
 
 ::: op-top
 ```{python}
-charts.timeline(data.timeline(con.checkouts), fill=True)
+charts.timeline(data.timeline(con.checkouts))
 ```
 :::
 
 ::: op-left
 ```{python}
-charts.facets({"Checkouts": data.top_games(table, "checkouts", n=40)}, title="Most checked out games", subtitle="Times checked out during the con", fill=True)
+charts.facets({"Checkouts": data.top_games(table, "checkouts", n=40)}, title="Most checked out games", subtitle="Times checked out during the con")
 ```
 :::
 
@@ -76,7 +76,6 @@ charts.game_map(
     still=True,
     color="unavailable",
     top=0.8,
-    fill=True,
 )
 ```
 :::
@@ -87,28 +86,27 @@ charts.game_list(
     {"All": data.ranked(table)[:7]},
     title="Most in demand games",
     subtitle="Share of the con when every copy was out",
-    fill=True,
 )
 ```
 :::
 
 ::: op-b1
 ```{python}
-charts.pareto(data.pareto(con.games, con.library), title="A few games take most of the checkouts", subtitle="Share of all checkouts, most checked out games first", fill=True, y_label=False)
+charts.pareto(data.pareto(con.games, con.library), title="A few games take most of the checkouts", subtitle="Share of all checkouts, most checked out games first", y_label=False)
 ```
 :::
 
 ::: op-b2
 ```{python}
 dots, rate = data.by_year(con.games, con.library)
-charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="New releases get checked out the most", subtitle="Every game in the library, by year published", fill=True)
+charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="New releases get checked out the most", subtitle="Every game in the library, by year published")
 ```
 :::
 
 ::: op-b3
 ```{python}
 by_hour = hours.summary(hours.load(), rng)
-charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day", fill=True)
+charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day")
 ```
 :::
 

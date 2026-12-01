@@ -15,7 +15,7 @@ _json = lambda d: json.dumps(d, ensure_ascii=False, separators=(",", ":")).repla
 # The chart code, in load order; one closure, so the files share names.
 _CODE = ["base.js", "plots.js", "games.js", "dots.js"]
 _LIBRARIES = ["d3-7.9.0.min.js", "plot-0.6.17.min.js"]  # Observable Plot, and D3, which it needs
-_EXPORTS = "data, seg, fit, cell, show, hide, row, timeline, replay, games, lookup, barChart, dots, share, hourly, facets, gameTable, dumbbell, trends, eachDay, hourBars, stack, pareto"
+_EXPORTS = "data, seg, fit, show, hide, row, timeline, replay, games, lookup, barChart, dots, share, hourly, facets, gameTable, dumbbell, trends, eachDay, hourBars, stack, pareto"
 
 
 def _code():
@@ -49,11 +49,9 @@ def exhibit(kind, data, title, subtitle="", note=""):
 
 # ---------------------------------------------------------------- one function per chart
 
-def timeline(counts, *, title="", subtitle="", note="", heights=None, fill=False):
-    """Checkouts over the con. counts: descriptive.timeline(). heights: [narrow, wide] in pixels.
-    fill: as tall as the box it sits in; heights when the page flows."""
-    options = (dict(heights=heights) if heights else {}) | (dict(fill=True) if fill else {})
-    return exhibit("timeline", dict(bins=counts) | options if options else counts, title, subtitle, note)
+def timeline(counts, *, title="", subtitle="", note="", heights=None):
+    """Checkouts over the con. counts: descriptive.timeline(). heights: [narrow, wide] in pixels."""
+    return exhibit("timeline", dict(bins=counts, heights=heights) if heights else counts, title, subtitle, note)
 
 
 def replay(totals, *, title="", subtitle="", note=""):
@@ -69,10 +67,10 @@ def bar_chart(items, *, what, title="", subtitle="", note="", muted=None, height
 
 
 
-def pareto(shares, *, title="", subtitle="", note="", heights=None, fill=False, y_label=True):
+def pareto(shares, *, title="", subtitle="", note="", heights=None, y_label=True):
     """Cumulative share of checkouts against share of library games, most checked out first. shares: descriptive.pareto().
-    heights: [narrow, wide] in pixels. fill: as tall as the box it sits in. y_label=False drops the "Share of checkouts" label."""
-    options = (dict(heights=heights) if heights else {}) | (dict(fill=True) if fill else {}) | ({} if y_label else dict(yLabel=False))
+    heights: [narrow, wide] in pixels. y_label=False drops the "Share of checkouts" label."""
+    options = (dict(heights=heights) if heights else {}) | ({} if y_label else dict(yLabel=False))
     return exhibit("pareto", shares | options, title, subtitle, note)
 
 def hour_bars(averages, *, title, subtitle="", note=""):
@@ -87,16 +85,14 @@ def each_day(counts, *, totals=None, title, subtitle="", note="", heights=None):
     return exhibit("eachDay", counts | (dict(totals=totals) if totals else {}) | (dict(heights=heights) if heights else {}), title, subtitle, note)
 
 
-def facets(views, *, title, subtitle="", note="", fill=False):
-    """Top-game bars, one panel per group, with a toggle between views. views: {toggle label: descriptive.top_games()}.
-    fill: show only the whole rows that fit the space the chart sits in, in place of scrolling."""
-    return exhibit("facets", dict(views=[[label, panels | (dict(fillCell=True) if fill else {})] for label, panels in views.items()]), title, subtitle, note)
+def facets(views, *, title, subtitle="", note=""):
+    """Top-game bars, one panel per group, with a toggle between views. views: {toggle label: descriptive.top_games()}."""
+    return exhibit("facets", dict(views=[[label, panels] for label, panels in views.items()]), title, subtitle, note)
 
 
-def game_list(views, *, title, subtitle="", note="", sort=False, search=False, height=None, fill=False):
-    """A list of games with a tab per view. views: {tab name: [game id, ...]}. height: pixels before the list scrolls.
-    fill: the whole rows that fit the space it sits in; height when the page flows."""
-    options = (dict(sort=True) if sort else {}) | (dict(search=True) if search else {}) | (dict(height=height) if height else {}) | (dict(fill=True) if fill else {})
+def game_list(views, *, title, subtitle="", note="", sort=False, search=False, height=None):
+    """A list of games with a tab per view. views: {tab name: [game id, ...]}. height: pixels before the list scrolls."""
+    options = (dict(sort=True) if sort else {}) | (dict(search=True) if search else {}) | (dict(height=height) if height else {})
     return exhibit("games", options | dict(views=[[name, ids] for name, ids in views.items()]), title, subtitle, note)
 
 
@@ -112,10 +108,10 @@ def dumbbell(panels, *, title, subtitle="", note=""):
     return exhibit("dumbbell", panels, title, subtitle, note)
 
 
-def dots(games, *, names, ticks, what, title, subtitle="", note="", heights=None, fill=False, x_label=None):
+def dots(games, *, names, ticks, what, title, subtitle="", note="", heights=None, x_label=None):
     """Every library game as a dot, in columns. games, names: from descriptive.by_year() or by_complexity(). heights: [narrow, wide], the most pixels.
-    fill: as tall as the box it sits in, axis at the bottom. x_label: a name under the axis."""
-    options = (dict(heights=heights) if heights else {}) | (dict(fill=True) if fill else {}) | (dict(xLabel=x_label) if x_label else {})
+    x_label: a name under the axis."""
+    options = (dict(heights=heights) if heights else {}) | (dict(xLabel=x_label) if x_label else {})
     return exhibit("dots", dict(games=games, names=names, ticks=ticks, what=what) | options, title, subtitle, note)
 
 
@@ -131,10 +127,9 @@ def lookup(game, *, title="", subtitle="", note="", search=True):
     return exhibit("lookup", dict(game=game, search=search), title, subtitle, note)
 
 
-def hourly(summary, *, ticks, title, subtitle="", note="", percent=False, heights=None, fill=False):
-    """Averages by hour, with the range chance would give. summary: complexity_by_hour.summary(). heights: [narrow, wide] in pixels.
-    fill: as tall as the box it sits in; heights when the page flows."""
-    options = (dict(percent=True) if percent else {}) | (dict(heights=heights) if heights else {}) | (dict(fill=True) if fill else {})
+def hourly(summary, *, ticks, title, subtitle="", note="", percent=False, heights=None):
+    """Averages by hour, with the range chance would give. summary: complexity_by_hour.summary(). heights: [narrow, wide] in pixels."""
+    options = (dict(percent=True) if percent else {}) | (dict(heights=heights) if heights else {})
     return exhibit("hourly", dict(S=summary, ticks=ticks) | options, title, subtitle, note)
 
 
@@ -148,17 +143,16 @@ def demand_trends(views, *, strip, title, subtitle="", note=""):
     return exhibit("trends", dict(views=[[name, cards] for name, cards in views.items()], strip=strip), title, subtitle, note)
 
 
-def game_map(title, subtitle="", note="", still=False, color="weight", top=None, scatter=False, height=None, fill=False):
+def game_map(title, subtitle="", note="", still=False, color="weight", top=None, scatter=False, height=None):
     """The map: with playback, or still=True for the whole con at once, colored by weight, category or unavailable (in demand).
     top is the share of the con, with every copy out, that gets the hottest in-demand color (default: about half).
     scatter puts complexity on x and average rating on y in place of the map.
 
-    fill: the map takes the height left in the space it sits in; height (or the default) when the page flows.
 
     Needs build_playback.py to have run (it writes playback.json).
     """
     i = f"x{next(_ids)}"
-    opts = _json(dict(still=still or scatter, color=color, scatter=scatter) | (dict(top=top) if top else {}) | (dict(height=height) if height else {}) | (dict(fill=True) if fill else {}))
+    opts = _json(dict(still=still or scatter, color=color, scatter=scatter) | (dict(top=top) if top else {}) | (dict(height=height) if height else {}))
     src = f'<div class="src">{note}</div>' if note else ""
     data = (DATA / "playback.json").read_text(encoding="utf-8")
     load = "" if getattr(game_map, "loaded", False) else "const MAPDATA=" + data + ";" + _read("js/map.js")

@@ -1,6 +1,6 @@
 // Games as rows. views: [[label, [game id]]]; scrolls, drawing only the rows in sight.
-// height: pixels before it scrolls. fill: the whole rows that fit in the box it sits in (see room); height when the page flows.
-function games(el, { views, search = false, sort = false, height = 448, fill = false }) {
+// height: pixels before it scrolls.
+function games(el, { views, search = false, sort = false, height = 448 }) {
   const bar = document.createElement('div');
   bar.className = 'bar';
   el.before(bar);
@@ -59,8 +59,7 @@ function games(el, { views, search = false, sort = false, height = 448, fill = f
     sm = false,
     A,
     L,
-    from = -1,
-    cap = height; // the list's height before it scrolls
+    from = -1;
   function apply() {
     list = views[view][1].map((b) => byId.get(b)).filter((g) => g && (!q || g.q.includes(q)));
     if (sort)
@@ -72,10 +71,8 @@ function games(el, { views, search = false, sort = false, height = 448, fill = f
     size();
   }
   function size() {
-    const r = fill && room(box);
-    cap = r ? Math.max(RH, Math.floor(r / RH) * RH) : height;
     inner.style.height = list.length * RH + 'px';
-    box.style.height = Math.max(RH, Math.min(cap, list.length * RH)) + 'px';
+    box.style.height = Math.max(RH, Math.min(height, list.length * RH)) + 'px';
     from = -1;
     paint();
   }
@@ -99,7 +96,7 @@ function games(el, { views, search = false, sort = false, height = 448, fill = f
     const a = Math.max(0, Math.floor(box.scrollTop / RH) - 4);
     if (a === from) return;
     from = a;
-    const part = list.slice(a, a + Math.ceil(cap / RH) + 10);
+    const part = list.slice(a, a + Math.ceil(height / RH) + 10);
     layer.style.transform = `translateY(${a * RH}px)`;
     if (!list.length) {
       layer.innerHTML = '<p class="none">No games match.</p>';
@@ -365,8 +362,7 @@ function facets(el, { views }) {
 }
 
 // Top-game bars, a panel per group: a table of rank, name, then the bar and its value.
-// fillCell: show only the whole rows that fit in the box the chart sits in (the nearest ancestor that clips), in place of scrolling.
-function facetPanels(el, { by, panels, height = panels.length > 1 ? 900 : 440, fillCell = false }) {
+function facetPanels(el, { by, panels, height = panels.length > 1 ? 900 : 440 }) {
   const val = (g) => (by === 'c' ? g.c : g.p),
     lab = (g) => (by === 'c' ? g.c : g.p.toFixed(0) + '%'),
     fill = by === 'c' ? 'var(--lit)' : 'var(--hot)',
@@ -384,33 +380,9 @@ function facetPanels(el, { by, panels, height = panels.length > 1 ? 900 : 440, f
   const box = make('div', 'rbox', el),
     grid_ = make('div', one ? 'facets one' : 'facets', box),
     HD = 22; // the header row
-  box.onscroll = hide; // taller than its max height scrolls
-  let rows = Infinity; // rows shown: all of them, or with fillCell, the whole rows that fit
-  const build = () => {
-    grid_.replaceChildren();
-    for (const [t, full] of all) panel(t, full.slice(0, rows));
-  };
-  const scrolls = () => {
-    box.style.maxHeight = `min(${height}px, 80vh)`;
-    if (rows !== Infinity) {
-      rows = Infinity;
-      build();
-    }
-  };
-  build();
-  if (!fillCell) scrolls();
-  else
-    fit(box, () => {
-      // with a cell, show what fits and don't scroll; when the page flows there's no cell, so scroll as usual
-      const p = grid_.querySelector('.fp');
-      if (!p || !room(p)) return scrolls();
-      box.style.maxHeight = 'none';
-      const n = Math.max(1, Math.floor((room(p) - HD) / RH));
-      if (n !== rows) {
-        rows = n;
-        build();
-      }
-    });
+  box.style.maxHeight = `min(${height}px, 80vh)`;
+  box.onscroll = hide; // taller than this scrolls
+  for (const [t, full] of all) panel(t, full);
   function panel(t, list) {
     const c = make('div', 'facet', grid_);
     if (t) make('h4', '', c).textContent = t;

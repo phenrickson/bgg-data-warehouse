@@ -29,14 +29,10 @@ const hourLabels = (H, narrow) => {
 // Draws a chart at the width it has, and again when that changes.
 // heights: [narrow, wide]; y: [low, high]; n: how many columns (none: x is in pixels); tip(i): [title, rows] for a column.
 // marks(size) gives the marks; size has narrow, width, height and column (a column's width in pixels).
-// fill: as tall as the box it sits in allows (see room), in place of heights; heights when the page flows.
-function plot(
-  el,
-  { heights, fill = false, left = 0, top = 8, bottom = AXIS_BOTTOM, n, y, tip, highlightTop = top, marks },
-) {
+function plot(el, { heights, left = 0, top = 8, bottom = AXIS_BOTTOM, n, y, tip, highlightTop = top, marks }) {
   fit(el, (width) => {
     const narrow = width < 520,
-      height = (fill && room(el)) || heights[narrow ? 0 : 1],
+      height = heights[narrow ? 0 : 1],
       highlight = tip ? [raw(hovs(left, n, width, highlightTop, height - bottom))] : [];
     const chart = Plot.plot({
       width,
@@ -59,7 +55,7 @@ function plot(
 
 // Checkouts in each 15 minutes of library time.
 function timeline(el, data) {
-  const { bins, heights = [170, 210], fill = false } = Array.isArray(data) ? { bins: data } : data; // the bins alone, or {bins, heights, fill}
+  const { bins, heights = [170, 210] } = Array.isArray(data) ? { bins: data } : data; // the bins alone, or {bins, heights}
   legend(el, [
     ['var(--lit)', 'Checkouts per 15 minutes'],
     [HATCH, 'Not observed'],
@@ -70,7 +66,6 @@ function timeline(el, data) {
     most = Math.ceil(Math.max(...bins.map((b) => b[1])) / 20) * 20;
   plot(el, {
     heights,
-    fill,
     left,
     top,
     bottom,
@@ -214,12 +209,11 @@ function barChart(el, { items, what, muted = 0, heights = [220, 260], left = 0, 
 }
 
 // Cumulative share of checkouts by share of library games, most checked out first. cum[i]: share for the top i + 1 percent.
-function pareto(el, { cum, out, games, total, heights = [176, 196], fill = false, yLabel = true }) {
+function pareto(el, { cum, out, games, total, heights = [176, 196], yLabel = true }) {
   const data = [{ x: 0, y: 0 }, ...cum.map((y, i) => ({ x: i + 1, y }))],
     ticks = [0, 0.25, 0.5, 0.75, 1];
   plot(el, {
     heights,
-    fill,
     left: 40,
     bottom: AXIS_BOTTOM_NAMED, // it always has "Share of library games" under its axis
     n: 100,
@@ -326,7 +320,7 @@ function share(el, { rate, names, ticks, what, max, heights = [210, 250] }) {
 }
 
 // Value by clock hour: all days, each day, and the range chance alone would give.
-function hourly(el, { S, ticks, percent, heights = [260, 320], fill = false }) {
+function hourly(el, { S, ticks, percent, heights = [260, 320] }) {
   const format = percent ? pc : two,
     average = S.H.map((_, i) => ({ x: i + 0.5, value: S.m[i], low: S.band[0][i], high: S.band[1][i] })),
     byDay = S.days.flatMap((values, day) => values.map((v, i) => ({ x: i + 0.5, day, value: v ?? NaN })));
@@ -337,7 +331,6 @@ function hourly(el, { S, ticks, percent, heights = [260, 320], fill = false }) {
   ]);
   plot(el, {
     heights,
-    fill,
     left: 40,
     n: S.H.length,
     y: [ticks[0], ticks.at(-1)],

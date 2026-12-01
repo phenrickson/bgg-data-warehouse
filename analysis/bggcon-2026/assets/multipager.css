@@ -1,23 +1,30 @@
-/* The summary in slides. On a wide screen each slide is 16:9, the full width of the window, one under the next: a grid whose
-   rows take their share of the slide, and charts that fill their cells. A 1920-wide window gives 1920x1080 slides to screenshot.
-   On a narrower screen each slide's panels stack in page order and the page scrolls; charts take their usual heights. Controls are hidden. */
+/* The summary in slides, one under the next: each slide's panels in a grid, three columns on a wide screen, two on a medium one,
+   one on a phone. Each panel is as tall as its content and the page scrolls. Controls are hidden; they're summaries to look at.
+   slides/*.png are screenshots of each .slide at 1920 wide (bggcon_report/pipeline/screenshots.py). */
 body{display:block;margin:0;padding:0}
 .frame{border-bottom:1px solid var(--border)}
 .slide{padding:20px 16px 32px;box-sizing:border-box;font-size:14px}
 .op{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
 .op>div{min-width:0}
+.op-title{grid-column:1/-1}
 .op-title h1{margin:0;font-size:32px;line-height:40px}.op-title p{margin:2px 0 0;font-size:16px;line-height:22px;color:var(--muted)}
 .op-kpis .sums{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin:0;padding:0;border:0}.op-kpis .sums span{font-size:14px}.op-kpis .sums b{font-size:28px}
 .op figure{margin:0}
 .op .bar,.op .src,.op .cmap .ctl,.op .cmap .row,.op .cmap .top,.op input[type=search],.op-left .lg{display:none!important}
+/* slide 1 and 2 have an arrangement; slide 3 is just games in order */
+.op-kpis{grid-area:kpis}.op-top{grid-area:top}.op-left{grid-area:left}.op-map{grid-area:map}.op-right{grid-area:right}
+.s1 .op{grid-template-areas:"title" "kpis" "top" "map" "left" "right"}
+.s2 .op-a{grid-area:a}.s2 .op-b{grid-area:b}.s2 .op-c{grid-area:c}.s2 .op-d{grid-area:d}.s2 .op-e{grid-area:e}.s2 .op-f{grid-area:f}
+.s2 .op{grid-template-areas:"title" "a" "b" "d" "e" "c" "f"}
+.s1 .op-title,.s2 .op-title{grid-area:title}
+@media (min-width:760px){
+  .slide{padding:20px 32px 32px}
+  .op{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px}
+  .s1 .op{grid-template-areas:"title title" "kpis kpis" "top top" "map map" "left right"}
+  .s2 .op{grid-template-areas:"title title" "a b" "d e" "c f"}
+}
 @media (min-width:1280px){
-  .slide{width:100%;aspect-ratio:16/9;padding:20px 32px;overflow:hidden}
-  .op{height:100%;gap:12px 40px}
-  .op>div{min-height:0;overflow:hidden} /* a cell: charts with fill take the height left in it */
-  .op-kpis .sums{flex-wrap:nowrap}.op-kpis .sums span{white-space:nowrap}
-  .op-title{grid-area:title}.op-kpis{grid-area:kpis}.op-top{grid-area:top}.op-left{grid-area:left}.op-map{grid-area:map}.op-right{grid-area:right}
-  .op-a{grid-area:a}.op-b{grid-area:b}.op-c{grid-area:c}.op-d{grid-area:d}.op-e{grid-area:e}.op-f{grid-area:f}.op-g{grid-area:g}.op-h{grid-area:h}.op-i{grid-area:i}
-  .s1 .op{grid-template-columns:1fr 1.6fr 1fr;grid-template-rows:auto auto minmax(0,.65fr) minmax(0,2.6fr);grid-template-areas:"title title title" "kpis kpis kpis" "top top top" "left map right"}
-  .s2 .op{grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);grid-template-areas:"title title title" "a b c" "d e f";gap:20px 40px}
-  .s3 .op{grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"title title title" "a b c" "d e f" "g h i";gap:16px 40px}
+  .op{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .s1 .op{grid-template-columns:1fr 1.6fr 1fr;grid-template-areas:"title title title" "kpis kpis kpis" "top top top" "left map right"}
+  .s2 .op{grid-template-areas:"title title title" "a b c" "d e f"}
 }
