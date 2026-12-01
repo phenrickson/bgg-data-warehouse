@@ -346,6 +346,7 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
     }
   }
   const LABEL_FONT = '600 13px system-ui, sans-serif';
+  const FLOOR = 0.3; // region names start this far up the demand palette, so the coolest stay readable
   // The two PCA dimensions: a soft arrow below every dot and one left of every dot, as long as the cloud is. PLACEHOLDER copy (Phil's to write)
   const EDGE = 24; // room for the arrows, clear of dots
   const AXES = [
@@ -474,7 +475,7 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
         mx.fillStyle = ink;
         mx.fillText(t, x, y);
       };
-      put(l.t, l.cx, l.cy - (l.s ? 8 : 0), LABEL_FONT, l.lit == null ? cols['--fg'] : hue(l.lit));
+      put(l.t, l.cx, l.cy - (l.s ? 8 : 0), LABEL_FONT, l.lit == null ? cols['--fg'] : hue(FLOOR + (1 - FLOOR) * l.lit));
       const SUB = '11px system-ui, sans-serif';
       if (l.games) {
         // each game in its own demand color, the line centered as a whole
