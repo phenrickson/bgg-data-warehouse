@@ -1,5 +1,6 @@
 // Games as rows. views: [[label, [game id]]]; scrolls, drawing only the rows in sight.
-function games(el, { views, search = false, sort = false, height = 448 }) {
+// height: pixels before it scrolls. fill: the whole rows that fit in the box it sits in (see room); height when the page flows.
+function games(el, { views, search = false, sort = false, height = 448, fill = false }) {
   const bar = document.createElement('div');
   bar.className = 'bar';
   el.before(bar);
@@ -58,7 +59,8 @@ function games(el, { views, search = false, sort = false, height = 448 }) {
     sm = false,
     A,
     L,
-    from = -1;
+    from = -1,
+    cap = height; // the list's height before it scrolls
   function apply() {
     list = views[view][1].map((b) => byId.get(b)).filter((g) => g && (!q || g.q.includes(q)));
     if (sort)
@@ -70,8 +72,10 @@ function games(el, { views, search = false, sort = false, height = 448 }) {
     size();
   }
   function size() {
+    const r = fill && room(box);
+    cap = r ? Math.max(RH, Math.floor(r / RH) * RH) : height;
     inner.style.height = list.length * RH + 'px';
-    box.style.height = Math.max(RH, Math.min(height, list.length * RH)) + 'px';
+    box.style.height = Math.max(RH, Math.min(cap, list.length * RH)) + 'px';
     from = -1;
     paint();
   }
@@ -95,7 +99,7 @@ function games(el, { views, search = false, sort = false, height = 448 }) {
     const a = Math.max(0, Math.floor(box.scrollTop / RH) - 4);
     if (a === from) return;
     from = a;
-    const part = list.slice(a, a + Math.ceil(height / RH) + 10);
+    const part = list.slice(a, a + Math.ceil(cap / RH) + 10);
     layer.style.transform = `translateY(${a * RH}px)`;
     if (!list.length) {
       layer.innerHTML = '<p class="none">No games match.</p>';

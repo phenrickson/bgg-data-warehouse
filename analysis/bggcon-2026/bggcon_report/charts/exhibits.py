@@ -91,9 +91,10 @@ def facets(views, *, title, subtitle="", note="", fill=False):
     return exhibit("facets", dict(views=[[label, panels | (dict(fillCell=True) if fill else {})] for label, panels in views.items()]), title, subtitle, note)
 
 
-def game_list(views, *, title, subtitle="", note="", sort=False, search=False, height=None):
-    """A list of games with a tab per view. views: {tab name: [game id, ...]}. height: pixels before the list scrolls."""
-    options = (dict(sort=True) if sort else {}) | (dict(search=True) if search else {}) | (dict(height=height) if height else {})
+def game_list(views, *, title, subtitle="", note="", sort=False, search=False, height=None, fill=False):
+    """A list of games with a tab per view. views: {tab name: [game id, ...]}. height: pixels before the list scrolls.
+    fill: the whole rows that fit the space it sits in; height when the page flows."""
+    options = (dict(sort=True) if sort else {}) | (dict(search=True) if search else {}) | (dict(height=height) if height else {}) | (dict(fill=True) if fill else {})
     return exhibit("games", options | dict(views=[[name, ids] for name, ids in views.items()]), title, subtitle, note)
 
 
@@ -143,15 +144,17 @@ def demand_trends(views, *, strip, title, subtitle="", note=""):
     return exhibit("trends", dict(views=[[name, cards] for name, cards in views.items()], strip=strip), title, subtitle, note)
 
 
-def game_map(title, subtitle="", note="", still=False, color="weight", top=None, scatter=False, height=None):
+def game_map(title, subtitle="", note="", still=False, color="weight", top=None, scatter=False, height=None, fill=False):
     """The map: with playback, or still=True for the whole con at once, colored by weight, category or unavailable (in demand).
     top is the share of the con, with every copy out, that gets the hottest in-demand color (default: about half).
     scatter puts complexity on x and average rating on y in place of the map.
 
+    fill: the map takes the height left in the space it sits in; height (or the default) when the page flows.
+
     Needs build_playback.py to have run (it writes playback.json).
     """
     i = f"x{next(_ids)}"
-    opts = _json(dict(still=still or scatter, color=color, scatter=scatter) | (dict(top=top) if top else {}) | (dict(height=height) if height else {}))
+    opts = _json(dict(still=still or scatter, color=color, scatter=scatter) | (dict(top=top) if top else {}) | (dict(height=height) if height else {}) | (dict(fill=True) if fill else {}))
     src = f'<div class="src">{note}</div>' if note else ""
     data = (DATA / "playback.json").read_text(encoding="utf-8")
     load = "" if getattr(game_map, "loaded", False) else "const MAPDATA=" + data + ";" + _read("js/map.js")

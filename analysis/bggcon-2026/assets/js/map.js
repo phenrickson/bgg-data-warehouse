@@ -1,8 +1,13 @@
 // scatter: complexity by average rating in place of the map; only games that have both.
 // top: share of the con, all copies out, that gets the hottest in-demand color.
 // The map of every library game. still: the whole con at once, with no playback or controls; color: weight, category or unavailable.
+// fill: the map takes the height left in the box it sits in (see cell); height or the default when the page flows.
 const RMIN = 4; // the scatter's lowest rating
-R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatter = false, height } = {}) => {
+R.map = (
+  root,
+  DATA,
+  { still = false, color = 'weight', top = DATA.topNA, scatter = false, height, fill = false } = {},
+) => {
   // Times: minutes since Wed 18 Nov 00:00 Chicago. O = library hours, U = not-observed windows.
   // Playback time p runs over open hours only (nights are skipped): total length = sum of O.
   const $ = (i) => root.querySelector(`[data-m="${i}"]`),
@@ -219,7 +224,14 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
     layout();
     dpr = devicePixelRatio || 1;
     W = $('wrap').clientWidth;
-    H = height || Math.round(Math.min(W * (W < 560 ? 1.1 : 0.9), 640));
+    const c = fill && cell(root),
+      fig = root.closest('figure') || root;
+    H = c
+      ? Math.max(
+          160,
+          Math.floor(map.clientHeight + c.getBoundingClientRect().bottom - fig.getBoundingClientRect().bottom),
+        ) // grow or shrink by the slack in the cell
+      : height || Math.round(Math.min(W * (W < 560 ? 1.1 : 0.9), 640));
     map.width = W * dpr;
     map.height = H * dpr;
     map.style.height = H + 'px';
@@ -783,14 +795,20 @@ ${n} checkout${n === 1 ? '' : 's'}${n && best.k ? `, all copies out ${Math.round
         draw();
       };
   label();
-  let lastW = $('wrap').clientWidth;
-  new ResizeObserver(() => {
-    const w = $('wrap').clientWidth;
-    if (w && w !== lastW) {
-      lastW = w;
-      size();
-    }
-  }).observe($('wrap'));
+  let lastW = $('wrap').clientWidth,
+    lastC = 0;
+  const box = fill && cell(root),
+    resized = new ResizeObserver(() => {
+      const w = $('wrap').clientWidth,
+        ch = box ? box.clientHeight : 0;
+      if (w && (w !== lastW || ch !== lastC)) {
+        lastW = w;
+        lastC = ch;
+        size();
+      }
+    });
+  resized.observe($('wrap'));
+  if (box) resized.observe(box);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', size);
   size();
   if (!still)
