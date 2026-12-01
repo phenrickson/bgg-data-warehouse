@@ -1,12 +1,22 @@
 // scatter: complexity by average rating in place of the map; only games that have both.
 // top: share of the con, all copies out, that gets the hottest in-demand color.
 // The map of every library game. still: the whole con at once, with no playback or controls; color: weight, category or unavailable.
-// labelSet: what it names to start with, R (regions), L (categories), GM (the labelGames hottest games) or '' (none).
+// labelSet: what it names to start with, R (regions), L (categories), GM (games: the labelHot hottest and the labelChecked most
+// checked out) or '' (none).
 const RMIN = 4; // the scatter's lowest rating
 R.map = (
   root,
   DATA,
-  { still = false, color = 'weight', top = DATA.topNA, scatter = false, height, labelSet = 'R', labelGames = 12 } = {},
+  {
+    still = false,
+    color = 'weight',
+    top = DATA.topNA,
+    scatter = false,
+    height,
+    labelSet = 'R',
+    labelHot = 8,
+    labelChecked = 5,
+  } = {},
 ) => {
   // Times: minutes since Wed 18 Nov 00:00 Chicago. O = library hours, U = not-observed windows.
   // Playback time p runs over open hours only (nights are skipped): total length = sum of O.
@@ -304,14 +314,25 @@ R.map = (
       o(ax, ay, bx, by, cx, cy) !== o(ax, ay, bx, by, dx, dy) && o(cx, cy, dx, dy, ax, ay) !== o(cx, cy, dx, dy, bx, by)
     );
   };
-  // What each Labels setting names. Games: the hottest games with a copy count, each with its demand on the dots' scale.
+  // What each Labels setting names. Games: the hottest games with a copy count, each in its demand color on the dots' scale,
+  // then the most checked out that aren't already named, in the checkouts blue.
   const LAB = { R: DATA.R, L: DATA.L, GM: null };
-  const gameLabels = () =>
-    G.filter((g) => g.k)
-      .map((g) => [g, unavailable(g, 1e9)])
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, labelGames)
-      .map(([g, u]) => ({ t: g.n, x: g.x, y: g.y, a: g.a, b2: g.b2, heat: Math.min(1, u / top) }));
+  const gameLabels = () => {
+    const spot = (g) => ({ t: g.n, x: g.x, y: g.y, a: g.a, b2: g.b2 }),
+      hot = G.filter((g) => g.k)
+        .map((g) => [g, unavailable(g, 1e9)])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, labelHot),
+      named = new Set(hot.map(([g]) => g)),
+      most = [...G]
+        .sort((a, b) => b.iv.length - a.iv.length)
+        .filter((g) => !named.has(g))
+        .slice(0, labelChecked);
+    return [
+      ...hot.map(([g, u]) => ({ ...spot(g), heat: Math.min(1, u / top) })),
+      ...most.map((g) => ({ ...spot(g), ink: '--lit' })),
+    ];
+  };
   function placeLabels() {
     if ($('lab').value === 'GM' && !LAB.GM) LAB.GM = gameLabels();
     mx.font = LABEL_FONT;
@@ -337,6 +358,7 @@ R.map = (
         lit: hot && l.d != null ? (l.d - least) / span : null,
         games: hot && l.h ? l.h.map(([n, p]) => [n, Math.min(1, p / top)]) : null,
         heat: hot && l.heat != null ? l.heat : null, // a game's name, in its own demand color
+        ink: l.ink, // or a set color (the most checked out)
         w: Math.max(mx.measureText(l.t).width, s.length * 5.8) + 8,
         h: s ? 36 : 20,
       };
@@ -494,7 +516,13 @@ R.map = (
         l.cx,
         l.cy - (l.s ? 8 : 0),
         LABEL_FONT,
-        l.heat != null ? hue(l.heat) : l.lit == null ? cols['--fg'] : hue(FLOOR + (1 - FLOOR) * l.lit),
+        l.ink
+          ? cols[l.ink]
+          : l.heat != null
+            ? hue(l.heat)
+            : l.lit == null
+              ? cols['--fg']
+              : hue(FLOOR + (1 - FLOOR) * l.lit),
       );
       const SUB = '11px system-ui, sans-serif';
       if (l.games) {
