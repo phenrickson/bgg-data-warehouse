@@ -306,7 +306,6 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
     if (!$('lab').value) return;
     // under each region name: example games of its kind, or, when colored by demand, its most in-demand games
     const hot = $('by').value === 'unavailable',
-      most = Math.max(...DATA[$('lab').value].map((l) => l.d || 0)) || 1,
       sub = (l) => (hot && l.h ? l.h.map((g) => g[0]).join(', ') : l.s || '');
     const order = DATA[$('lab').value].map((l) => {
       const [x, y] = place(l),
@@ -316,9 +315,7 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
         x,
         y,
         s,
-        // when colored by demand, in the dots' demand colors: the region name by its share of hot games (against the region
-        // with the most), each named game by its own demand, on the dots' scale
-        lit: hot && l.d != null ? l.d / most : null,
+        // when colored by demand: each named game in the dots' demand color for its own demand
         games: hot && l.h ? l.h.map(([n, p]) => [n, Math.min(1, p / top)]) : null,
         w: Math.max(mx.measureText(l.t).width, s.length * 5.8) + 8,
         h: s ? 36 : 20,
@@ -474,7 +471,7 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
         mx.fillStyle = ink;
         mx.fillText(t, x, y);
       };
-      put(l.t, l.cx, l.cy - (l.s ? 8 : 0), LABEL_FONT, l.lit == null ? cols['--fg'] : hue(l.lit));
+      put(l.t, l.cx, l.cy - (l.s ? 8 : 0), LABEL_FONT, cols['--fg']);
       const SUB = '11px system-ui, sans-serif';
       if (l.games) {
         // each game in its own demand color, the line centered as a whole
