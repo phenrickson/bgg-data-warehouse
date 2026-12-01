@@ -441,6 +441,22 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
     mx.fillText('average rating', 0, 0);
     mx.restore();
   }
+  // A thin muted line from each region name to its spot, drawn under the checked-out dots so it never covers one.
+  function leaders() {
+    if (placedFor !== $('lab').value + $('by').value) placeLabels();
+    mx.lineCap = 'round';
+    mx.lineWidth = 1;
+    mx.strokeStyle = cols['--muted'];
+    for (const l of spots) {
+      const ax = Math.max(l.x0, Math.min(l.x1, l.x)),
+        ay = Math.max(l.y0, Math.min(l.y1, l.y));
+      if (Math.hypot(l.x - ax, l.y - ay) <= 24) continue;
+      mx.beginPath();
+      mx.moveTo(ax, ay);
+      mx.lineTo(l.x, l.y);
+      mx.stroke();
+    }
+  }
   function labels() {
     if (placedFor !== $('lab').value + $('by').value) placeLabels();
     mx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -450,25 +466,6 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
     mx.textAlign = 'center';
     mx.lineJoin = 'round';
     for (const l of spots) {
-      const ax = Math.max(l.x0, Math.min(l.x1, l.x)),
-        ay = Math.max(l.y0, Math.min(l.y1, l.y)),
-        d = Math.hypot(l.x - ax, l.y - ay);
-      if (d > 24) {
-        // a line to the spot, edged in the background color so it reads over the dots
-        const path = () => {
-          mx.beginPath();
-          mx.moveTo(ax, ay);
-          mx.lineTo(l.x, l.y);
-          mx.stroke();
-        };
-        mx.lineCap = 'round';
-        mx.lineWidth = 4.5;
-        mx.strokeStyle = cols['--bg'];
-        path();
-        mx.lineWidth = 1.5;
-        mx.strokeStyle = cols['--fg'];
-        path();
-      }
       const put = (t, x, y, font, ink) => {
         mx.font = font;
         mx.lineWidth = 4;
@@ -530,6 +527,7 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
     mx.drawImage(base, 0, 0);
     mx.globalAlpha = 1;
     mx.scale(dpr, dpr);
+    if (!scatter && $('lab').value) leaders();
     if (!u) {
       for (const g of OUT) {
         if (whole || (build ? g.iv.some(([a]) => a <= t) : outCount(g, t))) ng++;
