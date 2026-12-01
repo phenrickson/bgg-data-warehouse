@@ -304,7 +304,9 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
     placedFor = $('lab').value + $('by').value;
     if (!$('lab').value) return;
     // under each region name: example games of its kind, or, when colored by demand, its most in-demand games
-    const sub = (l) => ($('by').value === 'unavailable' && l.h) || l.s || '';
+    const hot = $('by').value === 'unavailable',
+      most = Math.max(...DATA[$('lab').value].map((l) => l.d || 0)) || 1,
+      sub = (l) => (hot && l.h ? l.h.map((g) => g[0]).join(', ') : l.s || '');
     const order = DATA[$('lab').value].map((l) => {
       const [x, y] = place(l),
         s = sub(l);
@@ -313,6 +315,10 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
         x,
         y,
         s,
+        // when colored by demand: how bright the region name is (its share of hot games, against the region with the most)
+        // and each named game's own demand, on the dots' scale
+        lit: hot && l.d != null ? l.d / most : 1,
+        games: hot && l.h ? l.h.map(([n, p]) => [n, Math.min(1, p / top)]) : null,
         w: Math.max(mx.measureText(l.t).width, s.length * 5.8) + 8,
         h: s ? 36 : 20,
       };
@@ -459,16 +465,39 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
         mx.strokeStyle = cols['--fg'];
         path();
       }
-      const put = (t, y, font, ink) => {
+      // brightness: 0 is dim, 1 is full; drawn as the text's opacity over its halo
+      const put = (t, x, y, font, ink, bright = 1) => {
         mx.font = font;
         mx.lineWidth = 4;
         mx.strokeStyle = cols['--bg'];
-        mx.strokeText(t, l.cx, y);
+        mx.strokeText(t, x, y);
+        mx.globalAlpha = 0.35 + 0.65 * bright;
         mx.fillStyle = ink;
-        mx.fillText(t, l.cx, y);
+        mx.fillText(t, x, y);
+        mx.globalAlpha = 1;
       };
-      put(l.t, l.cy - (l.s ? 8 : 0), LABEL_FONT, cols['--fg']);
-      if (l.s) put(l.s, l.cy + 9, '11px system-ui, sans-serif', cols['--muted']);
+      put(l.t, l.cx, l.cy - (l.s ? 8 : 0), LABEL_FONT, cols['--fg'], l.lit);
+      const SUB = '11px system-ui, sans-serif';
+      if (l.games) {
+        // each game in its own brightness, the line centered as a whole
+        mx.font = SUB;
+        const parts = l.games.flatMap(([n, b], i) =>
+            i
+              ? [
+                  [', ', null],
+                  [n, b],
+                ]
+              : [[n, b]],
+          ),
+          widths = parts.map(([t]) => mx.measureText(t).width);
+        let x = l.cx - widths.reduce((a, b) => a + b, 0) / 2;
+        mx.textAlign = 'left';
+        parts.forEach(([t, b], i) => {
+          put(t, x, l.cy + 9, SUB, b == null ? cols['--muted'] : cols['--fg'], b ?? 1);
+          x += widths[i];
+        });
+        mx.textAlign = 'center';
+      } else if (l.s) put(l.s, l.cx, l.cy + 9, SUB, cols['--muted']);
     }
   }
   // The color a checked-out game's dot has right now; the hover tooltip uses it too.
