@@ -76,6 +76,7 @@ charts.game_map(
     still=True,
     color="unavailable",
     top=0.8,
+    labels="games",
 )
 ```
 :::
@@ -99,7 +100,7 @@ charts.pareto(data.pareto(con.games, con.library), title="A few games take most 
 ::: op-b2
 ```{python}
 dots, rate = data.by_year(con.games, con.library)
-charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="New releases get checked out the most", subtitle="Every game in the library, by year published")
+charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="New releases get checked out the most", subtitle="Every game in the library, by year published", x_label="Year published")
 ```
 :::
 
