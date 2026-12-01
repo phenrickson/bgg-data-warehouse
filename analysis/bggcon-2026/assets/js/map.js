@@ -306,7 +306,9 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
     if (!$('lab').value) return;
     // under each region name: example games of its kind, or, when colored by demand, its most in-demand games
     const hot = $('by').value === 'unavailable',
-      most = Math.max(...DATA[$('lab').value].map((l) => l.d || 0)) || 1,
+      ds = DATA[$('lab').value].map((l) => l.d).filter((d) => d != null),
+      least = Math.min(...ds),
+      span = Math.max(...ds) - least || 1,
       sub = (l) => (hot && l.h ? l.h.map((g) => g[0]).join(', ') : l.s || '');
     const order = DATA[$('lab').value].map((l) => {
       const [x, y] = place(l),
@@ -316,9 +318,9 @@ R.map = (root, DATA, { still = false, color = 'weight', top = DATA.topNA, scatte
         x,
         y,
         s,
-        // when colored by demand, in the dots' demand colors: the region name by its average demand over its played games (against the region
-        // with the most), each named game by its own demand, on the dots' scale
-        lit: hot && l.d != null ? l.d / most : null,
+        // when colored by demand, in the dots' demand colors: the region name by its average demand over its played games, from the
+        // coolest region (0) to the hottest (1); each named game by its own demand, on the dots' scale
+        lit: hot && l.d != null ? (l.d - least) / span : null,
         games: hot && l.h ? l.h.map(([n, p]) => [n, Math.min(1, p / top)]) : null,
         w: Math.max(mx.measureText(l.t).width, s.length * 5.8) + 8,
         h: s ? 36 : 20,
