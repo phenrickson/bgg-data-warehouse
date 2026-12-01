@@ -478,12 +478,12 @@ R.map = (
     mx.fillText('average rating', 0, 0);
     mx.restore();
   }
-  // A thin muted line from each region name to its spot, drawn under the checked-out dots so it never covers one.
+  // A thin see-through line from each name to its spot, over the dots so it shows what it points to without hiding them.
   function leaders() {
-    if (placedFor !== $('lab').value + $('by').value) placeLabels();
     mx.lineCap = 'round';
-    mx.lineWidth = 1;
-    mx.strokeStyle = cols['--muted'];
+    mx.lineWidth = 1.25;
+    mx.strokeStyle = cols['--fg'];
+    mx.globalAlpha = 0.45;
     for (const l of spots) {
       const ax = Math.max(l.x0, Math.min(l.x1, l.x)),
         ay = Math.max(l.y0, Math.min(l.y1, l.y));
@@ -493,6 +493,7 @@ R.map = (
       mx.lineTo(l.x, l.y);
       mx.stroke();
     }
+    mx.globalAlpha = 1;
   }
   function labels() {
     if (placedFor !== $('lab').value + $('by').value) placeLabels();
@@ -502,6 +503,7 @@ R.map = (
     mx.textBaseline = 'middle';
     mx.textAlign = 'center';
     mx.lineJoin = 'round';
+    leaders();
     for (const l of spots) {
       const put = (t, x, y, font, ink) => {
         mx.font = font;
@@ -570,7 +572,6 @@ R.map = (
     mx.drawImage(base, 0, 0);
     mx.globalAlpha = 1;
     mx.scale(dpr, dpr);
-    if (!scatter && $('lab').value) leaders();
     if (!u) {
       for (const g of OUT) {
         if (whole || (build ? g.iv.some(([a]) => a <= t) : outCount(g, t))) ng++;
