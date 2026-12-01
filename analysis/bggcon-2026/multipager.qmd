@@ -256,3 +256,41 @@ charts.lookup("338960", search=False, title=f"{shelf} ({g['year']})", subtitle=f
 :::::::
 ::::::::
 :::::::::
+
+<!-- Slide 4: the map four ways. Titles and subtitles are placeholders. -->
+::::::::: frame
+:::::::: {.slide .s4}
+::::::: op
+
+::: op-title
+# BGGCon 2026: The Map Four Ways
+[Placeholder: one line on what the map is: every library game, placed so similar games sit together.]
+:::
+
+::: op-a
+```{python}
+charts.game_map(title="[Categories, by demand]", subtitle="[Placeholder]", still=True, color="unavailable", top=0.8, labels="regions")
+```
+:::
+
+::: op-b
+```{python}
+charts.game_map(title="[Games, by demand]", subtitle="[Placeholder]", still=True, color="unavailable", top=0.8, labels="games")
+```
+:::
+
+::: op-c
+```{python}
+charts.game_map(title="[Year published]", subtitle="[Placeholder]", still=True, color="year", labels="regions")
+```
+:::
+
+::: op-d
+```{python}
+charts.game_map(title="[Complexity]", subtitle="[Placeholder]", still=True, color="weight", labels="regions")
+```
+:::
+
+:::::::
+::::::::
+:::::::::

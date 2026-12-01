@@ -144,7 +144,7 @@ def demand_trends(views, *, strip, title, subtitle="", note=""):
 
 
 def game_map(title, subtitle="", note="", still=False, color="weight", top=None, scatter=False, height=None, labels="regions", label_hot=8, label_checked=5):
-    """The map: with playback, or still=True for the whole con at once, colored by weight, category or unavailable (in demand).
+    """The map: with playback, or still=True for the whole con at once, colored by weight, category, unavailable (in demand) or year (published, newest brightest).
     top is the share of the con, with every copy out, that gets the hottest in-demand color (default: about half).
     scatter puts complexity on x and average rating on y in place of the map.
     labels: what the map names to start with, "regions", "categories", "games" or None; where the controls show, readers can switch.

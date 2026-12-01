@@ -4,7 +4,7 @@ Analysis of the checkouts recorded by `src/bggcon` at BGG.CON 2026 (Nov 18–22)
 
 - `report.qmd`: the full report. Titles, labels and bracketed text are placeholders.
 - `onepager.qmd`: the report on one page.
-- `multipager.qmd`: the same as three sections, one under the next: what was played, what the data says, and nine games up close.
+- `multipager.qmd`: the same as four sections, one under the next: what was played, what the data says, nine games up close, and the map four ways (demand by category and by game, year published, complexity).
 
 `slides/` has PNGs of the one-pager and each of the multipager's sections, for posting where HTML won't open (Discord, a deck).
 

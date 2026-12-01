@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 
 from bggcon_report.paths import ROOT
 
-PAGES = {"onepager": ["onepager"], "multipager": ["multipager-1", "multipager-2", "multipager-3"]}
+PAGES = {"onepager": ["onepager"], "multipager": ["multipager-1", "multipager-2", "multipager-3", "multipager-4"]}
 
 
 def main():

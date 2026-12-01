@@ -1,6 +1,6 @@
 // scatter: complexity by average rating in place of the map; only games that have both.
 // top: share of the con, all copies out, that gets the hottest in-demand color.
-// The map of every library game. still: the whole con at once, with no playback or controls; color: weight, category or unavailable.
+// The map of every library game. still: the whole con at once, with no playback or controls; color: weight, category, unavailable or year.
 // labelSet: what it names to start with, R (regions), L (categories), GM (games: the labelHot hottest and the labelChecked most
 // checked out) or '' (none).
 const RMIN = 4; // the scatter's lowest rating
@@ -117,10 +117,34 @@ R.map = (
         0,
       ) / g.k,
     );
+  // Year published, grey to the bright blue, stepped so the newest years stand apart: 2019 and before stay grey, 2020-23 rise
+  // slowly, then 2024, 2025 and 2026+ each take a big step. Brightness carries it, not hue.
+  const YEARS = [
+    [2019, '2019 or before', 0],
+    [2020, '2020', 0.1],
+    [2021, '2021', 0.17],
+    [2022, '2022', 0.24],
+    [2023, '2023', 0.32],
+    [2024, '2024', 0.48],
+    [2025, '2025', 0.7],
+    [Infinity, '2026+', 1],
+  ];
+  let YR = []; // a color per step of YEARS, rebuilt when the theme changes
+  // Any CSS color as [r, g, b]: painted onto one pixel and read back, so it works whatever form the color is written in.
+  const dot = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const pixel = (c) => {
+    dot.clearRect(0, 0, 1, 1);
+    dot.fillStyle = c;
+    dot.fillRect(0, 0, 1, 1);
+    return [...dot.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  };
+  const yearStep = (y) => YEARS.findIndex(([last]) => y <= last);
   function buildRamps() {
     NOW = mix(['--n0', '--d1', '--d2'], 16);
     DEM = mix(['--d0', '--d1', '--d2'], 16);
     SEQ = mix(['--w0', '--w1', '--w2'], 13);
+    const [a, b] = ['--never', '--lit'].map((k) => pixel(cols[k])); // --never is oklch, which rgb() can't read
+    YR = YEARS.map(([, , f]) => `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',')})`);
   }
   const demand = (g, t) => Math.min(1, unavailable(g, t) / top);
   const hue = (v) => DEM[Math.min(15, Math.floor(16 * v))]; // a demand from 0 to 1 as its color
@@ -129,6 +153,7 @@ R.map = (
     weight: (g) => (g.w ? SEQ[step(g.w, 1, 4, SEQ.length)] : cols['--c0']),
     category: (g) => cols['--c' + g.c],
     unavailable: (g, t) => hue(demand(g, t)),
+    year: (g) => (g.y4 ? YR[yearStep(g.y4)] : cols['--c0']),
   };
   function key() {
     const K = $('key');
@@ -184,6 +209,10 @@ R.map = (
       item(cols['--c0'], 'No complexity rating');
     }
     if (by === 'category') for (const c of [1, 2, 3, 4, 5, 6, 7, 0]) item(cols['--c' + c], CATNAMES[c]);
+    if (by === 'year') {
+      for (const [i, [, name]] of YEARS.entries()) if (i === 0 || i >= YEARS.length - 4) item(YR[i], name); // the newest, by name
+      item(cols['--c0'], 'Year unknown');
+    }
   }
   const probe = document.body.appendChild(document.createElement('i'));
   probe.hidden = true;
@@ -248,6 +277,7 @@ R.map = (
         '--muted',
         '--border',
         '--context',
+        '--never',
         '--lit',
         '--flash',
         '--closed',

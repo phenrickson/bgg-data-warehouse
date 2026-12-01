@@ -21,15 +21,20 @@ body{display:block;margin:0;padding:0}
 .s1 .op{grid-template-areas:"title" "kpis" "top" "map" "left" "right"}
 .s2 .op-a{grid-area:a}.s2 .op-b{grid-area:b}.s2 .op-c{grid-area:c}.s2 .op-d{grid-area:d}.s2 .op-e{grid-area:e}.s2 .op-f{grid-area:f}
 .s2 .op{grid-template-areas:"title" "a" "b" "d" "e" "c" "f"}
+/* slide 4: four maps, two by two */
+.s4 .op-a{grid-area:a}.s4 .op-b{grid-area:b}.s4 .op-c{grid-area:c}.s4 .op-d{grid-area:d}
+.s4 .op{grid-template-areas:"title" "a" "b" "c" "d"}.s4 .op-title{grid-area:title}
 .s1 .op-title,.s2 .op-title{grid-area:title}
 @media (min-width:760px){
   .slide{padding:20px 32px 32px}
   .op{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px}
   .s1 .op{grid-template-areas:"title title" "kpis kpis" "top top" "map map" "left right"}
   .s2 .op{grid-template-areas:"title title" "a b" "d e" "c f"}
+  .s4 .op{grid-template-areas:"title title" "a b" "c d"}
 }
 @media (min-width:1280px){
   .op{grid-template-columns:repeat(3,minmax(0,1fr))}
   .s1 .op{grid-template-columns:1fr 1.6fr 1fr;grid-template-areas:"title title title" "kpis kpis kpis" "top top top" "left map right"}
   .s2 .op{grid-template-areas:"title title title" "a b c" "d e f"}
+  .s4 .op{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
