@@ -3,9 +3,9 @@
 // Sized like the map: area is the measure to the power 0.7.
 // games: [name, value, checkouts, column, demand]; ticks: [[position in columns, label, show when narrow]]
 // heights: [narrow, wide], the most pixels the chart may take, like the other charts; the dots shrink until they fit.
-// fill: as tall as the box it sits in, axis at the bottom (see room). xLabel: a name under the axis, spaced like pareto's so the two line up.
+// fill: as tall as the box it sits in, axis at the bottom (see room); heights when the page flows. xLabel: a name under the axis.
 function dots(el, { games: G, names, ticks, what, heights = [260, 320], fill = false, xLabel = '' }) {
-  const B = xLabel ? 46.5 : 34; // from the bottom of the chart to the bottom of the dots
+  const B = (xLabel ? AXIS_BOTTOM_NAMED : AXIS_BOTTOM) + 2.5; // from the bottom of the chart to the bottom of the dots; the axis line is 2.5px below them
   const top = { c: Math.max(...GAMES.map((g) => g.c)), p: 100 },
     at = { c: 2, p: 4 },
     base = (n) => (n ? 6.4 * Math.sqrt((n / top[by]) ** 0.7) : 1.2),
@@ -85,12 +85,13 @@ function dots(el, { games: G, names, ticks, what, heights = [260, 320], fill = f
   const layout = () => {
     f = Math.max(0.62, Math.min(1, w / 900));
     place();
-    const height = fill ? room(C) : heights[w < 520 ? 0 : 1];
+    const filled = fill && room(C),
+      height = filled || heights[w < 520 ? 0 : 1];
     while (H > height && f > 0.2) {
       f *= 0.92;
       place();
     }
-    if (fill) H = height; // the dots sit on the axis, at the bottom
+    if (filled) H = height; // the dots sit on the axis, at the bottom
     draw();
   };
   const place = () => {

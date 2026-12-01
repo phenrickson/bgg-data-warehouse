@@ -33,25 +33,38 @@ addEventListener('scroll', hide, { passive: true });
 const n1 = (n, w) => n.toLocaleString() + ' ' + w + (n === 1 ? '' : 's');
 
 // ---- helpers
-// The height left for a chart, from its top to the bottom of the box it sits in (the nearest ancestor that clips), in the page's own pixels even when the page is scaled.
+// Space under a chart's baseline for its tick labels, and for an axis name under them.
+// Charts that sit side by side use these, so their baselines line up.
+const AXIS_BOTTOM = 30,
+  AXIS_BOTTOM_NAMED = 44;
+
+// The box a chart sits in: the nearest ancestor that clips, or null when none does (the page flows, so there's no height to fill).
+function cell(el) {
+  for (let c = el.parentElement; c && c !== document.body; c = c.parentElement)
+    if (getComputedStyle(c).overflow === 'hidden') return c;
+  return null;
+}
+// The height left for a chart, from its top to the bottom of its cell; null with no cell.
 function room(el) {
-  let c = el.parentElement;
-  while (c.parentElement && getComputedStyle(c).overflow !== 'hidden') c = c.parentElement;
-  const k = c.offsetHeight / c.getBoundingClientRect().height || 1;
-  return Math.floor((c.getBoundingClientRect().bottom - el.getBoundingClientRect().top) * k);
+  const c = cell(el);
+  return c ? Math.floor(c.getBoundingClientRect().bottom - el.getBoundingClientRect().top) : null;
 }
 function fit(el, f) {
-  // draw now, and again whenever the width changes
-  let last = 0;
+  // draw now, and again whenever the width or the room in its cell changes
+  let last = '';
   const go = () => {
-    const w = Math.floor(el.clientWidth);
-    if (w && w !== last) {
-      last = w;
+    const w = Math.floor(el.clientWidth),
+      key = w + ' ' + room(el);
+    if (w && key !== last) {
+      last = key;
       f(w);
     }
   };
   go();
-  new ResizeObserver(go).observe(el);
+  const o = new ResizeObserver(go);
+  o.observe(el);
+  const c = cell(el);
+  if (c) o.observe(c);
 }
 function legend(el, items) {
   const d = document.createElement('div');

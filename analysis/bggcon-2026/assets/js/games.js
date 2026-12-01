@@ -378,16 +378,36 @@ function facetPanels(el, { by, panels, height = panels.length > 1 ? 900 : 440, f
     return Math.max(...all.flatMap(([, l]) => l.map((g) => c.measureText(g.n).width)));
   };
   const box = make('div', 'rbox', el),
-    grid_ = make('div', one ? 'facets one' : 'facets', box);
-  box.style.maxHeight = `min(${height}px, 80vh)`;
-  box.onscroll = hide; // taller than this scrolls
-  let rows = Infinity; // rows that fit, with fillCell
-  if (fillCell) {
-    box.style.maxHeight = 'none';
-    rows = Math.floor((room(box) - 22 - 2 - 16) / RH); // 22: the header row; 16: room left below, like the charts beside it
-  }
-  for (const [t, full] of all) {
-    const list = full.slice(0, rows);
+    grid_ = make('div', one ? 'facets one' : 'facets', box),
+    HD = 22; // the header row
+  box.onscroll = hide; // taller than its max height scrolls
+  let rows = Infinity; // rows shown: all of them, or with fillCell, the whole rows that fit
+  const build = () => {
+    grid_.replaceChildren();
+    for (const [t, full] of all) panel(t, full.slice(0, rows));
+  };
+  const scrolls = () => {
+    box.style.maxHeight = `min(${height}px, 80vh)`;
+    if (rows !== Infinity) {
+      rows = Infinity;
+      build();
+    }
+  };
+  build();
+  if (!fillCell) scrolls();
+  else
+    fit(box, () => {
+      // with a cell, show what fits and don't scroll; when the page flows there's no cell, so scroll as usual
+      const p = grid_.querySelector('.fp');
+      if (!p || !room(p)) return scrolls();
+      box.style.maxHeight = 'none';
+      const n = Math.max(1, Math.floor((room(p) - HD) / RH));
+      if (n !== rows) {
+        rows = n;
+        build();
+      }
+    });
+  function panel(t, list) {
     const c = make('div', 'facet', grid_);
     if (t) make('h4', '', c).textContent = t;
     const p = make('div', 'fp', c);
@@ -395,7 +415,6 @@ function facetPanels(el, { by, panels, height = panels.length > 1 ? 900 : 440, f
       // a table: rank, name, then the bar and its value, under a header row
       // names get the room the longest one in the figure needs, up to about half a panel (270px in a full-width chart); longer ones are cut off, so rows line up across panels (hover has the full name)
       const RK = 34, // the rank column; ranks end 10px before the names
-        HD = 22, // the header row
         L = RK + Math.ceil(Math.min(longest() + 14, w < 450 ? w * 0.5 : 270)),
         V = 38,
         k = (w - L - V) / max,
@@ -455,7 +474,9 @@ function dumbbell(el, { panels, height = 640 }) {
     const p = make('div', 'fp', facet);
     fit(p, (w) => {
       c.font = '13px ' + getComputedStyle(el).fontFamily;
-      const L = Math.ceil(Math.min(Math.max(...every.map((d) => c.measureText(d.g.n).width)) + 14, w < 450 ? w * 0.45 : 270)),
+      const L = Math.ceil(
+          Math.min(Math.max(...every.map((d) => c.measureText(d.g.n).width)) + 14, w < 450 ? w * 0.45 : 270),
+        ),
         R = 24,
         x = (r) => L + (Math.log10(r) / Math.log10(top)) * (w - L - R),
         y = (i) => AX + i * RH + RH / 2;

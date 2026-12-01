@@ -29,11 +29,14 @@ const hourLabels = (H, narrow) => {
 // Draws a chart at the width it has, and again when that changes.
 // heights: [narrow, wide]; y: [low, high]; n: how many columns (none: x is in pixels); tip(i): [title, rows] for a column.
 // marks(size) gives the marks; size has narrow, width, height and column (a column's width in pixels).
-// fill: as tall as the box it sits in allows (see room), in place of heights.
-function plot(el, { heights, fill = false, left = 0, top = 8, bottom = 30, n, y, tip, highlightTop = top, marks }) {
+// fill: as tall as the box it sits in allows (see room), in place of heights; heights when the page flows.
+function plot(
+  el,
+  { heights, fill = false, left = 0, top = 8, bottom = AXIS_BOTTOM, n, y, tip, highlightTop = top, marks },
+) {
   fit(el, (width) => {
     const narrow = width < 520,
-      height = fill ? room(el) : heights[narrow ? 0 : 1],
+      height = (fill && room(el)) || heights[narrow ? 0 : 1],
       highlight = tip ? [raw(hovs(left, n, width, highlightTop, height - bottom))] : [];
     const chart = Plot.plot({
       width,
@@ -143,7 +146,8 @@ function replay(el, { bins }) {
       ];
     },
   });
-  const stamp = (t) => `${DN[Math.floor(t / 1440)]} ${hr(Math.floor((t % 1440) / 60)).replace(' ', `:${String(t % 60).padStart(2, '0')} `)}`;
+  const stamp = (t) =>
+    `${DN[Math.floor(t / 1440)]} ${hr(Math.floor((t % 1440) / 60)).replace(' ', `:${String(t % 60).padStart(2, '0')} `)}`;
   // only what has happened so far: bars up to now, and the outage hatching up to now
   const frame = (k) => {
     const rects = chart.querySelectorAll('g.lit rect');
@@ -184,7 +188,7 @@ function barChart(el, { items, what, muted = 0, heights = [220, 260], left = 0, 
     heights,
     left,
     top: 22,
-    bottom: xLabel ? 44 : 26,
+    bottom: xLabel ? AXIS_BOTTOM_NAMED : 26,
     highlightTop: 0,
     n: items.length,
     y: [0, Math.max(...data.map((d) => d.value))],
@@ -194,7 +198,15 @@ function barChart(el, { items, what, muted = 0, heights = [220, 260], left = 0, 
       Plot.text(data, { x: (d) => d.i + 0.5, y: 'value', text: number, lineAnchor: 'bottom', dy: -6, className: 'v' }),
       bottomText(labels, 18),
       xLabel ? bottomText([{ x: items.length / 2, text: xLabel }], 38, { fill: 'var(--muted)' }) : null,
-      yLabel ? Plot.text([yLabel], { frameAnchor: 'top-right', dy: 12, text: (d) => d, textAnchor: 'end', fill: 'var(--muted)' }) : null,
+      yLabel
+        ? Plot.text([yLabel], {
+            frameAnchor: 'top-right',
+            dy: 12,
+            text: (d) => d,
+            textAnchor: 'end',
+            fill: 'var(--muted)',
+          })
+        : null,
       Plot.ruleY([0], { stroke: 'var(--border)' }),
     ],
   });
@@ -208,7 +220,7 @@ function pareto(el, { cum, out, games, total, heights = [176, 196], fill = false
     heights,
     fill,
     left: 40,
-    bottom: 44,
+    bottom: AXIS_BOTTOM_NAMED, // it always has "Share of library games" under its axis
     n: 100,
     y: [0, 1],
     tip: (i) => [
@@ -224,14 +236,45 @@ function pareto(el, { cum, out, games, total, heights = [176, 196], fill = false
       ...gridLines(ticks, pc),
       Plot.areaY(data, { x: 'x', y: 'y', fill: 'var(--lit)', fillOpacity: 0.2 }),
       Plot.line(data, { x: 'x', y: 'y', stroke: 'var(--lit)', strokeWidth: 2 }),
-      Plot.text([{ x: 100, y: 1 }], { x: 'x', y: 'y', text: () => `${pc(1 - out)} of games never checked out`, textAnchor: 'end', dx: -8, dy: 16, fill: 'var(--muted)' }), // top right, inside the grey, clear of the top-10% label
+      Plot.text([{ x: 100, y: 1 }], {
+        x: 'x',
+        y: 'y',
+        text: () => `${pc(1 - out)} of games never checked out`,
+        textAnchor: 'end',
+        dx: -8,
+        dy: 16,
+        fill: 'var(--muted)',
+      }), // top right, inside the grey, clear of the top-10% label
       Plot.dot([{ x: 10, y: cum[9] }], { x: 'x', y: 'y', r: 4, fill: 'var(--lit)' }),
       Plot.ruleX([10], { y1: 0, y2: cum[9], stroke: 'var(--lit)', strokeDasharray: '3 3' }),
-      Plot.text([{ x: 10, y: 0 }], { x: 'x', y: 'y', text: () => `Top 10% of games: ${pc(cum[9])} of checkouts`, textAnchor: 'start', dx: 8, dy: -10, fill: 'var(--fg)' }),
-      bottomText(ticks.slice(0, -1).map((t) => ({ x: t * 100, text: pc(t) })), 20),
+      Plot.text([{ x: 10, y: 0 }], {
+        x: 'x',
+        y: 'y',
+        text: () => `Top 10% of games: ${pc(cum[9])} of checkouts`,
+        textAnchor: 'start',
+        dx: 8,
+        dy: -10,
+        fill: 'var(--fg)',
+      }),
+      bottomText(
+        ticks.slice(0, -1).map((t) => ({ x: t * 100, text: pc(t) })),
+        20,
+      ),
       bottomText([{ x: 100, text: '100%' }], 20, { textAnchor: 'end' }), // inside the right edge
       bottomText([{ x: 50, text: 'Share of library games' }], 38, { fill: 'var(--muted)' }),
-      ...(yLabel ? [Plot.text([{ x: 0, y: 1 }], { x: 'x', y: 'y', text: () => 'Share of checkouts', textAnchor: 'start', dx: 6, dy: 12, fill: 'var(--muted)' })] : []),
+      ...(yLabel
+        ? [
+            Plot.text([{ x: 0, y: 1 }], {
+              x: 'x',
+              y: 'y',
+              text: () => 'Share of checkouts',
+              textAnchor: 'start',
+              dx: 6,
+              dy: 12,
+              fill: 'var(--muted)',
+            }),
+          ]
+        : []),
       Plot.ruleY([0], { stroke: 'var(--border)' }),
     ],
   });
@@ -379,7 +422,14 @@ function dayTotals(el, totals, color, heights = [200, 320]) {
         y: { domain: data.map((d) => d.label), padding: 0.25, label: null, tickSize: 0, tickPadding: 8 },
         marks: [
           Plot.barX(data, { y: 'label', x: 'value', fill: (d) => color(d.day), rx: 3 }),
-          Plot.text(data, { y: 'label', x: 'value', text: (d) => d.value.toLocaleString(), textAnchor: 'start', dx: 6, className: 'v' }),
+          Plot.text(data, {
+            y: 'label',
+            x: 'value',
+            text: (d) => d.value.toLocaleString(),
+            textAnchor: 'start',
+            dx: 6,
+            className: 'v',
+          }),
         ],
       }),
     );
@@ -397,12 +447,23 @@ function hourBars(el, { H, avg, days, top }) {
     left: 36,
     n: H.length,
     y: [0, most],
-    tip: (i) => [hr(H[i]), avg[i] == null ? [row('Not recorded', '')] : [row('Average checkouts', avg[i]), row('Days', days[i])]],
+    tip: (i) => [
+      hr(H[i]),
+      avg[i] == null ? [row('Not recorded', '')] : [row('Average checkouts', avg[i]), row('Days', days[i])],
+    ],
     marks: ({ narrow }) => [
       ...gridLines(ticks, (v) => v),
       hourLabels(H, narrow),
       Plot.rect(data, { x1: (d) => d.i + 0.15, x2: (d) => d.i + 0.85, y1: 0, y2: 'v', rx: 3, fill: 'var(--lit)' }),
-      Plot.text(data, { x: (d) => d.i + 0.5, y: 'v', text: 'v', lineAnchor: 'bottom', dy: -5, className: 'v', fontSize: narrow ? 10 : 12 }),
+      Plot.text(data, {
+        x: (d) => d.i + 0.5,
+        y: 'v',
+        text: 'v',
+        lineAnchor: 'bottom',
+        dy: -5,
+        className: 'v',
+        fontSize: narrow ? 10 : 12,
+      }),
     ],
   });
 }

@@ -111,7 +111,7 @@ def dumbbell(panels, *, title, subtitle="", note=""):
 
 def dots(games, *, names, ticks, what, title, subtitle="", note="", heights=None, fill=False, x_label=None):
     """Every library game as a dot, in columns. games, names: from descriptive.by_year() or by_complexity(). heights: [narrow, wide], the most pixels.
-    fill: as tall as the box it sits in, axis at the bottom. x_label: a name under the axis, spaced like pareto's so the axes line up."""
+    fill: as tall as the box it sits in, axis at the bottom. x_label: a name under the axis."""
     options = (dict(heights=heights) if heights else {}) | (dict(fill=True) if fill else {}) | (dict(xLabel=x_label) if x_label else {})
     return exhibit("dots", dict(games=games, names=names, ticks=ticks, what=what) | options, title, subtitle, note)
 
