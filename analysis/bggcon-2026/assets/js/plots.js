@@ -59,7 +59,7 @@ function plot(
 
 // Checkouts in each 15 minutes of library time.
 function timeline(el, data) {
-  const { bins, heights = [170, 210] } = Array.isArray(data) ? { bins: data } : data; // the bins alone, or {bins, heights}
+  const { bins, heights = [170, 210], fill = false } = Array.isArray(data) ? { bins: data } : data; // the bins alone, or {bins, heights, fill}
   legend(el, [
     ['var(--lit)', 'Checkouts per 15 minutes'],
     [HATCH, 'Not observed'],
@@ -70,6 +70,7 @@ function timeline(el, data) {
     most = Math.ceil(Math.max(...bins.map((b) => b[1])) / 20) * 20;
   plot(el, {
     heights,
+    fill,
     left,
     top,
     bottom,
@@ -325,7 +326,7 @@ function share(el, { rate, names, ticks, what, max, heights = [210, 250] }) {
 }
 
 // Value by clock hour: all days, each day, and the range chance alone would give.
-function hourly(el, { S, ticks, percent, heights = [260, 320] }) {
+function hourly(el, { S, ticks, percent, heights = [260, 320], fill = false }) {
   const format = percent ? pc : two,
     average = S.H.map((_, i) => ({ x: i + 0.5, value: S.m[i], low: S.band[0][i], high: S.band[1][i] })),
     byDay = S.days.flatMap((values, day) => values.map((v, i) => ({ x: i + 0.5, day, value: v ?? NaN })));
@@ -336,6 +337,7 @@ function hourly(el, { S, ticks, percent, heights = [260, 320] }) {
   ]);
   plot(el, {
     heights,
+    fill,
     left: 40,
     n: S.H.length,
     y: [ticks[0], ticks.at(-1)],

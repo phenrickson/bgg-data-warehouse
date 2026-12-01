@@ -15,7 +15,7 @@ _json = lambda d: json.dumps(d, ensure_ascii=False, separators=(",", ":")).repla
 # The chart code, in load order; one closure, so the files share names.
 _CODE = ["base.js", "plots.js", "games.js", "dots.js"]
 _LIBRARIES = ["d3-7.9.0.min.js", "plot-0.6.17.min.js"]  # Observable Plot, and D3, which it needs
-_EXPORTS = "data, seg, fit, show, hide, row, timeline, replay, games, lookup, barChart, dots, share, hourly, facets, gameTable, dumbbell, trends, eachDay, hourBars, stack, pareto"
+_EXPORTS = "data, seg, fit, cell, show, hide, row, timeline, replay, games, lookup, barChart, dots, share, hourly, facets, gameTable, dumbbell, trends, eachDay, hourBars, stack, pareto"
 
 
 def _code():
@@ -49,9 +49,11 @@ def exhibit(kind, data, title, subtitle="", note=""):
 
 # ---------------------------------------------------------------- one function per chart
 
-def timeline(counts, *, title="", subtitle="", note="", heights=None):
-    """Checkouts over the con. counts: descriptive.timeline(). heights: [narrow, wide] in pixels."""
-    return exhibit("timeline", dict(bins=counts, heights=heights) if heights else counts, title, subtitle, note)
+def timeline(counts, *, title="", subtitle="", note="", heights=None, fill=False):
+    """Checkouts over the con. counts: descriptive.timeline(). heights: [narrow, wide] in pixels.
+    fill: as tall as the box it sits in; heights when the page flows."""
+    options = (dict(heights=heights) if heights else {}) | (dict(fill=True) if fill else {})
+    return exhibit("timeline", dict(bins=counts) | options if options else counts, title, subtitle, note)
 
 
 def replay(totals, *, title="", subtitle="", note=""):
@@ -129,9 +131,11 @@ def lookup(game, *, title="", subtitle="", note="", search=True):
     return exhibit("lookup", dict(game=game, search=search), title, subtitle, note)
 
 
-def hourly(summary, *, ticks, title, subtitle="", note="", percent=False, heights=None):
-    """Averages by hour, with the range chance would give. summary: complexity_by_hour.summary(). heights: [narrow, wide] in pixels."""
-    return exhibit("hourly", dict(S=summary, ticks=ticks) | (dict(percent=True) if percent else {}) | (dict(heights=heights) if heights else {}), title, subtitle, note)
+def hourly(summary, *, ticks, title, subtitle="", note="", percent=False, heights=None, fill=False):
+    """Averages by hour, with the range chance would give. summary: complexity_by_hour.summary(). heights: [narrow, wide] in pixels.
+    fill: as tall as the box it sits in; heights when the page flows."""
+    options = (dict(percent=True) if percent else {}) | (dict(heights=heights) if heights else {}) | (dict(fill=True) if fill else {})
+    return exhibit("hourly", dict(S=summary, ticks=ticks) | options, title, subtitle, note)
 
 
 def stack(summary, mix, *, names, title, subtitle="", note=""):

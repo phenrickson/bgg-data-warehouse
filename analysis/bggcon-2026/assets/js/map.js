@@ -1,7 +1,7 @@
 // scatter: complexity by average rating in place of the map; only games that have both.
 // top: share of the con, all copies out, that gets the hottest in-demand color.
 // The map of every library game. still: the whole con at once, with no playback or controls; color: weight, category or unavailable.
-// fill: the map takes the height left in the box it sits in (see cell); height or the default when the page flows.
+// fill: the map takes the height left in the box it sits in (see cell in base.js); height or the default when the page flows.
 const RMIN = 4; // the scatter's lowest rating
 R.map = (
   root,
@@ -224,7 +224,7 @@ R.map = (
     layout();
     dpr = devicePixelRatio || 1;
     W = $('wrap').clientWidth;
-    const c = fill && cell(root),
+    const c = fill && R.cell(root),
       fig = root.closest('figure') || root;
     H = c
       ? Math.max(
@@ -797,7 +797,7 @@ ${n} checkout${n === 1 ? '' : 's'}${n && best.k ? `, all copies out ${Math.round
   label();
   let lastW = $('wrap').clientWidth,
     lastC = 0;
-  const box = fill && cell(root),
+  const box = fill && R.cell(root),
     resized = new ResizeObserver(() => {
       const w = $('wrap').clientWidth,
         ch = box ? box.clientHeight : 0;

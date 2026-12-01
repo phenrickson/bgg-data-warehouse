@@ -1,14 +1,19 @@
-/* The one-page summary: drawn on a fixed 1920x1080 canvas, then scaled to fit the window (script in onepager.qmd), to screenshot and paste into a slide.
-   Rows have fixed heights and each chart is given a height to fit its cell. Controls are hidden; it's a picture. */
-html,body{overflow:hidden}
+/* The one-page summary. On a wide screen it's one 16:9 slide, the full width of the window: a grid whose rows take their share
+   of the slide, and charts that fill their cells. A 1920-wide window gives a 1920x1080 slide to screenshot.
+   On a narrower screen the panels stack and the page scrolls; charts take their usual heights. Controls are hidden. */
 body{display:block;margin:0;padding:0}
-.slide{width:1920px;height:1080px;padding:20px 32px;box-sizing:border-box;overflow:hidden;font-size:14px;transform-origin:0 0} /* scaled, not the body, so the fixed tooltip stays with the pointer */
-.op{display:grid;grid-template-columns:1fr 1.6fr 1fr;grid-template-rows:62px 52px 172px 432px 270px;grid-template-areas:"title title title" "kpis kpis kpis" "top top top" "left map right" "b1 b2 b3";gap:12px 40px}
-.op-title{grid-area:title}
-.op-title h1{margin:0;font-size:32px;line-height:40px}.op-title p{margin:2px 0 0;font-size:16px;line-height:22px;color:var(--muted)}
-.op-kpis{grid-area:kpis}.op-kpis .sums{display:flex;justify-content:space-between;gap:0 32px;margin:0;padding:0;border:0}.op-kpis .sums span{font-size:14px;white-space:nowrap}.op-kpis .sums b{font-size:28px}
-.op-top{grid-area:top}
+.slide{padding:20px 16px;box-sizing:border-box;font-size:14px}
+.op{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "kpis" "top" "map" "left" "right" "b1" "b2" "b3";gap:28px}
+.op-title{grid-area:title}.op-kpis{grid-area:kpis}.op-top{grid-area:top}
 .op-left{grid-area:left}.op-map{grid-area:map}.op-right{grid-area:right}.op-b1{grid-area:b1}.op-b2{grid-area:b2}.op-b3{grid-area:b3}
-.op>div{min-width:0;min-height:0;overflow:hidden}
+.op-title h1{margin:0;font-size:32px;line-height:40px}.op-title p{margin:2px 0 0;font-size:16px;line-height:22px;color:var(--muted)}
+.op-kpis .sums{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;margin:0;padding:0;border:0}.op-kpis .sums span{font-size:14px}.op-kpis .sums b{font-size:28px}
+.op>div{min-width:0}
 .op figure{margin:0}
 .op .bar,.op .src,.op .cmap .ctl,.op .cmap .row,.op .cmap .top,.op input[type=search],.op-left .lg{display:none!important}
+@media (min-width:1280px){
+  .slide{width:100%;aspect-ratio:16/9;padding:20px 32px;overflow:hidden}
+  .op{height:100%;grid-template-columns:1fr 1.6fr 1fr;grid-template-rows:auto auto minmax(0,.65fr) minmax(0,1.6fr) minmax(0,1fr);grid-template-areas:"title title title" "kpis kpis kpis" "top top top" "left map right" "b1 b2 b3";gap:12px 40px}
+  .op>div{min-height:0;overflow:hidden} /* a cell: charts with fill take the height left in it */
+  .op-kpis .sums{flex-wrap:nowrap}.op-kpis .sums span{white-space:nowrap}
+}
