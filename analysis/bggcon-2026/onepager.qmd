@@ -1,0 +1,115 @@
+---
+pagetitle: "BGGCon 2026 At a Glance"
+format:
+  html:
+    minimal: true
+    theme: none
+    embed-resources: true
+    css: [assets/report.css, assets/onepager.css]
+execute:
+  echo: false
+  warning: false
+  daemon: true
+---
+
+```{python}
+import numpy as np
+import polars as pl
+
+from bggcon_report.analysis import complexity_by_hour as hours
+from bggcon_report.analysis import descriptive as data
+from bggcon_report.analysis import patterns
+from bggcon_report.charts import exhibits as charts
+from bggcon_report.charts import trends
+from bggcon_report.analysis.availability import GAP_SPANS
+
+rng = np.random.default_rng(1999)
+from bggcon_report.readers import flat_files
+con = flat_files.load()
+table = data.games_table(con.games)
+charts.setup(table)
+```
+
+:::::::: slide
+::::::: op
+
+::: op-title
+# BGGCon 2026 At a Glance
+
+Every checkout from the BGGCon game library, recorded minute by minute over five days in Dallas: what people played, what was hardest to get, and when.
+:::
+
+::: op-kpis
+```{python}
+day, hour, most = data.busiest_hour(con.checkouts)
+panics = [(a, b) for a, b in GAP_SPANS if b - a >= 30]  # outages of 30 minutes or more: Thursday's and Saturday's
+kapitan = con.games.filter(pl.col("game") == "964").row(0, named=True)  # Kapitän Wackelpudding
+charts.numbers([
+    [f"{len(con.checkouts):,}", "checkouts"],
+    [f"{con.games.height:,}", "different games"],
+    [f"{con.library.height - con.games.height:,}", "games never checked out"],
+    [f"{day} {hour}", f"busiest hour ({most} checkouts)"],
+    [f"{kapitan['checkouts']}", f"times {kapitan['name']} was checked out"],
+    [f"{len(panics)}", "outages that sent Phil into a panic"],
+])
+```
+:::
+
+::: op-top
+```{python}
+charts.timeline(data.timeline(con.checkouts))
+```
+:::
+
+::: op-left
+```{python}
+charts.facets({"Checkouts": data.top_games(table, "checkouts", n=40)}, title="Most checked out games", subtitle="Times checked out during the con")
+```
+:::
+
+::: op-map
+```{python}
+hottest = con.games.filter(pl.col("all_out_pct") >= 75)  # out 75%+ of the con
+charts.game_map(
+    title="The most in-demand games were new engine-builders and puzzly euros",
+    subtitle=f"{hottest.filter(pl.col('year') >= 2024).height} of the {hottest.height} games out 75%+ of the con came out in 2024 or later. The brighter the orange, the more of the con every copy was out",
+    still=True,
+    color="unavailable",
+    top=0.8,
+    labels="games",
+)
+```
+:::
+
+::: op-right
+```{python}
+charts.game_list(
+    {"All": data.ranked(table)[:50]},
+    title="Most in demand games",
+    subtitle="Share of the con when every copy was out",
+)
+```
+:::
+
+::: op-b1
+```{python}
+charts.pareto(data.pareto(con.games, con.library), title="A few games take most of the checkouts", subtitle="Share of all checkouts, most checked out games first", y_label=False)
+```
+:::
+
+::: op-b2
+```{python}
+dots, rate = data.by_year(con.games, con.library)
+charts.dots(dots, names=data.YEAR_NAMES, ticks=data.YEAR_TICKS, what="Published", title="New releases get checked out the most", subtitle="Every game in the library, by year published", x_label="Year published")
+```
+:::
+
+::: op-b3
+```{python}
+by_hour = hours.summary(hours.load(), rng)
+charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day")
+```
+:::
+
+:::::::
+::::::::

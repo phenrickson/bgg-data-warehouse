@@ -88,3 +88,6 @@ terraform/.terraform/
 *.tfstate
 *.tfstate.*
 tfplan
+
+# Quarto/Jupyter execution cache
+.jupyter_cache/

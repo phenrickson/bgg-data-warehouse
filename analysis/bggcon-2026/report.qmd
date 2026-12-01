@@ -1,0 +1,460 @@
+---
+title: "BGGCon 2026 Report"
+subtitle: "Or, Analyzing Minute by Minute Data from a Board Game Convention"
+author: Phil Henrickson
+date: November 27, 2026
+format:
+  html:
+    minimal: true
+    theme: none
+    embed-resources: true
+    css: assets/report.css
+    toc: true
+    toc-title: Contents
+execute:
+  echo: false
+  warning: false
+  daemon: true # keep Python running between renders
+---
+
+```{python}
+import numpy as np
+import polars as pl
+
+from bggcon_report.analysis import complexity_by_hour as hours
+from bggcon_report.analysis import descriptive as data
+from bggcon_report.analysis import patterns
+from bggcon_report.charts import exhibits as charts
+from bggcon_report.charts import trends
+from bggcon_report.readers import flat_files
+
+# setting a seed
+rng = np.random.default_rng(1999)
+con = flat_files.load()  # checkouts, games, and the library list
+table = data.games_table(con.games)  # every checked-out game, most in demand first
+charts.setup(table)
+```
+
+![A gaming hall at BGGCon, full of folks playing board games](assets/images/convention.jpeg)
+
+Another year, another [BGGCon](https://tabletop.events/conventions/bgg.con-2026) in the books. I’ve been attending BoardGameGeek's fall convention in Dallas for the last three years, flying down from Wisconsin to join up with friends to do nothing but play board games for half a week.
+
+What exactly do you do at a board game convention? It’s a pretty simple loop:
+
+::: loop
+Wake up <i>→</i> Go to game library <i>→</i> [Check out game <i>→</i> Play game <i>→</i> Return game to library<b class="back">repeat</b>]{.again}
+:::
+
+One of my favorite things about the convention is wandering around and looking at the games being played by the thousands of other people at the convention.
+
+So this year, I had the thought, wouldn’t it be cool if we could collect the data on the convention as it happened and see what everyone was playing?
+
+So that's what I did.
+
+```{python}
+charts.replay(data.running_totals(con.checkouts))
+```
+
+## How the data was collected
+
+![The BGGCon game library, where you can find and check out games](assets/images/library.jpeg)
+
+BGGCon 2026 had a library of `{python} f"{con.library.height:,}"` games, consisting of `{python} f"{con.library['copies'].sum():,}"` distinct copies. During the convention, anyone with a BGGCon badge can go to the game library and check out a game. The full list of games in the library and availability of copies are [available online via the Tabletop Events API in order to help people find games](https://tabletop.events/conventions/bgg.con-2026/library).
+
+I set up a small Cloud Run job, kicked off by Cloud Scheduler every other minute that asked the Tabletop Events API which copies were checked out, compared that with the last recorded minute, and stored the status and changes to BigQuery.[^1]
+
+[^1]: No information about who checked out a game was ever collected, as the only information available is whether a copy is checked out or not.
+
+```{python}
+charts.timeline(
+    data.timeline(con.checkouts),
+    title="Game checkouts during the convention",
+    subtitle="Library hours only",
+    note="Note the lengthy outage on Thursday, in which no data was collected.",
+)
+```
+
+Now, it’s worth noting here that TableTop's API went down for a sustained period on Thursday (and for a bit on Sunday as well). I have checked, and re-checked, and re-checked my code to ensure that I was not putting any undue strain on their systems. I set it up to abide by [their API guidelines](https://tabletop.events/developer/Introduction.html#Rate_Limiting), which ask for no more than one request per second (I averaged about 4 per minute).[^2]
+
+[^2]: I tried to be polite with my requests: one request at a time with a pause between pages, polling only every 15 minutes overnight while the library was closed, and backing off for longer and longer whenever a request failed.
+
+So, the data is partially incomplete due to the sustained outage on Thursday, but nonetheless we can explore what was collected to see how the convention unfolded, what people were playing, and which games were the most in demand.
+
+## About the data
+
+BGGCon runs from Wednesday to Sunday, but activity tends to really pick up starting on Thursday and grows through the weekend before slowing down on Sunday.
+
+Some quick top level numbers and fast facts from the convention:
+
+```{python}
+#| output: asis
+day, hour, most = data.busiest_hour(con.checkouts)
+days = sorted(data.by_day(con.checkouts), key=lambda d: d[1], reverse=True)
+most_out = con.games.sort("checkouts", descending=True).row(0, named=True)
+in_demand = con.games.sort("all_out_pct", descending=True, nulls_last=True).row(0, named=True)
+went_out = con.games.height
+once = con.games.filter(pl.col("checkouts") == 1).height
+not_hot = con.games.filter(~pl.col("hot")).sort("all_out_pct", descending=True, nulls_last=True).row(0, named=True)
+idle = con.library.filter(~pl.col("game").is_in(con.games["game"].implode())).sort("copies", descending=True).row(0, named=True)
+oldest = con.games.filter(pl.col("year") > 0).sort("year").row(0, named=True)
+weights = flat_files.CATALOG.select(game=pl.col("game_id").cast(pl.String), weight="average_weight")
+heaviest = con.games.join(weights, on="game").sort("weight", descending=True).row(0, named=True)
+print(f"""
+- **{con.library.height:,}** games in the library, **{con.library["copies"].sum():,}** copies in all
+- **{len(con.checkouts):,}** checkouts by attendees over five days
+- **{went_out:,}** games ({went_out / con.library.height:.0%}) went out at least once
+- **{once:,}** games ({once / con.library.height:.0%}) went out only once
+- Busiest day: **{days[0][2]}**, with **{days[0][1]:,}** checkouts
+- Busiest hour: **{dict(Wed="Wednesday", Thu="Thursday", Fri="Friday", Sat="Saturday", Sun="Sunday")[day]} {hour}**, with **{most}** checkouts
+- Most checked out game: **{most_out["name"]}**, **{most_out["checkouts"]}** times
+- Most in demand game: **{in_demand["name"]}**, unavailable **{in_demand["all_out_pct"]:.0f}%** of the con
+- Most in demand game not on the Hot Games list: **{not_hot["name"]}**, unavailable **{not_hot["all_out_pct"]:.0f}%** of the con
+- Most copies of a game that never went out: **{idle["name"]}**, with **{idle["copies"]}**
+- Oldest game checked out: **{oldest["name"]}** ({oldest["year"]})
+- Most complex game checked out: **{heaviest["name"]}** ({heaviest["weight"]:.2f} out of 5 on BGG)
+""")
+```
+
+```{python}
+charts.each_day(
+    data.by_hour_each_day(con.checkouts),
+    totals=data.by_day(con.checkouts),
+    title="Each day, hour by hour",
+    subtitle="Checkouts per hour, and each day's total",
+    note="Thursday 2–9 PM and most of Saturday 1 PM weren't recorded. Sunday is 8 AM–1 PM.",
+)
+```
+
+We'll dive into games that were checked out/in demand the most, but one thing that jumped out to me from looking at the data was how many games *never* get checked out. BGG has a huge library, but most of it goes unused. Less than half of games in the library were ever checked out at all, and of these, 1183 were only checked out and played once.
+
+```{python}
+charts.bar_chart(
+    data.checkouts_per_game(con.games, con.library),
+    what="Games",
+    muted=1,
+    heights=[160, 180],
+    x_label="Times checked out",
+    title="Games by number of checkouts",
+)
+```
+
+If we think of the library as an economy and checkouts as the currency, BGGCon is - to use a complex economic term - a *bananas-unequal* economy.[^3] The 67 most checked out games (ie, the top 1%) accounted for nearly a fifth of all activity. The top 10% of games were the ones making up over half of all checkouts, while 58% of the library went completely unloved.
+
+[^3]: If we cosplay as economists for a moment, we can measure the inequality of this economy with the Gini coefficient. This number runs from 0 (a perfectly equal economy, where every game gets the same number of checkouts) to 1 (a perfectly unequal one, where only one game is ever played, in what I can only imagine is some sort of weird board game autocracy). Across the 6680 games in the library, the BGGCon checkout economy clocks in at 0.81. Even if we adjust for how many copies each game has in the library, the number comes to 0.77 so there's no getting around the fact that our convention library inequality comes from demand, not supply. Most of that comes from the 58% of games that never went out: if we look only at games checked out at least once, it drops to 0.54, which is less insane but still pretty unequal. Even if we adjust for how many copies each game has in the library, the number comes to 0.77 so there's no getting around the fact that our convention library inequality comes from demand, not supply.
+
+```{python}
+charts.pareto(
+    data.pareto(con.games, con.library),
+    title="A few games take most of the checkouts",
+)
+```
+
+In other words, the top games are doing most of the work (and getting most of the love). But which games?
+
+## What were the hottest games?
+
+If look at which games were checked out the most, we can see which games had the most activity during the convention.
+
+```{python}
+charts.facets(
+    {
+        "Checkouts": data.top_games(table, "checkouts", n=500),
+        "Demand": data.top_games(table, "all_out", n=500),
+    },
+    title="Top 500 games at BGGCon 2026",
+    subtitle="Checkouts or demand (the percentage of time a game was unavailable)",
+)
+```
+
+But checkouts alone don't quite capture which games were the most sought after.[^4] Hell of a Deal was the most checked out game (82 checkouts), but it had five copies and was frequently sitting in the library.
+
+[^4]: The biggest question at the con is usually, what’s hot? The board game hobby is more or less defined by the [Hotness List on BoardGameGeek](https://boardgamegeek.com/hotness), the list of games that are currently drawing the most clicks and attention. New releases and upcoming games tend to pop up on the Hotness list and garner hype while board gamers look for the next big game on the horizon.
+
+```{python}
+charts.lookup("463605", search=False)
+```
+
+By contrast, Class of '89 was checked out 20 times, but it only had one copy and this meant it was unavailable for 90% of the convention.
+
+```{python}
+charts.lookup("442093", search=False)
+```
+
+*Hot* games are the ones that draw the most attention and sit at the top of want-to-play lists. Before the convention begins, the staff even select a number of games to be placed in, naturally, the Hot Games Room. These are the games that are expected to be in such high demand that it's better to keep them set up on tables and in play rather than put them in the library.
+
+If we think of demand as *which games were unavailable the most*, we can look at the games that were the most sought after during BGGCon 2026.
+
+```{python}
+charts.game_table(
+    data.ranked(table),
+    sort="demand",
+    title="What were the most in demand games?",
+    subtitle="Checkouts and demand for all games checked out at least once. Click a column to sort by it",
+)
+```
+
+As we would expect, games on the Hot Games List (in bold) generally show up near the top, but we also spot other games like Slay the Spire, Wondrous Creatures, and Speakeasy as being unavailable for over 90% of the con. These are the games we'd describe as hot - the ones that if you spot in the library you should grab immediately, because they'll likely be gone if you turn around.
+
+Slay the Spire and Speakeasy were themselves on the Hot Games list in recent years, meaning people were still eager to check these out at this year's convention. As I can personally attest, Slay the Spire has been extremely difficult to find in the library for each of the last three conventions, to the point that I ended up just buying a copy to finally play it. [^5]
+
+[^5]: It's really good. 
+
+### Top Games by Year
+
+We can similarly break down the games in demand by the year games were published. What were the most in demand games from recent years? 
+
+```{python}
+charts.facets(
+    {
+        "Demand": data.top_games(table, "all_out", by="year"),
+        "Checkouts": data.top_games(table, "checkouts", by="year"),
+    },
+    title="Top games, by year published",
+    subtitle="Demand (the share of the con when every copy was out), or checkouts",
+)
+```
+
+### Top Games by Type
+
+For any game, we can look at its availability minute by minute over the course of the con. Strike was checked out five times, and I'm pretty sure three of those were by my group. It was pretty much always sitting on the shelf when we needed it.
+
+```{python}
+charts.lookup("123570", search=False)
+```
+
+A hot game, by contrast, was almost always unavailable. This example shows the Old King's Crown (on the 2025 Hot Games List), had some availability Friday afternoon and Saturday evening, but Sunday was the real option to play this one.
+
+```{python}
+charts.lookup("357873",search=False)
+```
+
+Compare that to Drillers, the most in demand game at the convention, which was in the Hot Games Room and was basically always checked out by definition. Feel free to search for any game and see when it was available/unavailable.
+
+```{python}
+charts.lookup("465669", search=True)
+```
+
+We can look at selections of games and their availability over the course of the convention.
+
+```{python}
+charts.game_list(
+    {
+        "All": data.ranked(table),
+        "Hot Games list": data.ranked(table, hot=True),
+        "Not on the list": data.ranked(table, hot=False),
+    },
+    title="Most in demand",
+    subtitle="Share of the con when every copy was out",
+    sort=True,
+    search=True,
+)
+```
+
+Outside of the Hot Games, which games are the most in demand?
+
+## What types of games are in demand?
+
+What types of games are people usually demanding to play? This one doesn't really need data to back it up but we'll show it anyway: new games. Overwhelmingly, games released in 2026 are the ones most checked out and hardest to get. On some level this a big draw of the convention, it's your chance to check out new releases and decide whether they're worth purchasing or not. In past years it has led to me buying Thunder Road, Hot Streak, and Magical Athlete.
+
+```{python}
+dots, rate = data.by_year(con.games, con.library)
+charts.dots(
+    dots,
+    names=data.YEAR_NAMES,
+    ticks=data.YEAR_TICKS,
+    what="Published",
+    title="Every game in the library, by year published",
+)
+```
+
+```{python}
+charts.share(
+    rate,
+    names=data.YEAR_NAMES,
+    ticks=data.YEAR_TICKS,
+    what="Published",
+    top=1,
+    title="Share of library games checked out, by year published",
+)
+```
+
+I plot games based on similarity and highlight,
+
+
+```{python}
+charts.game_map(
+    title="The most in-demand games",
+    subtitle="Color is the share of the con when every copy was out",
+    note="Some games, mostly expansions, aren't shown.",
+    still=True,
+    color="unavailable",
+    top=0.8,
+)
+```
+
+
+```{python}
+charts.game_map(
+    title="Every game in the library",
+    subtitle="Games near each other are similar",
+    note="Some games, mostly expansions, aren't shown.",
+    still=True,
+)
+```
+
+```{python}
+charts.facets(
+    {
+        "Demand": data.top_games(table, "all_out", by="type"),
+        "Checkouts": data.top_games(table, "checkouts", by="type"),
+    },
+    title="Top games, by type",
+    subtitle="Demand (the share of the con when every copy was out), or checkouts",
+)
+```
+
+```{python}
+charts.facets(
+    {
+        "Demand": data.top_games(table, "all_out", by="year"),
+        "Checkouts": data.top_games(table, "checkouts", by="year"),
+    },
+    title="Top games, by year published",
+    subtitle="Demand (the share of the con when every copy was out), or checkouts",
+)
+```
+
+```{python}
+charts.game_list(
+    {str(year): data.ranked(table, year=year) for year in range(2026, 2021, -1)},
+    title="Most in demand, by year published",
+    subtitle="Share of the con when every copy was out",
+    sort=True,
+)
+```
+
+```{python}
+charts.game_list(
+    {
+        "1990–2015": data.ranked(table, years=(1990, 2015)),
+        "1990s": data.ranked(table, years=(1990, 1999)),
+        "2000s": data.ranked(table, years=(2000, 2009)),
+        "2010–15": data.ranked(table, years=(2010, 2015)),
+    },
+    title="Most in demand, older games",
+    subtitle="Share of the con when every copy was out",
+    sort=True,
+)
+```
+
+```{python}
+charts.game_map(
+    title="Complexity and average rating",
+    subtitle="Color is the share of the con when every copy was out",
+    note="Games with at least 30 ratings and a complexity rating.",
+    scatter=True,
+    color="unavailable",
+    top=0.8,
+)
+```
+
+```{python}
+dots, rate = data.by_complexity(con.games, con.library)
+charts.dots(
+    dots,
+    names=data.COMPLEXITY_NAMES,
+    ticks=data.COMPLEXITY_TICKS,
+    what="Complexity",
+    title="Every game in the library, by complexity",
+)
+```
+
+```{python}
+charts.share(
+    rate,
+    names=data.COMPLEXITY_NAMES,
+    ticks=data.COMPLEXITY_TICKS,
+    what="Complexity",
+    top=0.6,
+    title="Share of library games checked out, by complexity",
+)
+```
+
+```{python}
+charts.facets(
+    {
+        "Demand": data.top_games(table, "all_out", by="complexity"),
+        "Checkouts": data.top_games(table, "checkouts", by="complexity"),
+    },
+    title="Top games, by complexity",
+    subtitle="Demand (the share of the con when every copy was out), or checkouts",
+)
+```
+
+```{python}
+charts.game_map(
+    title="The most in-demand games",
+    subtitle="Color is the share of the con when every copy was out",
+    note="Some games, mostly expansions, aren't shown.",
+    still=True,
+    color="unavailable",
+    top=0.8,
+)
+```
+
+## Do people play different games over the course of the day?
+
+My group tends to start out the day with longer, more complex games while we’re fresh, then gradually end the day playing silly games like Picassimo or Kapitan Wackelpudding.
+
+Is this what everyone else does? The answer is pretty clearly yes. We observe complexity fall over the course of the day, a pattern more distinct than what would we expect from chance alone. Similarly, we see a rise in party games being checked out at the end of the day.
+
+```{python}
+checkouts = hours.load()                 # one row per checkout: day, hour, complexity
+result = hours.test(checkouts, rng)      # is the hour-to-hour change more than chance?
+by_hour = hours.summary(checkouts, rng)  # averages, and the range chance alone would give
+party = hours.summary(hours.load(hours.in_category("Party Game")), rng)
+```
+
+```{python}
+charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Average complexity by time of day")
+```
+
+```{python}
+#| output: asis
+# numbers for the text: printed as part of the page (inline expressions don't work with caching)
+print(
+    f"\\[Numbers come from the code: {result['n']:,} checkouts, from {by_hour['m'][0]:.2f} at 8 AM"
+    f" to {by_hour['m'][-1]:.2f} at 11 PM. Hour explains {result['share_explained']:.0%} of the variation"
+    f" (p = {result['p_hours_shuffle']:.4f}).[^1]\\]"
+)
+```
+
+```{python}
+charts.stack(by_hour, data.complexity_mix(checkouts), names=data.COMPLEXITY_NAMES, title="Mix of complexity by time of day")
+```
+
+```{python}
+charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Share of checkouts that were party games")
+```
+
+## How did demand ebb and flow over the course of the day?
+
+```{python}
+charts.demand_trends(
+    {name: trends.cards(ids, patterns.HALF_LIFE) for name, ids in patterns.groups().items()},
+    strip=trends.D,
+    title="How demand changed",
+    subtitle="Placeholder: demand is how often every copy was out lately",
+    note=f"Games with at least {patterns.MIN_CHECKOUTS} checkouts. Nights and the Thursday outage are blank.",
+)
+```
+
+```{python}
+charts.game_map(
+    title="The con, played back",
+    subtitle="Press Play to watch the con",
+    note="* Some games, mostly expansions, aren't shown on the map.",
+)
+```
+
+\[Closing.\]

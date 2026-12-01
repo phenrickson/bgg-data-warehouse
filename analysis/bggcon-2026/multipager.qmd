@@ -1,0 +1,296 @@
+---
+pagetitle: "BGGCon 2026 in slides"
+format:
+  html:
+    minimal: true
+    theme: none
+    embed-resources: true
+    css: [assets/report.css, assets/multipager.css]
+execute:
+  echo: false
+  warning: false
+  daemon: true
+---
+
+```{python}
+import numpy as np
+import polars as pl
+
+from bggcon_report.analysis import complexity_by_hour as hours
+from bggcon_report.analysis import descriptive as data
+from bggcon_report.analysis import patterns
+from bggcon_report.analysis.availability import GAP_SPANS
+from bggcon_report.charts import exhibits as charts
+from bggcon_report.readers import flat_files
+
+rng = np.random.default_rng(1999)
+con = flat_files.load()
+table = data.games_table(con.games)
+charts.setup(table)
+```
+
+<!-- Slide 1: what was played -->
+
+::::::::: frame
+:::::::: {.slide .s1}
+::::::: op
+
+::: op-title
+# BGGCon 2026: What Was Played
+
+Every checkout from the BGGCon game library, recorded minute by minute over five days in Dallas.
+:::
+
+::: op-kpis
+```{python}
+day, hour, most = data.busiest_hour(con.checkouts)
+kapitan = con.games.filter(pl.col("game") == "964").row(0, named=True)  # Kapitän Wackelpudding
+panics = [(a, b) for a, b in GAP_SPANS if b - a >= 30]  # outages of 30 minutes or more: Thursday's and Saturday's
+charts.numbers([
+    [f"{len(con.checkouts):,}", "checkouts"],
+    [f"{con.games.height:,}", "different games"],
+    [f"{con.library.height - con.games.height:,}", "games never checked out"],
+    [f"{day} {hour}", f"busiest hour ({most} checkouts)"],
+    [f"{kapitan['checkouts']}", f"times {kapitan['name']} was checked out"],
+    [f"{len(panics)}", "outages that sent Phil into a panic"],
+])
+```
+:::
+
+::: op-top
+```{python}
+charts.timeline(data.timeline(con.checkouts))
+```
+:::
+
+::: op-left
+```{python}
+charts.facets({"Checkouts": data.top_games(table, "checkouts", n=60)}, title="Most checked out games", subtitle="Times checked out during the con")
+```
+:::
+
+::: op-map
+```{python}
+hottest = con.games.filter(pl.col("all_out_pct") >= 75)  # out 75%+ of the con
+charts.game_map(
+    title="The most in-demand games were new engine-builders and puzzly euros",
+    subtitle=f"{hottest.filter(pl.col('year') >= 2024).height} of the {hottest.height} games out 75%+ of the con came out in 2024 or later. The brighter the orange, the more of the con every copy was out",
+    still=True,
+    color="unavailable",
+    top=0.8,
+)
+```
+:::
+
+::: op-right
+```{python}
+charts.game_list(
+    {"All": data.ranked(table)[:50]},
+    title="Most in demand games",
+    subtitle="Share of the con when every copy was out",
+)
+```
+:::
+
+:::::::
+::::::::
+:::::::::
+
+<!-- Slide 2: what the data says -->
+
+::::::::: frame
+:::::::: {.slide .s2}
+::::::: op
+
+::: op-title
+# BGGCon 2026: What the Data Says
+
+A handful of games do most of the work, new releases rule, and the games get lighter as the night goes on.
+:::
+
+::: op-a
+```{python}
+shares = data.pareto(con.games, con.library)
+xs = sorted(con.games["checkouts"].to_list() + [0] * (con.library.height - con.games.height))
+n = len(xs)
+gini = sum((2 * i - n - 1) * x for i, x in enumerate(xs, 1)) / (n * sum(xs))
+charts.pareto(
+    shares,
+    title=f"The top 10% of games took {shares['cum'][9]:.0%} of checkouts",
+    subtitle=f"Share of all checkouts, most checked out games first. Gini coefficient {gini:.2f}",
+    y_label=False,
+)
+```
+:::
+
+::: op-b
+```{python}
+dots, rate = data.by_year(con.games, con.library)
+charts.dots(
+    dots,
+    names=data.YEAR_NAMES,
+    ticks=data.YEAR_TICKS,
+    what="Published",
+    title="New releases get checked out the most",
+    subtitle="Every game in the library, by year published",
+    x_label="Year published",
+)
+```
+:::
+
+::: op-c
+```{python}
+groups = patterns.groups(12)
+charts.game_list({"Got hotter": groups["Got hotter"]}, title="Games that got hotter", subtitle="In more demand on Friday and Saturday than Wednesday and Thursday")
+```
+:::
+
+::: op-f
+```{python}
+charts.game_list({"Cooled off": groups["Cooled off"]}, title="Games that cooled off", subtitle="In less demand on Friday and Saturday than Wednesday and Thursday")
+```
+:::
+
+::: op-d
+```{python}
+by_hour = hours.summary(hours.load(), rng)
+charts.hourly(by_hour, ticks=[1.8, 2, 2.2, 2.4, 2.6, 2.8], title="Games get lighter as the day goes on", subtitle="Average complexity by time of day")
+```
+:::
+
+::: op-e
+```{python}
+party = hours.summary(hours.load(hours.in_category("Party Game")), rng)
+charts.hourly(party, ticks=[0, 0.05, 0.1, 0.15, 0.2], percent=True, title="Party games come out at night", subtitle="Share of checkouts that were party games")
+```
+:::
+
+:::::::
+::::::::
+:::::::::
+
+<!-- Slide 3: a few games, copy by copy -->
+
+::::::::: frame
+:::::::: {.slide .s3}
+::::::: op
+
+::: op-title
+# BGGCon 2026: A Few Games Up Close
+
+When each copy was out, in 15-minute steps, Wednesday to Sunday.
+:::
+
+::: op-a
+```{python}
+g = con.games.filter(pl.col("game") == "123570").row(0, named=True)  # Strike
+shelf = con.library.filter(pl.col("game") == "123570")["name"][0]  # the name it had in the library
+charts.lookup("123570", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-b
+```{python}
+g = con.games.filter(pl.col("game") == "964").row(0, named=True)  # Kapitän Wackelpudding
+shelf = con.library.filter(pl.col("game") == "964")["name"][0]  # the name it had in the library
+charts.lookup("964", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-c
+```{python}
+g = con.games.filter(pl.col("game") == "209282").row(0, named=True)  # Picassimo
+shelf = con.library.filter(pl.col("game") == "209282")["name"][0]  # the name it had in the library
+charts.lookup("209282", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-d
+```{python}
+g = con.games.filter(pl.col("game") == "291453").row(0, named=True)  # SCOUT
+shelf = con.library.filter(pl.col("game") == "291453")["name"][0]  # the name it had in the library
+charts.lookup("291453", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-e
+```{python}
+g = con.games.filter(pl.col("game") == "433").row(0, named=True)  # Shark
+shelf = con.library.filter(pl.col("game") == "433")["name"][0]  # the name it had in the library
+charts.lookup("433", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-f
+```{python}
+g = con.games.filter(pl.col("game") == "220").row(0, named=True)  # High Society
+shelf = con.library.filter(pl.col("game") == "220")["name"][0]  # the name it had in the library
+charts.lookup("220", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-g
+```{python}
+g = con.games.filter(pl.col("game") == "284189").row(0, named=True)  # Foundations of Rome
+shelf = con.library.filter(pl.col("game") == "284189")["name"][0]  # the name it had in the library
+charts.lookup("284189", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-h
+```{python}
+g = con.games.filter(pl.col("game") == "209010").row(0, named=True)  # Mechs vs. Minions: Bandle City Edition
+shelf = con.library.filter(pl.col("game") == "209010")["name"][0].replace(" (English edition)", "")  # the name it had in the library
+charts.lookup("209010", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+::: op-i
+```{python}
+g = con.games.filter(pl.col("game") == "338960").row(0, named=True)  # Slay the Spire: The Board Game
+shelf = con.library.filter(pl.col("game") == "338960")["name"][0]  # the name it had in the library
+charts.lookup("338960", search=False, title=f"{shelf} ({g['year']})", subtitle=f"{g['copies']} {'copy' if g['copies'] == 1 else 'copies'} · checked out {g['checkouts']} {'time' if g['checkouts'] == 1 else 'times'}")
+```
+:::
+
+:::::::
+::::::::
+:::::::::
+
+<!-- Slide 4: the map four ways. -->
+::::::::: frame
+:::::::: {.slide .s4}
+::::::: op
+
+::: op-title
+# BGGCon 2026: The Map Four Ways
+Every game in the library, placed so similar games sit near each other, colored four ways.
+:::
+
+::: op-a
+```{python}
+charts.game_map(title="Engine-builders were the hardest kind of game to get", subtitle="Each region named in its average demand; dots brighter the more of the con every copy was out", still=True, color="unavailable", top=0.8, labels="regions")
+```
+:::
+
+::: op-b
+```{python}
+charts.game_map(title="The most played games weren't the hardest to get", subtitle="The 8 games in most demand and the 5 checked out most, each named in its demand color", still=True, color="unavailable", top=0.8, labels="games")
+```
+:::
+
+::: op-c
+```{python}
+charts.game_map(title="The newest releases crowd in among the engine-builders", subtitle="Checked-out games by year published; the brightest came out in 2026", still=True, color="year", labels="regions")
+```
+:::
+
+::: op-d
+```{python}
+charts.game_map(title="The heaviest games sit with the engine-builders and train games", subtitle="Checked-out games by complexity, light (teal) to heavy (red)", still=True, color="weight", labels="regions")
+```
+:::
+
+:::::::
+::::::::
+:::::::::
