@@ -18,12 +18,6 @@ locals {
   bggcon_recorder_url = "https://bgg-bggcon-recorder-service-${data.google_project.current.number}.${var.region}.run.app/"
 }
 
-resource "google_project_service" "cloud_scheduler" {
-  project            = var.project_id
-  service            = "cloudscheduler.googleapis.com"
-  disable_on_destroy = false
-}
-
 resource "google_bigquery_table" "bggcon_checkout_events" {
   dataset_id          = google_bigquery_dataset.bgg_raw.dataset_id
   table_id            = "bggcon_checkout_events"

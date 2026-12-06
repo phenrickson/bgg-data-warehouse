@@ -9,9 +9,9 @@ on:
   # (reserved on submission, visible after approval), so the daily run looks
   # back 500 and the Sunday run 5,000. See
   # docs/superpowers/specs/2026-09-18-id-probe-lookback-design.md.
-  schedule:
-    - cron: '0 6 * * 1-6'  # 01:00 US Central; frontier + 500 back
-    - cron: '0 6 * * 0'    # Sunday: frontier + 5,000 back
+  # No `schedule:` here: GitHub ran it 8-20 hours late and sometimes not at all.
+  # Cloud Scheduler dispatches it at 06:00 UTC instead, Mon-Sat with lookback
+  # 500 and Sunday with 5,000 (terraform/scheduler.tf).
   workflow_dispatch:
     inputs:
       source:
