@@ -85,6 +85,8 @@ jobs:
           fi
 
       - name: Terraform Plan
+        env:
+          TF_VAR_github_dispatch_token: ${{ secrets.GH_DISPATCH_TOKEN }}
         run: |
           terraform plan \
             -var="project_id=bgg-data-warehouse" \

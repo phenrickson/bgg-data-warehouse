@@ -16,6 +16,12 @@ variable "location" {
   default     = "US"
 }
 
+variable "github_dispatch_token" {
+  description = "Fine-grained PAT (Actions: read and write, bgg-data-warehouse) that Cloud Scheduler uses to start Fetch Thing IDs. From the GH_DISPATCH_TOKEN repo secret."
+  type        = string
+  sensitive   = true
+}
+
 variable "environment" {
   description = "Environment (dev, test, prod)"
   type        = string
