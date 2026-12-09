@@ -88,3 +88,11 @@ terraform/.terraform/
 *.tfstate
 *.tfstate.*
 tfplan
+
+# Local analysis work
+analysis/
+
+# Browser "Save page as" assets
+*_files/
+# Saved external reference pages (kept locally, not committed)
+docs/external/
