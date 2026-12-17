@@ -34,6 +34,7 @@ diagrams under [docs/architecture/diagrams/](docs/architecture/diagrams/).
 | `fetch_thing_ids` | Discovers new game IDs by probing the XML API2 around the current max ID — `--lookback N` re-probes the N IDs below it (skipping known ones) before walking the frontier, since most newly published IDs were reserved earlier; MERGEs them into `raw.thing_ids`. Sitemap scraping (`--source bgg_sitemap`) is kept as a legacy option — it needs residential egress, see [scripts/box/README.md](scripts/box/README.md). | **06:00 UTC** on GitHub Actions: lookback 500 Mon–Sat, 5,000 on Sunday. See the [probe lookback spec](docs/superpowers/specs/2026-09-18-id-probe-lookback-design.md). |
 | `fetch_new_games` | Fetches API responses for unfetched IDs in `raw.thing_ids` and processes them into `core` tables. | After `Fetch Thing IDs` (or a `thing_ids_fetched` dispatch from the home box, if used). |
 | `refresh_old_games` | Re-fetches stale games based on a publication-year policy (see `config/bigquery.yaml`). | After `Run Fetch New Games` completes (any conclusion), so the daily chain runs Dataform once. |
+| `fetch_hot_games` | Fetches BGG's hot list (its top 50 board games right now) and appends it to `raw.hot_games`, building a daily history of what was trending. One request a day. | After `Fetch Thing IDs` (any conclusion), beside the daily chain: nothing waits on it. Runs the latest release, not `main`. See the [hot games spec](docs/superpowers/specs/2026-12-17-hot-games-design.md). |
 | `fetch_games` | On-demand fetch/refresh of specific game IDs. | Manual `workflow_dispatch` with a comma-separated `game_ids` input. |
 
 ### Orchestration (GitHub Actions + `repository_dispatch`)
@@ -42,6 +43,7 @@ The daily flow is event-driven rather than a fixed schedule:
 
 ```text
 cron 06:00 UTC ─ Fetch Thing IDs
+  ├─ (workflow_run, any conclusion) Fetch Hot Games ──> raw.hot_games (beside the chain)
   └─ (workflow_run) Run Fetch New Games
        └─ (workflow_run, any conclusion) Run Refresh Old Games
             └─ (workflow_run) Run Dataform ──> analytics + predictions
@@ -78,6 +80,7 @@ Key workflows in `.github/workflows/`:
 | `fetch_thing_ids.yml` | `0 6 * * 1-6` (lookback 500) and `0 6 * * 0` (lookback 5,000), or manual (`source`, `lookback` inputs) |
 | `fetch_new_games.yml` | after `Fetch Thing IDs`, `repository_dispatch: thing_ids_fetched`, or manual |
 | `refresh.yml` | after `Run Fetch New Games` (any conclusion), or manual |
+| `fetch_hot_games.yml` | after `Fetch Thing IDs` (any conclusion), or manual. Runs the latest release, not `main` |
 | `fetch_games.yml` | manual `workflow_dispatch` (`game_ids` input) |
 | `dataform.yml` | after `Run Refresh Old Games` or `Run Fetch Games`, `repository_dispatch` from the ML repo, a release that changes Dataform, or manual. Runs the latest release, not `main` |
 | `pipeline_status.yml` | daily `0 12 * * *`, or manual (`window_hours` input) |
@@ -89,7 +92,7 @@ Key workflows in `.github/workflows/`:
 
 | Dataset | Managed by | Contents |
 |---------|-----------|----------|
-| `raw` | pipeline code | `thing_ids`, `raw_responses`, `fetched_responses`, `processed_responses`, `request_log`, `fetch_in_progress` |
+| `raw` | pipeline code | `thing_ids`, `raw_responses`, `fetched_responses`, `processed_responses`, `request_log`, `fetch_in_progress`, `hot_games` |
 | `core` | pipeline code | `games` plus dimension (`categories`, `mechanics`, `families`, …), creator (`designers`, `artists`, `publishers`) and association (`game_categories`, …) tables |
 | `analytics` | Dataform | `games_active`, `games_features`, `best_player_counts`, `game_dropdown_options`, `game_similarity_search`, `filter_*` |
 | `predictions` | Dataform (from `bgg-predictive-models`) | `bgg_predictions`, `bgg_complexity_predictions`, `bgg_game_embeddings`, `bgg_description_embeddings`, `bgg_game_coordinates`, `user_collection_predictions`, `game_first_prediction` |
