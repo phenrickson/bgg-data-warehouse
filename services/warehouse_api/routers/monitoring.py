@@ -136,7 +136,7 @@ def _lineage() -> dict:
 
 @router.get("/monitoring/lineage")
 def get_lineage():
-    """Dataform lineage of the latest clean compilation of main, with table metadata."""
+    """Dataform lineage of the latest clean compilation of a release, with table metadata."""
     return _lineage()
 
 
