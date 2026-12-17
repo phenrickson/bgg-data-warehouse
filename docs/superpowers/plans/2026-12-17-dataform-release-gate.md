@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Production Dataform runs the latest release instead of `main`, and dev is proven to work first.
+**Goal:** Production Dataform runs the latest release instead of `main`, and dev is proven to work before the first model change that needs it.
 
 **Architecture:** `dataform.yml` resolves a release tag at the start of every run and compiles that tag. `release-please.yml` starts `dataform.yml` after a release that changed Dataform files. The lineage reader matches release tags instead of `main`.
 
@@ -17,17 +17,17 @@
 - **Never fall back to `main`** in production.
 - **Release tags match** `^v[0-9]+\.[0-9]+\.[0-9]+$`.
 - **Dataform paths:** `definitions`, `includes`, `workflow_settings.yaml`.
-- **No changes** to `definitions/`, Terraform, or the Python jobs. A fix dev turns out to need (Task 1) is the only exception, as its own PR.
+- **No changes** to `definitions/`, Terraform, or the Python jobs. A fix dev turns out to need (Task 6) is the only exception, as its own PR.
 - **Tests:** `uv run --extra test python -m pytest <file> -q`.
 - **Commits:** conventional and scoped, e.g. `feat(dataform): …`.
 
 ## Review Focus
 
-- **`DATAFORM_RELEASE` set to a branch or a typo** (`main`, `0.9.0`). Expected: the run fails before compiling. Pinned in Task 2.
-- **A tag that compiles with errors.** The API still returns a compilation name. Expected: the run fails before running any model. Pinned in Task 2.
-- **A dev compilation of a release tag.** Expected: the lineage view ignores it, because it has a schema suffix. Pinned in Task 4.
-- **A release cut during the daily run.** The `dataform` concurrency group queues it, but GitHub keeps only one queued run and cancels an older one. Expected: the release skill says to check that the run happened. Covered in Task 5.
-- **A release while `DATAFORM_RELEASE` is pinned.** Expected: production stays on the pinned tag, and the run summary says so. Pinned in Task 2.
+- **`DATAFORM_RELEASE` set to a branch or a typo** (`main`, `0.9.0`). Expected: the run fails before compiling. Pinned in Task 1.
+- **A tag that compiles with errors.** The API still returns a compilation name. Expected: the run fails before running any model. Pinned in Task 1.
+- **A dev compilation of a release tag.** Expected: the lineage view ignores it, because it has a schema suffix. Pinned in Task 3.
+- **A release cut during the daily run.** The `dataform` concurrency group queues it, but GitHub keeps only one queued run and cancels an older one. Expected: the release skill says to check that the run happened. Covered in Task 4.
+- **A release while `DATAFORM_RELEASE` is pinned.** Expected: production stays on the pinned tag, and the run summary says so. Pinned in Task 1.
 
 ## Files
 
@@ -42,23 +42,7 @@
 
 ---
 
-### Task 1: Prove dev works
-
-No code. Do this first: the gate is only useful if there is somewhere to check a change.
-
-- [ ] **Step 1: Run dev on `main`**, after Phil's OK: `gh workflow run dataform-dev.yml --ref main -f ref=main`.
-  Warn him that the admin lineage view may show `_dev` tables until the next production run.
-- [ ] **Step 2: Check the result.**
-  - The run is green.
-  - `bq ls` shows `analytics_dev`, `predictions_dev` and `staging_dev`.
-  - Row counts in `analytics_dev.games_active` and `analytics.games_active` match.
-  - `core.games` and `analytics.games_active` have the same last-modified time as before the run.
-- [ ] **Step 3: If it failed, stop and report the error to Phil.** The two known risks are declared sources resolving to `core_dev`, and the service account not being allowed to create datasets. Fix it in a separate PR before Task 6.
-- [ ] **Step 4: Record the outcome** in the spec, replacing the two open points under "Dev", and commit: `docs(spec): record the first Dataform dev run`.
-
----
-
-### Task 2: Production compiles a release
+### Task 1: Production compiles a release
 
 **Files:** Modify `.github/workflows/dataform.yml`; test `tests/test_dataform_workflow.py`
 
@@ -115,7 +99,7 @@ def test_compile_errors_stop_the_run():
 
 ---
 
-### Task 3: A release starts production Dataform
+### Task 2: A release starts production Dataform
 
 **Files:** Modify `.github/workflows/release-please.yml`; test `tests/test_release_please.py`
 
@@ -149,7 +133,7 @@ def test_a_release_starts_dataform_only_when_it_changed():
 
 ---
 
-### Task 4: Lineage follows releases
+### Task 3: Lineage follows releases
 
 **Files:** Modify `src/monitoring/lineage.py`, `src/warehouse/readers/lineage.py`; test `tests/test_lineage.py`, `tests/test_lineage_reader.py`
 
@@ -179,7 +163,7 @@ def test_latest_compilation_is_the_newest_clean_release():
 
 ---
 
-### Task 5: Write down the rule
+### Task 4: Write down the rule
 
 **Files:** Create `CLAUDE.md`; modify `README.md` and the two skills
 
@@ -192,7 +176,7 @@ def test_latest_compilation_is_the_newest_clean_release():
 
 ---
 
-### Task 6: Release, check and switch over
+### Task 5: Release, check and switch over
 
 - [ ] **Step 1: Phil merges release PR #157.** Confirm `gh release view` shows `v0.9.0`.
 - [ ] **Step 2: Compare the release with `main`**, after Phil's OK. Compile `v0.9.0` and `main` through the Dataform API, which writes no tables. Confirm that:
@@ -207,3 +191,19 @@ def test_latest_compilation_is_the_newest_clean_release():
 - [ ] **Step 8: At the next release that changes Dataform,** confirm that production did not change on merge and ran once after the release.
 
 **To undo:** revert the PR. Production goes back to compiling `main`.
+
+---
+
+### Task 6: Prove dev works
+
+No code. After the gate, so the lineage change keeps `_dev` tables out of the admin view, and before the first model change that needs dev.
+
+- [ ] **Step 1: Run dev on `main`**, after Phil's OK: `gh workflow run dataform-dev.yml --ref main -f ref=main`.
+- [ ] **Step 2: Check the result.**
+  - The run is green.
+  - `bq ls` shows `analytics_dev`, `predictions_dev` and `staging_dev`.
+  - Row counts in `analytics_dev.games_active` and `analytics.games_active` match.
+  - The admin lineage view still shows production tables.
+  - `core.games` and `analytics.games_active` have the same last-modified time as before the run.
+- [ ] **Step 3: If it failed, stop and report the error to Phil.** The two known risks are declared sources resolving to `core_dev`, and the service account not being allowed to create datasets. Fix it in a separate PR.
+- [ ] **Step 4: Record the outcome** in the spec, replacing the two open points under "Dev", and commit: `docs(spec): record the first Dataform dev run`.

@@ -82,11 +82,11 @@ may need a full refresh.
 
 ### Dev: `dataform-dev.yml`
 
-No behaviour change. Its first run has to settle two open points:
+No behaviour change, and the gate does not depend on it. Its first run comes after the
+gate, before the first model change that needs it. It has to settle two open points:
 
 - **Sources.** Whether the suffix leaves declared sources (`core.*`, `raw.*`) alone. If it
-  points them at `core_dev`, dev has nothing to read and needs a fix before the gate is
-  useful.
+  points them at `core_dev`, dev has nothing to read and needs a fix.
 - **Creating datasets.** Whether Dataform's service account can create the `_dev` datasets.
 
 ### Lineage view
@@ -119,17 +119,17 @@ would show `_dev` tables in the admin view until the next production run.
 
 ## Rollout
 
-1. Run dev on `main`. Settle the two open points and fix them if needed. This writes only
-   `_dev` datasets, but until the next production run the admin lineage view may show them.
-2. Merge the v0.9.0 release PR (#157). `definitions/deployed_models.sqlx` has changed since
+1. Merge the v0.9.0 release PR (#157). `definitions/deployed_models.sqlx` has changed since
    v0.8.0, so gating before this would roll that model back.
-3. Before merging the gate, check that Dataform can compile the `v0.9.0` tag, that it
+2. Before merging the gate, check that Dataform can compile the `v0.9.0` tag, that it
    resolves to the tag's commit, and that its models match what `main` compiles to.
    Compiling writes no tables.
-4. Merge the gate PR, outside the daily run (about 06:00–07:00 UTC).
-5. Run Run Dataform by hand with `piece=core` and confirm it used `v0.9.0`. The lineage view
+3. Merge the gate PR, outside the daily run (about 06:00–07:00 UTC).
+4. Run Run Dataform by hand with `piece=core` and confirm it used `v0.9.0`. The lineage view
    returns an error from the merge until this run has compiled.
-6. Check the next daily run end to end.
+5. Check the next daily run end to end.
+6. Run dev on `main`. Settle the two open points and fix them if needed. This comes after the
+   gate because the lineage change stops dev runs showing in the admin view.
 
 **To undo the gate:** revert the PR. Production goes back to compiling `main`.
 
