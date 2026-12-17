@@ -85,7 +85,7 @@ class ResponseProcessor:
             return row.count
         except Exception as e:
             logger.error(f"Failed to get unprocessed count: {e}")
-            return 0
+            raise
 
     def _select_unprocessed_batch(self) -> List[Dict]:
         """Pick the next batch of unprocessed responses, without their payloads.
@@ -462,6 +462,10 @@ class ResponseProcessor:
 
         Returns:
             bool: True if any responses were processed, False otherwise
+
+        Raises:
+            RuntimeError: If a batch fails and leaves the backlog no smaller, since
+                every later run would select the same batch and stop there too
         """
         logger.info("Starting response processor")
         logger.info(f"Reading responses from: {self.raw_responses_table}")
@@ -483,12 +487,17 @@ class ResponseProcessor:
                     f"Processing batch {batch_count} ({total_unprocessed} responses remaining)"
                 )
 
-                if not self.process_batch():
-                    logger.warning("Batch processing failed, stopping pipeline")
-                    break
+                succeeded = self.process_batch()
+                remaining = self.get_unprocessed_count()
 
-                # Update count for next iteration
-                total_unprocessed = self.get_unprocessed_count()
+                # A batch with nothing to load also returns False, but marking its
+                # bad responses shrinks the backlog, so carry on to the rest.
+                if not succeeded and remaining >= total_unprocessed:
+                    raise RuntimeError(
+                        f"Batch {batch_count} failed; {remaining} responses remain unprocessed"
+                    )
+
+                total_unprocessed = remaining
 
             logger.info(f"Processor completed - processed {batch_count} batches")
             logger.info(f"Remaining unprocessed responses: {total_unprocessed}")

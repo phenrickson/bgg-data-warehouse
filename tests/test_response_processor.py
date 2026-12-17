@@ -130,3 +130,35 @@ def test_exception_text_is_recorded_when_processing_fails(processor):
     assert row["record_id"] == "r-old"
     assert row["process_status"] == "error"
     assert row["error_message"] == "ValueError: bad sortindex"
+
+
+def test_run_raises_when_a_batch_fails_without_progress(processor):
+    """The job's exit code is the only thing GitHub sees, so a stuck batch must raise."""
+    with mock.patch.object(processor, "get_unprocessed_count", return_value=2983), \
+         mock.patch.object(processor, "process_batch", return_value=False) as process_batch:
+        with pytest.raises(RuntimeError, match="2983 responses"):
+            processor.run()
+
+    assert process_batch.call_count == 1
+
+
+def test_run_continues_when_a_batch_only_marked_bad_responses(processor):
+    """Nothing to load, but the bad responses were marked, so the backlog still shrank."""
+    with mock.patch.object(processor, "get_unprocessed_count", side_effect=[3, 2, 0]), \
+         mock.patch.object(processor, "process_batch", side_effect=[False, True]) as process_batch:
+        assert processor.run() is True
+
+    assert process_batch.call_count == 2
+
+
+def test_run_returns_false_when_nothing_is_unprocessed(processor):
+    with mock.patch.object(processor, "get_unprocessed_count", return_value=0):
+        assert processor.run() is False
+
+
+def test_run_raises_when_the_unprocessed_count_fails(processor):
+    """A failed count must not read as an empty backlog."""
+    processor.bq_client.query.side_effect = RuntimeError("BigQuery unavailable")
+
+    with pytest.raises(RuntimeError, match="BigQuery unavailable"):
+        processor.run()

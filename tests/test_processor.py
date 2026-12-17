@@ -521,3 +521,43 @@ def test_process_game_raises_on_malformed_item(processor, sample_game_response):
 
     with pytest.raises(AttributeError):
         processor.process_game(int(item["@id"]), sample_game_response, "boardgame")
+
+
+def _process_games_with_years(processor, years):
+    """Process one minimal game per BGG yearpublished value ("0" means unknown)."""
+    return [
+        processor.process_game(
+            game_id,
+            {
+                "items": {
+                    "item": {
+                        "@id": str(game_id),
+                        "name": {"@type": "primary", "@value": f"Game {game_id}"},
+                        "yearpublished": {"@value": year},
+                    }
+                }
+            },
+            "boardgame",
+        )
+        for game_id, year in enumerate(years, start=1)
+    ]
+
+
+def test_prepare_for_bigquery_year_after_many_unknown_years(processor):
+    """polars infers types from 100 rows by default; a later year must still fit."""
+    games = _process_games_with_years(processor, ["0"] * 150 + ["2023"])
+
+    df = processor.prepare_for_bigquery(games)["games"]
+
+    assert df["year_published"].to_list() == [None] * 150 + [2023]
+    assert processor.validate_data(df, "games")
+
+
+def test_prepare_for_bigquery_all_years_unknown(processor):
+    """validate_data rejects untyped all-null columns, so the year needs a type."""
+    games = _process_games_with_years(processor, ["0", "0"])
+
+    df = processor.prepare_for_bigquery(games)["games"]
+
+    assert df["year_published"].dtype == pl.Int64
+    assert processor.validate_data(df, "games")

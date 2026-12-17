@@ -57,6 +57,24 @@ def _safe_float(value: Any) -> float:
     return 0.0
 
 
+def _to_dataframe(
+    rows: List[Dict[str, Any]], schema_overrides: Optional[Dict[str, Any]] = None
+) -> pl.DataFrame:
+    """Build a DataFrame, inferring column types from every row.
+
+    polars infers from the first 100 rows by default, so a column that starts with
+    100 nulls is typed as null and fails on its first real value.
+
+    Args:
+        rows: Row dictionaries
+        schema_overrides: Types for columns that can be null in every row
+
+    Returns:
+        DataFrame of the rows
+    """
+    return pl.DataFrame(rows, schema_overrides=schema_overrides, infer_schema_length=None)
+
+
 class BGGDataProcessor:
     class GameStats:
         """Container for game statistics."""
@@ -579,12 +597,14 @@ class BGGDataProcessor:
         dataframes = {}
 
         # Main tables
-        dataframes["games"] = pl.DataFrame(collectors["games"])
-        dataframes["alternate_names"] = pl.DataFrame(collectors["alternate_names"])
-        dataframes["player_counts"] = pl.DataFrame(collectors["player_counts"])
-        dataframes["language_dependence"] = pl.DataFrame(collectors["language_dependence"])
-        dataframes["suggested_ages"] = pl.DataFrame(collectors["suggested_ages"])
-        dataframes["rankings"] = pl.DataFrame(collectors["rankings"])
+        dataframes["games"] = _to_dataframe(
+            collectors["games"], schema_overrides={"year_published": pl.Int64}
+        )
+        dataframes["alternate_names"] = _to_dataframe(collectors["alternate_names"])
+        dataframes["player_counts"] = _to_dataframe(collectors["player_counts"])
+        dataframes["language_dependence"] = _to_dataframe(collectors["language_dependence"])
+        dataframes["suggested_ages"] = _to_dataframe(collectors["suggested_ages"])
+        dataframes["rankings"] = _to_dataframe(collectors["rankings"])
 
         # Entity and bridge tables
         for entity_type in [
@@ -616,12 +636,12 @@ class BGGDataProcessor:
                     id_col = "publisher_id"
 
                 entity_data.append({id_col: id, "name": name})
-            dataframes[entity_type] = pl.DataFrame(entity_data)
+            dataframes[entity_type] = _to_dataframe(entity_data)
 
             # Bridge table
             bridge_data = collectors[f"game_{entity_type}"]
             if bridge_data:
-                dataframes[f"game_{entity_type}"] = pl.DataFrame(bridge_data)
+                dataframes[f"game_{entity_type}"] = _to_dataframe(bridge_data)
 
         return dataframes
 
