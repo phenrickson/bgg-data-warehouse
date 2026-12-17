@@ -2,7 +2,8 @@ name: release-please
 
 # Keeps a release PR open on main. Merging it bumps pyproject.toml, uv.lock and the
 # manifest, prepends the CHANGELOG section, and creates the vX.Y.Z tag and GitHub
-# Release. Nothing deploys from a release yet: every deploy keeps its own trigger.
+# Release. A release that changes Dataform also runs it in production; every other
+# deploy keeps its own trigger.
 on:
   push:
     branches: [main]
@@ -14,9 +15,43 @@ permissions:
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - uses: googleapis/release-please-action@v4
+        id: release
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # Started explicitly: a release made with GITHUB_TOKEN does not trigger `on: release`.
+  dataform:
+    name: Run production Dataform
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          fetch-depth: 0
+
+      - name: Start Dataform if this release changed it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          PREVIOUS=$(git describe --tags --abbrev=0 "${TAG}^")
+          STATUS=0
+          git diff --quiet "${PREVIOUS}" "${TAG}" -- definitions includes workflow_settings.yaml || STATUS=$?
+          case "${STATUS}" in
+            0) echo "No Dataform changes between ${PREVIOUS} and ${TAG}. Not running it." ;;
+            1) gh workflow run dataform.yml --ref main -f piece=full
+               echo "Started Run Dataform for ${TAG} (Dataform changed since ${PREVIOUS})." ;;
+            *) echo "::error::Could not compare ${PREVIOUS} with ${TAG}"; exit 1 ;;
+          esac

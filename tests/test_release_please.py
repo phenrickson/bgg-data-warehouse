@@ -66,5 +66,22 @@ def test_workflow():
     assert step["with"]["manifest-file"] == ".release-please-manifest.json"
 
 
+def test_a_release_starts_dataform_only_when_it_changed():
+    wf = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    outputs = wf["jobs"]["release-please"]["outputs"]
+    assert outputs["release_created"] == "${{ steps.release.outputs.release_created }}"
+    assert outputs["tag_name"] == "${{ steps.release.outputs.tag_name }}"
+
+    job = wf["jobs"]["dataform"]
+    assert job["needs"] == "release-please"
+    assert job["if"] == "needs.release-please.outputs.release_created == 'true'"
+    assert job["permissions"] == {"contents": "read", "actions": "write"}
+    checkout, start = job["steps"]
+    assert checkout["with"] == {"ref": "${{ needs.release-please.outputs.tag_name }}", "fetch-depth": 0}
+    assert 'git describe --tags --abbrev=0 "${TAG}^"' in start["run"]
+    assert '"${PREVIOUS}" "${TAG}" -- definitions includes workflow_settings.yaml' in start["run"]
+    assert "gh workflow run dataform.yml --ref main -f piece=full" in start["run"]
+
+
 def test_tag_release_retired():
     assert not (ROOT / ".github/workflows/tag-release.yml").exists()
