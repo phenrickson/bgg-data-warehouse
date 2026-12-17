@@ -238,7 +238,7 @@ def test_lineage_is_cached(lineage_ok):
 
 def test_lineage_upstream_error_is_502(lineage_ok, monkeypatch):
     def boom():
-        raise RuntimeError("no clean compilation of main among the latest 20")
+        raise RuntimeError("no clean compilation of a release among the latest 20")
 
     monkeypatch.setattr(monitoring_router.lineage_reader, "fetch_compilation", boom)
     r = client.get("/monitoring/lineage")

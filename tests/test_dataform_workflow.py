@@ -36,3 +36,50 @@ def test_old_callbacks_retired():
 
 def test_post_fetch_runs_core():
     assert 'github.event_name }}" == "workflow_run" ]; then PIECE="core"' in TEXT
+
+
+STEPS = WF["jobs"]["dataform"]["steps"]
+
+
+def _step(step_id):
+    return next(s for s in STEPS if s.get("id") == step_id)
+
+
+def test_merging_to_main_does_not_run_production():
+    assert "push" not in ON
+    assert "github.event_name == 'push'" not in WF["jobs"]["dataform"]["if"]
+
+
+def test_the_pinned_release_wins_over_the_latest():
+    step = _step("release")
+    assert step["env"]["PINNED"] == "${{ vars.DATAFORM_RELEASE }}"
+    assert 'TAG="${PINNED:-$(gh release view --json tagName --jq .tagName)}"' in step["run"]
+
+
+def test_only_a_release_tag_is_accepted():
+    run = _step("release")["run"]
+    assert "^v[0-9]+\\.[0-9]+\\.[0-9]+$" in run
+    assert "exit 1" in run
+
+
+def test_the_run_names_its_release():
+    assert "GITHUB_STEP_SUMMARY" in _step("release")["run"]
+
+
+def test_compiles_the_release_and_never_main():
+    step = _step("compile")
+    assert step["env"]["TAG"] == "${{ steps.release.outputs.tag }}"
+    assert "gitCommitish: $t" in step["run"]
+    assert '"gitCommitish": "main"' not in TEXT
+
+
+def test_compile_errors_stop_the_run():
+    assert ".compilationErrors" in _step("compile")["run"]
+
+
+def test_the_full_refresh_recipe_compiles_the_live_release():
+    """It writes production tables, so it must not bring in unreleased models."""
+    recipe = (Path(__file__).resolve().parents[1] / "docs/dataform_operations.md").read_text(encoding="utf-8")
+    assert '"gitCommitish": "main"' not in recipe
+    assert "gh variable get DATAFORM_RELEASE" in recipe
+    assert "gh release view --json tagName" in recipe

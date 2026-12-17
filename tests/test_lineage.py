@@ -63,12 +63,14 @@ def test_an_actions_own_kind_beats_the_source_placeholder():
     assert {n.id: n.kind for n in nodes}[f"{WH}.core.up"] == "view"
 
 
-def test_latest_compilation_skips_branches_and_errors():
+def test_latest_compilation_is_the_newest_clean_release():
     results = [
-        {"name": "c4", "gitCommitish": "feat/x"},
-        {"name": "c3", "gitCommitish": "main", "compilationErrors": [{"message": "boom"}]},
-        {"name": "c2", "gitCommitish": "main"},
-        {"name": "c1", "gitCommitish": "main"},
+        {"name": "c6", "gitCommitish": "main"},
+        {"name": "c5", "gitCommitish": "feat/x"},
+        {"name": "c4", "gitCommitish": "v0.9.1", "codeCompilationConfig": {"schemaSuffix": "dev"}},
+        {"name": "c3", "gitCommitish": "v0.9.1", "compilationErrors": [{"message": "boom"}]},
+        {"name": "c2", "gitCommitish": "v0.9.0"},
+        {"name": "c1", "gitCommitish": "v0.8.0"},
     ]
     assert lineage.latest_compilation_name(results) == "c2"
     assert lineage.latest_compilation_name([]) is None

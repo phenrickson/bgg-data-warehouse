@@ -1,5 +1,9 @@
 name: Run Dataform
 
+# Production. Compiles the latest release, never main: merging a model change does not
+# run it, cutting a release does (release-please.yml starts this workflow). To roll back,
+# set the repository variable DATAFORM_RELEASE to an earlier tag and run this by hand.
+# Only the models are gated: GitHub always runs this file itself from main.
 on:
   # Run Fetch New Games is not listed: Run Refresh Old Games chains off it and
   # is the single daily entry point, so new games ride the same cascade.
@@ -11,15 +15,6 @@ on:
   # runs the publish piece
   repository_dispatch:
     types: [ml_complete]
-
-  push:
-    branches:
-      - main
-    paths:
-      - 'definitions/**'
-      - 'includes/**'
-      - 'workflow_settings.yaml'
-      - '.github/workflows/dataform.yml'
 
   workflow_dispatch:
     inputs:
@@ -42,11 +37,28 @@ jobs:
   dataform:
     name: Run Dataform Transformations
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event_name == 'repository_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     outputs:
       compilation_name: ${{ steps.compile.outputs.compilation_name }}
 
     steps:
+      - name: Choose release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PINNED: ${{ vars.DATAFORM_RELEASE }}
+        run: |
+          TAG="${PINNED:-$(gh release view --json tagName --jq .tagName)}"
+          if ! [[ "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Not a release tag: '${TAG}'. Production only runs releases."
+            exit 1
+          fi
+          SOURCE="latest release"
+          if [ -n "${PINNED}" ]; then SOURCE="pinned by DATAFORM_RELEASE"; fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Dataform release: **${TAG}** (${SOURCE})" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Google Cloud Auth
         uses: google-github-actions/auth@v2
         with:
@@ -57,20 +69,30 @@ jobs:
 
       - name: Create Compilation Result
         id: compile
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
         run: |
           ACCESS_TOKEN=$(gcloud auth print-access-token)
           API_BASE="https://dataform.googleapis.com/v1beta1/projects/${GCP_PROJECT_ID}/locations/${GCP_REGION}/repositories/${DATAFORM_REPO}"
 
+          BODY=$(jq -n --arg t "${TAG}" '{gitCommitish: $t}')
           COMPILATION=$(curl -s -X POST "${API_BASE}/compilationResults" \
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
             -H "Content-Type: application/json" \
-            -d '{"gitCommitish": "main"}')
+            -d "${BODY}")
 
           echo "Response: ${COMPILATION}"
           COMPILATION_NAME=$(echo "${COMPILATION}" | jq -r '.name')
 
           if [ "${COMPILATION_NAME}" == "null" ] || [ -z "${COMPILATION_NAME}" ]; then
             echo "Failed to create compilation result"
+            exit 1
+          fi
+
+          # A compilation with errors still comes back with a name
+          ERRORS=$(echo "${COMPILATION}" | jq -c '.compilationErrors // []')
+          if [ "${ERRORS}" != "[]" ]; then
+            echo "::error::${TAG} does not compile: ${ERRORS}"
             exit 1
           fi
 
@@ -174,7 +196,7 @@ jobs:
           if [ "${{ steps.piece.outputs.tag }}" == "publish" ]; then
             echo "Manual publish run. No ML dispatch."; exit 0
           fi
-          # workflow_run (core), push and manual runs start the ML pipeline
+          # workflow_run (core), release and manual runs start the ML pipeline
           EVENT_TYPE="dataform_complete"
 
           # --fail-with-body: curl exits 0 on any HTTP response by default, so a 403 (PAT
