@@ -9,7 +9,7 @@ Add or change a Dataform model without breaking compilation, dependency lineage,
 or incremental state. Models live in `definitions/*.sqlx`; project config is in
 `workflow_settings.yaml` (defaultProject `bgg-data-warehouse`, defaultDataset
 `analytics`, location `US`, dataformCore 3.0.0). Execution happens via the
-**Run Dataform** GitHub Actions workflow, chained after fetches by `repository_dispatch`.
+**Run Dataform** GitHub Actions workflow, which runs the latest release, not `main`.
 
 ## Steps
 
@@ -46,6 +46,11 @@ or incremental state. Models live in `definitions/*.sqlx`; project config is in
    (`npx @dataform/cli compile`, or rely on the Run Dataform workflow's compile step).
    Sanity-check the SQL against BigQuery with a dry-run (see the `bigquery-cost-check`
    skill) so you know what it scans.
+
+7. **Ship it.** Merging does not change production. After the merge, run **Run Dataform
+   (dev)** and check the `*_dev` tables, then cut a release (see the `release` skill). Use
+   `feat`, `fix` or `perf` for a change that should ship: hidden types such as `chore` or
+   `refactor` are not meant to open a release on their own.
 
 ## Watch out for
 
