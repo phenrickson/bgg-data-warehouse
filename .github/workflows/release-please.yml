@@ -52,6 +52,6 @@ jobs:
           case "${STATUS}" in
             0) echo "No Dataform changes between ${PREVIOUS} and ${TAG}. Not running it." ;;
             1) gh workflow run dataform.yml --ref main -f piece=full
-               echo "Started Run Dataform for ${TAG} (Dataform changed since ${PREVIOUS})." ;;
+               echo "Dataform changed between ${PREVIOUS} and ${TAG}. Started Run Dataform; its summary names the release it used." ;;
             *) echo "::error::Could not compare ${PREVIOUS} with ${TAG}"; exit 1 ;;
           esac

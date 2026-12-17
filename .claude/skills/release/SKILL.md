@@ -46,10 +46,14 @@ To force a version, add a `Release-As: X.Y.Z` footer to a commit on `main`.
 
 ## Rolling back Dataform
 
+Check first that nothing on `main` needs the newer models: the warehouse API deploys from
+`main` and may read columns the older release doesn't build.
+
 1. Pin the earlier release: `gh variable set DATAFORM_RELEASE --body vX.Y.Z`.
 2. Run it: `gh workflow run dataform.yml --ref main -f piece=full`.
-3. Once a fixed release is out, unpin: `gh variable delete DATAFORM_RELEASE`. Until then
-   production stays on the pinned tag, through later releases too.
+3. Once a fixed release is out, unpin: `gh variable delete DATAFORM_RELEASE`, then
+   repeat step 2, or wait for the next daily run. Until you unpin, production stays on the
+   pinned tag, and later releases just run that tag again.
 
 This rolls back the models, not the data. An incremental table keeps rows and columns
 already written, and may need a full refresh.

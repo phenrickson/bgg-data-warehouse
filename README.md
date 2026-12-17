@@ -79,11 +79,11 @@ Key workflows in `.github/workflows/`:
 | `fetch_new_games.yml` | after `Fetch Thing IDs`, `repository_dispatch: thing_ids_fetched`, or manual |
 | `refresh.yml` | after `Run Fetch New Games` (any conclusion), or manual |
 | `fetch_games.yml` | manual `workflow_dispatch` (`game_ids` input) |
-| `dataform.yml` | after `Run Refresh Old Games` or `Run Fetch Games`, `repository_dispatch` from the ML repo, push to `definitions/**`, or manual |
+| `dataform.yml` | after `Run Refresh Old Games` or `Run Fetch Games`, `repository_dispatch` from the ML repo, a release that changes Dataform, or manual. Runs the latest release, not `main` |
 | `pipeline_status.yml` | daily `0 12 * * *`, or manual (`window_hours` input) |
 | `deploy.yml` | push to `main` (builds & deploys the Cloud Run jobs) |
 | `terraform.yml` | push/PR to `terraform/**` |
-| `release-please.yml` | push to `main` (keeps the release PR open; merging it tags `vX.Y.Z`) |
+| `release-please.yml` | push to `main` (keeps the release PR open; merging it tags `vX.Y.Z` and starts `dataform.yml` if Dataform changed) |
 
 ### Data model (BigQuery)
 

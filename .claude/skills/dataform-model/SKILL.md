@@ -43,7 +43,7 @@ or incremental state. Models live in `definitions/*.sqlx`; project config is in
    ORDER BY score_ts DESC, job_id DESC)` then `WHERE rn = 1` — keep the latest row per key.
 
 6. **Validate before merge.** Compile to catch ref/syntax errors
-   (`npx @dataform/cli compile`, or rely on the Run Dataform workflow's compile step).
+   (`npx @dataform/cli compile`, or the PR's **Dataform Compile Check**).
    Sanity-check the SQL against BigQuery with a dry-run (see the `bigquery-cost-check`
    skill) so you know what it scans.
 

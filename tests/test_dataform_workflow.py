@@ -75,3 +75,11 @@ def test_compiles_the_release_and_never_main():
 
 def test_compile_errors_stop_the_run():
     assert ".compilationErrors" in _step("compile")["run"]
+
+
+def test_the_full_refresh_recipe_compiles_the_live_release():
+    """It writes production tables, so it must not bring in unreleased models."""
+    recipe = (Path(__file__).resolve().parents[1] / "docs/dataform_operations.md").read_text(encoding="utf-8")
+    assert '"gitCommitish": "main"' not in recipe
+    assert "gh variable get DATAFORM_RELEASE" in recipe
+    assert "gh release view --json tagName" in recipe

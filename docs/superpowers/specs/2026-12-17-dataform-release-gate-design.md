@@ -120,7 +120,8 @@ would show `_dev` tables in the admin view until the next production run.
 ## Rollout
 
 1. Merge the v0.9.0 release PR (#157). `definitions/deployed_models.sqlx` has changed since
-   v0.8.0, so gating before this would roll that model back.
+   v0.8.0, so gating before this would roll that model back and break
+   `/monitoring/pipeline`, which reads its new columns. **Do not merge the gate first.**
 2. Before merging the gate, check that Dataform can compile the `v0.9.0` tag, that it
    resolves to the tag's commit, and that its models match what `main` compiles to.
    Compiling writes no tables.

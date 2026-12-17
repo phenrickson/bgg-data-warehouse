@@ -21,14 +21,21 @@ You can full-refresh a single Dataform table without affecting other tables. Thi
 
 ### 1. Create a compilation result
 
+Compile the release production is running, not `main`: this writes production tables, and
+`main` can hold models that haven't been released.
+
 ```bash
+# The pinned release if there is one, otherwise the latest
+TAG=$(gh variable get DATAFORM_RELEASE 2>/dev/null || gh release view --json tagName --jq .tagName)
+echo "Refreshing from ${TAG}"
+
 ACCESS_TOKEN=$(gcloud auth print-access-token)
 API_BASE="https://dataform.googleapis.com/v1beta1/projects/bgg-data-warehouse/locations/us-central1/repositories/bgg-data-warehouse"
 
 COMPILATION=$(curl -s -X POST "${API_BASE}/compilationResults" \
   -H "Authorization: Bearer ${ACCESS_TOKEN}" \
   -H "Content-Type: application/json" \
-  -d '{"gitCommitish": "main"}')
+  -d "{\"gitCommitish\": \"${TAG}\"}")
 
 COMPILATION_NAME=$(echo "${COMPILATION}" | uv run python -c "import sys,json; print(json.load(sys.stdin)['name'])")
 ```
