@@ -1,4 +1,4 @@
-"""Module for refreshing previously loaded games based on publication year."""
+"""Module for refreshing previously loaded games by publication year and popularity."""
 
 import logging
 import os
@@ -37,8 +37,8 @@ def _year_bounds(interval: Dict, current_year: int) -> tuple:
     return first, last
 
 
-def _year_condition(interval: Dict, current_year: int) -> str:
-    """SQL predicate on year_published for one refresh interval."""
+def _year_condition(interval: dict, current_year: int) -> str | None:
+    """SQL predicate on year_published for one refresh interval, None if it has no age bound."""
     if interval.get("year_published_null"):
         return "year_published IS NULL"
     first, last = _year_bounds(interval, current_year)
@@ -48,19 +48,39 @@ def _year_condition(interval: Dict, current_year: int) -> str:
         return f"year_published >= {first}"
     if last is not None:
         return f"year_published <= {last}"
-    return "year_published IS NOT NULL"
+    return None
+
+
+def _users_rated_conditions(interval: dict) -> list[str]:
+    """SQL predicates on the latest users_rated, half-open: min <= users_rated < max.
+
+    A game with no users_rated counts as 0.
+    """
+    conditions = []
+    if interval.get("min_users_rated") is not None:
+        conditions.append(f"COALESCE(users_rated, 0) >= {int(interval['min_users_rated'])}")
+    if interval.get("max_users_rated") is not None:
+        conditions.append(f"COALESCE(users_rated, 0) < {int(interval['max_users_rated'])}")
+    return conditions
+
+
+def _interval_condition(interval: dict, current_year: int) -> str:
+    """SQL predicate for one refresh interval: its age bound AND its users_rated bounds."""
+    year = _year_condition(interval, current_year)
+    conditions = ([year] if year else []) + _users_rated_conditions(interval)
+    return " AND ".join(conditions) or "TRUE"
 
 
 def _bucket_case_sql(intervals: List[Dict], current_year: int) -> str:
     """refresh_category and refresh_days columns; each game takes its first matching interval."""
-    conditions = [(_year_condition(i, current_year), i) for i in intervals]
+    conditions = [(_interval_condition(i, current_year), i) for i in intervals]
     category = "\n".join(f"  WHEN {cond} THEN '{i['name']}'" for cond, i in conditions)
     days = "\n".join(f"  WHEN {cond} THEN {int(i['refresh_days'])}" for cond, i in conditions)
     return f"CASE\n{category}\nEND AS refresh_category,\nCASE\n{days}\nEND AS refresh_days"
 
 
 class ResponseRefresher:
-    """Refreshes previously loaded games with priority for recently published games."""
+    """Refreshes previously loaded games on intervals set by age and popularity."""
 
     def __init__(
         self,
@@ -95,7 +115,7 @@ class ResponseRefresher:
         current_year = datetime.now(UTC).year
         for interval in self.refresh_intervals:
             logger.info(
-                f"  {interval['name']:12} | {_year_condition(interval, current_year):40} "
+                f"  {interval['name']:12} | {_interval_condition(interval, current_year):75} "
                 f"| refresh every {interval['refresh_days']:3} days"
             )
 
@@ -107,9 +127,14 @@ class ResponseRefresher:
             SELECT
                 game_id,
                 year_published,
+                users_rated,
                 {_bucket_case_sql(self.refresh_intervals, current_year)}
             FROM (
-                SELECT game_id, ANY_VALUE(year_published) AS year_published
+                -- One row per download: bucket on each game's latest ratings.
+                SELECT
+                    game_id,
+                    ANY_VALUE(year_published) AS year_published,
+                    MAX_BY(users_rated, load_timestamp) AS users_rated
                 FROM `{self.project_id}.{CORE_DATASET}.{GAMES_TABLE}`
                 GROUP BY game_id
             )
