@@ -82,6 +82,7 @@ steps:
         fi
 
   # Deploy Refresh Old Games Cloud Run Job - Create if not exists, otherwise update
+  # No retries: each attempt would download another batch of games; the next daily run retries.
   - name: 'gcr.io/cloud-builders/gcloud'
     entrypoint: 'bash'
     args:
@@ -93,7 +94,7 @@ steps:
             --image=gcr.io/$PROJECT_ID/bgg-processor:latest \
             --args=src.pipeline.refresh_old_games \
             --tasks=1 \
-            --max-retries=3 \
+            --max-retries=0 \
             --task-timeout=3h \
             --memory=2Gi \
             --cpu=1 \
@@ -106,7 +107,7 @@ steps:
             --image=gcr.io/$PROJECT_ID/bgg-processor:latest \
             --args=src.pipeline.refresh_old_games \
             --tasks=1 \
-            --max-retries=3 \
+            --max-retries=0 \
             --task-timeout=3h \
             --memory=2Gi \
             --cpu=1 \
