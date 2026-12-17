@@ -66,6 +66,7 @@ class BGGAPIClient:
     def _log_request(
         self,
         request_id: str,
+        url: str,
         game_ids: Optional[Union[int, List[int]]],
         start_time: datetime,
         end_time: datetime,
@@ -78,6 +79,7 @@ class BGGAPIClient:
 
         Args:
             request_id: Unique identifier for the request
+            url: The endpoint requested
             game_ids: ID or list of IDs of the requested games
             start_time: When the request was initiated
             end_time: When the response was received
@@ -91,7 +93,7 @@ class BGGAPIClient:
 
         # Log to console
         logger.info(
-            f"API Request {request_id} for games {game_ids}: {status} "
+            f"API Request {request_id} to {url} for games {game_ids}: {status} "
             f"(status={status_code}, duration={duration:.2f}s, retries={retry_count})"
         )
         if error_message:
@@ -110,7 +112,7 @@ class BGGAPIClient:
             rows_to_insert = [
                 {
                     "request_id": request_id,
-                    "url": f"{self.BASE_URL}thing",
+                    "url": url,
                     "method": "GET",
                     "game_ids": str(game_ids) if game_ids else None,
                     "status_code": status_code,
@@ -146,8 +148,6 @@ class BGGAPIClient:
         Returns:
             Dictionary containing game details or None if request fails
         """
-        request_id = str(uuid.uuid4())
-        endpoint = urljoin(self.BASE_URL, "thing")
         # Convert single ID to list
         if isinstance(game_ids, int):
             game_ids = [game_ids]
@@ -161,6 +161,40 @@ class BGGAPIClient:
         }
         if type_filter is not None:
             params["type"] = type_filter
+
+        return self._get("thing", params, game_ids=game_ids, label=f"games {ids_str}")
+
+    def get_hot(self, type_filter: str = "boardgame") -> Optional[Dict]:
+        """Get BGG's current hot list: its top 50 trending items of one type.
+
+        Args:
+            type_filter: Value for the API's `type` param.
+
+        Returns:
+            Dictionary containing the ranked items or None if request fails
+        """
+        return self._get("hot", {"type": type_filter}, label=f"hot list ({type_filter})")
+
+    def _get(
+        self,
+        path: str,
+        params: Dict,
+        game_ids: Optional[List[int]] = None,
+        label: str = "",
+    ) -> Optional[Dict]:
+        """GET one XML API endpoint with the token, throttle, retries and request log.
+
+        Args:
+            path: Endpoint under BASE_URL, e.g. "thing" or "hot"
+            params: Query parameters
+            game_ids: IDs to record in the request log, if any
+            label: What was requested, for log messages
+
+        Returns:
+            Parsed XML as a dictionary, or None if the request fails
+        """
+        request_id = str(uuid.uuid4())
+        endpoint = urljoin(self.BASE_URL, path)
 
         # Add API token to headers
         headers = {}
@@ -182,6 +216,7 @@ class BGGAPIClient:
                         data = xmltodict.parse(response.text)
                         self._log_request(
                             request_id=request_id,
+                            url=endpoint,
                             game_ids=game_ids,
                             start_time=start_time,
                             end_time=end_time,
@@ -192,9 +227,10 @@ class BGGAPIClient:
                         )
                         return data
                     except Exception as e:
-                        logger.error("Failed to parse XML for games %s: %s", ids_str, e)
+                        logger.error("Failed to parse XML for %s: %s", label, e)
                         self._log_request(
                             request_id=request_id,
+                            url=endpoint,
                             game_ids=game_ids,
                             start_time=start_time,
                             end_time=end_time,
@@ -210,6 +246,7 @@ class BGGAPIClient:
                     logger.error("Unauthorized: Invalid or missing API token")
                     self._log_request(
                         request_id=request_id,
+                        url=endpoint,
                         game_ids=game_ids,
                         start_time=start_time,
                         end_time=end_time,
@@ -222,7 +259,7 @@ class BGGAPIClient:
 
                 # Handle rate limiting
                 elif response.status_code == 429:
-                    logger.warning("Rate limited for games %s, retrying...", ids_str)
+                    logger.warning("Rate limited for %s, retrying...", label)
                     time.sleep(self.RETRY_DELAY * (retry_count + 1))
                     retry_count += 1
                     continue
@@ -230,13 +267,14 @@ class BGGAPIClient:
                 # Handle other errors
                 else:
                     logger.error(
-                        "Failed to fetch games %s: %s %s",
-                        ids_str,
+                        "Failed to fetch %s: %s %s",
+                        label,
                         response.status_code,
                         response.text,
                     )
                     self._log_request(
                         request_id=request_id,
+                        url=endpoint,
                         game_ids=game_ids,
                         start_time=start_time,
                         end_time=end_time,
@@ -253,9 +291,10 @@ class BGGAPIClient:
 
             except requests.exceptions.RequestException as e:
                 end_time = datetime.now(UTC)
-                logger.error("Request failed for games %s: %s", ids_str, e)
+                logger.error("Request failed for %s: %s", label, e)
                 self._log_request(
                     request_id=request_id,
+                    url=endpoint,
                     game_ids=game_ids,
                     start_time=start_time,
                     end_time=end_time,
