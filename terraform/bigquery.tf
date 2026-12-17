@@ -298,6 +298,23 @@ resource "google_bigquery_table" "raw_thing_ids" {
   schema = file("${path.module}/schemas/raw_thing_ids.json")
 }
 
+resource "google_bigquery_table" "raw_hot_games" {
+  dataset_id          = google_bigquery_dataset.bgg_raw.dataset_id
+  table_id            = "hot_games"
+  project             = var.project_id
+  description         = "BGG's daily hot list: its top 50 board games, one row per game per fetch"
+  deletion_protection = var.environment == "prod"
+
+  time_partitioning {
+    type  = "DAY"
+    field = "fetch_timestamp"
+  }
+
+  clustering = ["game_id"]
+
+  schema = file("${path.module}/schemas/raw_hot_games.json")
+}
+
 resource "google_bigquery_table" "raw_request_log" {
   dataset_id          = google_bigquery_dataset.bgg_raw.dataset_id
   table_id            = "request_log"
