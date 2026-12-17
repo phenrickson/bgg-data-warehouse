@@ -10,14 +10,15 @@ datasets:
   collections: collections
 
 refresh_policy:
-  # Games per daily run; steady-state demand of the intervals below is ~3,130/day.
+  # Games per daily run: the budget. At 20 IDs per request this is ~250 BGG
+  # requests/day; with the ID probe, BGG's usage page for our app shows ~275/day.
+  # BGG publishes no usage limit. Steady-state demand of the intervals below is
+  # ~3,130 games/day (~157 requests), so the cap binds only while a backlog clears.
   # New and upcoming games get the shortest intervals because any of them might
   # surge (a Kickstarter, a press release, the actual release), however few
   # ratings they have today. Once a game has been out a year or two without
   # taking off it is unlikely to, so quiet games move to longer intervals; games
   # with 100+ ratings keep gaining them, so they refresh at least monthly at any age.
-  # At 20 IDs per request this is ~157 BGG requests/day, plus the ID probe.
-  # BGG publishes no usage limit.
   batch_size: 5000
   # Each game falls in the first interval it matches, so order matters. An
   # interval can bound age and/or users_rated; all its bounds must hold.
