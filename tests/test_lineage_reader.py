@@ -30,10 +30,10 @@ class FakeSession:
         return _Resp(self.payloads.pop(0))
 
 
-def test_fetch_compilation_picks_clean_main_and_joins_pages():
+def test_fetch_compilation_picks_the_release_and_joins_pages():
     listing = {"compilationResults": [
         {"name": "c2", "gitCommitish": "feat/x"},
-        {"name": "c1", "gitCommitish": "main", "createTime": "t", "resolvedGitCommitSha": "abc"},
+        {"name": "c1", "gitCommitish": "v0.9.0", "createTime": "t", "resolvedGitCommitSha": "abc"},
     ]}
     session = FakeSession(
         listing,
@@ -48,9 +48,9 @@ def test_fetch_compilation_picks_clean_main_and_joins_pages():
     assert session.calls[2][1] == {"pageToken": "p2"}
 
 
-def test_fetch_compilation_without_a_clean_main_raises():
-    session = FakeSession({"compilationResults": [{"name": "c", "gitCommitish": "x"}]})
-    with pytest.raises(RuntimeError):
+def test_fetch_compilation_without_a_clean_release_raises():
+    session = FakeSession({"compilationResults": [{"name": "c", "gitCommitish": "main"}]})
+    with pytest.raises(RuntimeError, match="release"):
         reader.fetch_compilation(session=session)
 
 

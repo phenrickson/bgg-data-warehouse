@@ -7,9 +7,11 @@ See docs/superpowers/specs/2026-10-03-lineage-view-design.md.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
+RELEASE_TAG = re.compile(r"v\d+\.\d+\.\d+")
 _RELATION_KINDS = {"TABLE": "table", "INCREMENTAL_TABLE": "incremental", "VIEW": "view"}
 
 
@@ -66,8 +68,15 @@ def parse_compilation_result(data: dict[str, Any]) -> tuple[list[Node], list[tup
 
 
 def latest_compilation_name(results: list[dict[str, Any]]) -> str | None:
-    """The newest clean compilation of main, from a list already ordered newest first."""
+    """The newest clean compilation of a release, from a list already ordered newest first.
+
+    Production compiles release tags. A schema suffix marks a dev compilation.
+    """
     for result in results:
-        if result.get("gitCommitish") == "main" and not result.get("compilationErrors"):
+        if (
+            RELEASE_TAG.fullmatch(result.get("gitCommitish", ""))
+            and not result.get("codeCompilationConfig", {}).get("schemaSuffix")
+            and not result.get("compilationErrors")
+        ):
             return result.get("name")
     return None

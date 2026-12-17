@@ -1,6 +1,6 @@
 """Reader for the admin lineage view.
 
-The latest clean Dataform compilation of main (the lineage), plus BigQuery table
+The latest clean Dataform compilation of a release (the lineage), plus BigQuery table
 metadata from free ``tables.get`` calls — never a query. See
 docs/superpowers/specs/2026-10-03-lineage-view-design.md.
 """
@@ -29,7 +29,7 @@ def _session() -> AuthorizedSession:
 
 
 def fetch_compilation(session=None) -> tuple[dict[str, Any], dict[str, Any]]:
-    """(summary, actions) of the newest clean compilation of main."""
+    """(summary, actions) of the newest clean compilation of a release."""
     session = session or _session()
     resp = session.get(f"{DATAFORM_REPO}/compilationResults",
                        params={"pageSize": 20, "orderBy": "create_time desc"}, timeout=30)
@@ -37,7 +37,7 @@ def fetch_compilation(session=None) -> tuple[dict[str, Any], dict[str, Any]]:
     results = resp.json().get("compilationResults", [])
     name = latest_compilation_name(results)
     if name is None:
-        raise RuntimeError("no clean compilation of main among the latest 20")
+        raise RuntimeError("no clean compilation of a release among the latest 20")
     summary = next(r for r in results if r.get("name") == name)
 
     actions: list[dict[str, Any]] = []
