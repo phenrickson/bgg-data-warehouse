@@ -130,10 +130,10 @@ class ResponseRefresher:
                 users_rated,
                 {_bucket_case_sql(self.refresh_intervals, current_year)}
             FROM (
-                -- One row per download: bucket on each game's latest ratings.
+                -- One row per download: bucket on each game's latest year and ratings.
                 SELECT
                     game_id,
-                    ANY_VALUE(year_published) AS year_published,
+                    MAX_BY(year_published, load_timestamp) AS year_published,
                     MAX_BY(users_rated, load_timestamp) AS users_rated
                 FROM `{self.project_id}.{CORE_DATASET}.{GAMES_TABLE}`
                 GROUP BY game_id

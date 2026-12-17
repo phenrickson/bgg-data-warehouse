@@ -256,11 +256,11 @@ class TestSelection:
         assert order_by.index("last_fetch_timestamp IS NULL DESC") < order_by.index("overdue_ratio DESC")
         assert "year_published DESC" not in select
 
-    def test_buckets_use_each_games_latest_users_rated(self, refresher):
+    def test_buckets_use_each_games_latest_year_and_users_rated(self, refresher):
         refresher.get_games_to_refresh()
         (select,) = [q for q in self._queries(refresher) if "ORDER BY" in q]
-        # core.games holds one row per download: one row per game, latest ratings.
-        assert "ANY_VALUE(year_published) AS year_published" in select
+        # core.games holds one row per download: one row per game, latest year and ratings.
+        assert "MAX_BY(year_published, load_timestamp) AS year_published" in select
         assert "MAX_BY(users_rated, load_timestamp) AS users_rated" in select
         assert "GROUP BY game_id" in select
 
