@@ -13,6 +13,8 @@ refresh_policy:
   # Games per daily run; steady-state demand of the intervals below is ~3,500/day.
   # New and upcoming games change most, so they get the shortest intervals; the
   # overdue ordering then serves them first whenever the budget runs short.
+  # At 20 IDs per request this is ~250 BGG requests/day; with the ID probe, BGG's
+  # usage page for our app shows ~275/day. BGG publishes no usage limit.
   batch_size: 5000
   # Each game falls in the first interval it matches. Age = current year -
   # year_published, matched half-open: min_age_years <= age < max_age_years; a
