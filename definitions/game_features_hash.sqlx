@@ -6,6 +6,16 @@ config {
   description: "Tracks feature hashes for all games to enable change detection in the scoring service"
 }
 
+-- The query below reads this table's previous version, so the first build needs an empty one.
+pre_operations {
+  CREATE TABLE IF NOT EXISTS ${self()} (
+    game_id INT64,
+    name STRING,
+    feature_hash INT64,
+    last_updated TIMESTAMP
+  )
+}
+
 WITH new_hashes AS (
   SELECT
     game_id,
