@@ -13,12 +13,13 @@ refresh_policy:
   # Games per daily run: the budget. At 20 IDs per request this is ~250 BGG
   # requests/day; with the ID probe, BGG's usage page for our app shows ~275/day.
   # BGG publishes no usage limit. Steady-state demand of the intervals below is
-  # ~3,130 games/day (~157 requests), so the cap binds only while a backlog clears.
+  # ~4,050 games/day (~203 requests), so the cap binds only while a backlog clears.
   # New and upcoming games get the shortest intervals because any of them might
   # surge (a Kickstarter, a press release, the actual release), however few
   # ratings they have today. Once a game has been out a year or two without
-  # taking off it is unlikely to, so quiet games move to longer intervals; games
-  # with 100+ ratings keep gaining them, so they refresh at least monthly at any age.
+  # taking off it is unlikely to, so quiet games move to longer intervals. The
+  # budget that frees goes to games that keep gaining ratings at any age: weekly
+  # from 1,000 ratings, every 2 weeks from 100.
   batch_size: 5000
   # Each game falls in the first interval it matches, so order matters. An
   # interval can bound age and/or users_rated; all its bounds must hold.
@@ -51,10 +52,14 @@ refresh_policy:
       max_users_rated: 25
       refresh_days: 30
       description: "Published in the 2 years before this one, under 25 ratings - refresh monthly"
-    - name: popular
+    - name: popular_1000
+      min_users_rated: 1000
+      refresh_days: 7
+      description: "1,000+ ratings, any other age or no publication year - refresh weekly"
+    - name: popular_100
       min_users_rated: 100
-      refresh_days: 30
-      description: "100+ ratings, any other age or no publication year - refresh monthly"
+      refresh_days: 14
+      description: "100-999 ratings, any other age or no publication year - refresh every 2 weeks"
     - name: established
       min_age_years: 3
       max_age_years: 6

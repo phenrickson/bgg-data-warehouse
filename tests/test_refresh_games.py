@@ -46,7 +46,8 @@ INTERVALS = [
      "min_users_rated": 25, "refresh_days": 7},
     {"name": "recent_quiet", "min_age_years": 1, "max_age_years": 3,
      "max_users_rated": 25, "refresh_days": 30},
-    {"name": "popular", "min_users_rated": 100, "refresh_days": 30},
+    {"name": "popular_1000", "min_users_rated": 1000, "refresh_days": 7},
+    {"name": "popular_100", "min_users_rated": 100, "refresh_days": 14},
     {"name": "established", "min_age_years": 3, "max_age_years": 6, "refresh_days": 60},
     {"name": "classic", "min_age_years": 6, "max_age_years": 11, "refresh_days": 180},
     {"name": "vintage", "min_age_years": 11, "refresh_days": 365},
@@ -189,7 +190,8 @@ class TestBuckets:
             "current": (2026, 2026),
             "recent": (2024, 2025),
             "recent_quiet": (2024, 2025),
-            "popular": (None, None),
+            "popular_1000": (None, None),
+            "popular_100": (None, None),
             "established": (2021, 2023),
             "classic": (2016, 2020),
             "vintage": (None, 2015),
@@ -202,9 +204,11 @@ class TestBuckets:
         # The previous 2 years: weekly from 25 ratings, monthly under.
         (2025, 25, "recent"), (2024, 10000, "recent"),
         (2025, 24, "recent_quiet"), (2024, 0, "recent_quiet"), (2024, None, "recent_quiet"),
-        # 100+ ratings: at least monthly, whatever the age, publication year or not.
-        (2023, 100, "popular"), (1995, 50000, "popular"), (-3000, 100, "popular"),
-        (None, 2000, "popular"),
+        # Older games by popularity, publication year or not: weekly from 1,000
+        # ratings, every 2 weeks from 100.
+        (2023, 1000, "popular_1000"), (1995, 50000, "popular_1000"),
+        (None, 2000, "popular_1000"),
+        (2023, 999, "popular_100"), (-3000, 100, "popular_100"), (None, 100, "popular_100"),
         # Everything else by age, as before.
         (2023, 99, "established"), (2021, 0, "established"),
         (2020, 99, "classic"), (2016, None, "classic"),
@@ -224,13 +228,15 @@ class TestBuckets:
             " AND COALESCE(users_rated, 0) >= 25 THEN 'recent'",
             "WHEN year_published BETWEEN 2024 AND 2025"
             " AND COALESCE(users_rated, 0) < 25 THEN 'recent_quiet'",
-            "WHEN COALESCE(users_rated, 0) >= 100 THEN 'popular'",
+            "WHEN COALESCE(users_rated, 0) >= 1000 THEN 'popular_1000'",
+            "WHEN COALESCE(users_rated, 0) >= 100 THEN 'popular_100'",
             "WHEN year_published BETWEEN 2021 AND 2023 THEN 'established'",
             "WHEN year_published BETWEEN 2016 AND 2020 THEN 'classic'",
             "WHEN year_published <= 2015 THEN 'vintage'",
             "WHEN year_published IS NULL THEN 'unpublished'",
         ]
-        assert "WHEN COALESCE(users_rated, 0) >= 100 THEN 30" in sql
+        assert "WHEN COALESCE(users_rated, 0) >= 1000 THEN 7" in sql
+        assert "WHEN COALESCE(users_rated, 0) >= 100 THEN 14" in sql
         assert "WHEN year_published BETWEEN 2021 AND 2023 THEN 60" in sql
 
 
