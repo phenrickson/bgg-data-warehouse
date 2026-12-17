@@ -57,6 +57,7 @@ temp/
 *.csv
 *.json
 *.xml
+!tests/fixtures/*.xml
 
 # Google Cloud
 *.json
