@@ -10,6 +10,10 @@ on:
         description: 'Git commitish to compile'
         required: true
         default: 'main'
+      full_refresh:
+        description: 'Rebuild incremental tables from scratch'
+        type: boolean
+        default: false
 
 concurrency:
   group: dataform-dev
@@ -47,11 +51,14 @@ jobs:
           BAD=$(echo "${ACTIONS}" | jq -r '.compilationResultActions[] | select(.declaration == null) | .target.schema | select(endswith("_dev") | not)')
           if [ -n "${BAD}" ]; then echo "Refusing: non-dev targets: ${BAD}"; exit 1; fi
       - name: Invoke full graph
+        env:
+          COMPILATION: ${{ steps.compile.outputs.name }}
+          FULL_REFRESH: ${{ github.event.inputs.full_refresh }}
         run: |
           ACCESS_TOKEN=$(gcloud auth print-access-token)
           API_BASE="https://dataform.googleapis.com/v1beta1/projects/${GCP_PROJECT_ID}/locations/${GCP_REGION}/repositories/${DATAFORM_REPO}"
           EXECUTION=$(curl -s -X POST "${API_BASE}/workflowInvocations" -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "Content-Type: application/json" \
-            -d "$(jq -n --arg c "${{ steps.compile.outputs.name }}" '{compilationResult: $c}')")
+            -d "$(jq -n --arg c "${COMPILATION}" --argjson full "${FULL_REFRESH:-false}" '{compilationResult: $c, invocationConfig: {fullyRefreshIncrementalTablesEnabled: $full}}')")
           INVOCATION_NAME=$(echo "${EXECUTION}" | jq -r '.name')
           if [ -z "${INVOCATION_NAME}" ] || [ "${INVOCATION_NAME}" == "null" ]; then
             echo "Failed to start workflow invocation: ${EXECUTION}"
