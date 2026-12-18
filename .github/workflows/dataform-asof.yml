@@ -1,0 +1,115 @@
+name: Run Dataform (as of)
+
+# Builds core and games_features as they stood on a past date, into <dataset>_asof_YYYYMMDD.
+# Never writes production or *_dev datasets. Always builds from scratch, so rerunning a
+# date gives the same result.
+on:
+  workflow_dispatch:
+    inputs:
+      as_of:
+        description: 'Last day of data to include (YYYY-MM-DD, UTC)'
+        required: true
+      ref:
+        description: 'Git commitish to compile'
+        required: true
+        default: 'main'
+
+concurrency:
+  group: dataform-asof-${{ github.event.inputs.as_of }}
+  cancel-in-progress: false
+
+env:
+  GCP_PROJECT_ID: bgg-data-warehouse
+  GCP_REGION: us-central1
+  DATAFORM_REPO: bgg-data-warehouse
+
+jobs:
+  dataform-asof:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check date
+        id: date
+        env:
+          AS_OF: ${{ github.event.inputs.as_of }}
+        run: |
+          # The round trip through date rejects days that don't exist, such as 2026-02-31.
+          if ! [[ "${AS_OF}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || [ "$(date -u -d "${AS_OF}" +%F)" != "${AS_OF}" ]; then
+            echo "::error::Not a date (YYYY-MM-DD): '${AS_OF}'"
+            exit 1
+          fi
+          if [[ "${AS_OF}" > "$(date -u +%F)" ]]; then
+            echo "::error::${AS_OF} is in the future"
+            exit 1
+          fi
+          echo "suffix=asof_${AS_OF//-/}" >> "$GITHUB_OUTPUT"
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY_BGG_DW }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Compile as of the date
+        id: compile
+        env:
+          AS_OF: ${{ github.event.inputs.as_of }}
+          REF: ${{ github.event.inputs.ref }}
+          SUFFIX: ${{ steps.date.outputs.suffix }}
+        run: |
+          ACCESS_TOKEN=$(gcloud auth print-access-token)
+          API_BASE="https://dataform.googleapis.com/v1beta1/projects/${GCP_PROJECT_ID}/locations/${GCP_REGION}/repositories/${DATAFORM_REPO}"
+          BODY=$(jq -n --arg r "${REF}" --arg s "${SUFFIX}" --arg d "${AS_OF}" \
+            '{gitCommitish: $r, codeCompilationConfig: {schemaSuffix: $s, vars: {as_of: $d}}}')
+          RESULT=$(curl -s -X POST "${API_BASE}/compilationResults" -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "Content-Type: application/json" -d "${BODY}")
+          NAME=$(echo "${RESULT}" | jq -r '.name')
+          [ -n "${NAME}" ] && [ "${NAME}" != "null" ] || { echo "${RESULT}"; exit 1; }
+          ERRORS=$(echo "${RESULT}" | jq -c '.compilationErrors // []')
+          if [ "${ERRORS}" != "[]" ]; then echo "Compilation errors: ${ERRORS}"; exit 1; fi
+          echo "name=${NAME}" >> "$GITHUB_OUTPUT"
+
+          ACTIONS=$(curl -s "https://dataform.googleapis.com/v1beta1/${NAME}:query?pageSize=1000" -H "Authorization: Bearer ${ACCESS_TOKEN}")
+          if [ "$(echo "${ACTIONS}" | jq -r '.nextPageToken // ""')" != "" ]; then
+            echo "More models than one page holds; the dataset check below would miss some."
+            exit 1
+          fi
+          # Guard: every non-declaration target must be in this date's datasets.
+          BAD=$(echo "${ACTIONS}" | jq -r --arg suffix "${SUFFIX}" '.compilationResultActions[] | select(.declaration == null) | .target.schema | select(endswith("_" + $suffix) | not)')
+          if [ -n "${BAD}" ]; then echo "Refusing: targets outside *_${SUFFIX}: ${BAD}"; exit 1; fi
+
+          TARGETS=$(echo "${ACTIONS}" | jq -c --arg suffix "${SUFFIX}" '[.compilationResultActions[] | select(.declaration == null) | .target | select(.schema == "core_" + $suffix or .name == "games_features")]')
+          # Without the core models, this would copy today's games under a past date.
+          if [ "$(echo "${TARGETS}" | jq --arg suffix "${SUFFIX}" 'any(.[]; .schema == "core_" + $suffix)')" != "true" ]; then
+            echo "::error::'${REF}' has no core models, so it can't be built as of a past date"
+            exit 1
+          fi
+          echo "targets=${TARGETS}" >> "$GITHUB_OUTPUT"
+          {
+            echo "As of **${AS_OF}** (inclusive, UTC), into \`*_${SUFFIX}\`"
+            echo "From \`${REF}\` at $(echo "${RESULT}" | jq -r '.resolvedGitCommitSha')"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Build core and games_features
+        env:
+          COMPILATION: ${{ steps.compile.outputs.name }}
+          TARGETS: ${{ steps.compile.outputs.targets }}
+        run: |
+          ACCESS_TOKEN=$(gcloud auth print-access-token)
+          API_BASE="https://dataform.googleapis.com/v1beta1/projects/${GCP_PROJECT_ID}/locations/${GCP_REGION}/repositories/${DATAFORM_REPO}"
+          BODY=$(jq -n --arg c "${COMPILATION}" --argjson t "${TARGETS}" \
+            '{compilationResult: $c, invocationConfig: {includedTargets: $t, transitiveDependenciesIncluded: true, transitiveDependentsIncluded: false, fullyRefreshIncrementalTablesEnabled: true}}')
+          EXECUTION=$(curl -s -X POST "${API_BASE}/workflowInvocations" -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "Content-Type: application/json" -d "${BODY}")
+          INVOCATION_NAME=$(echo "${EXECUTION}" | jq -r '.name')
+          if [ -z "${INVOCATION_NAME}" ] || [ "${INVOCATION_NAME}" == "null" ]; then
+            echo "Failed to start workflow invocation: ${EXECUTION}"
+            exit 1
+          fi
+          for i in $(seq 1 240); do
+            sleep 10
+            ACCESS_TOKEN=$(gcloud auth print-access-token)
+            STATUS=$(curl -s "https://dataform.googleapis.com/v1beta1/${INVOCATION_NAME}" -H "Authorization: Bearer ${ACCESS_TOKEN}" | jq -r '.state')
+            echo "Poll $i: state=${STATUS}"
+            case "${STATUS}" in
+              SUCCEEDED) echo "Build succeeded"; exit 0 ;;
+              FAILED|CANCELLED) echo "Build ended with state=${STATUS} (${INVOCATION_NAME})"; exit 1 ;;
+              RUNNING|CANCELING) ;;
+              *) echo "Unexpected state: ${STATUS}"; exit 1 ;;
+            esac
+          done
+          echo "Build still running after 40 minutes (${INVOCATION_NAME})"
+          exit 1
