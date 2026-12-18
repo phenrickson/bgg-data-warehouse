@@ -29,9 +29,11 @@ def mock_config():
 @pytest.fixture
 def fetcher(mock_config):
     """Create ID fetcher with mocked configuration."""
-    with mock.patch("src.id_fetcher.fetcher.get_bigquery_config", return_value=mock_config):
-        fetcher = BGGIDFetcher()
-        yield fetcher
+    with (
+        mock.patch("src.id_fetcher.fetcher.get_bigquery_config", return_value=mock_config),
+        mock.patch("src.id_fetcher.fetcher.bigquery.Client"),
+    ):
+        yield BGGIDFetcher()
 
 
 def test_fetch_game_ids(fetcher):
