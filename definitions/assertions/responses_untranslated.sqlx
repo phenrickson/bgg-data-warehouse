@@ -1,0 +1,17 @@
+config {
+  type: "assertion",
+  tags: ["core"],
+  name: "responses_untranslated",
+  description: "Recent responses with content that are missing from responses_json, because the translation didn't recognise something. Fix includes/repr_json.js, then run a full refresh."
+}
+
+SELECT r.record_id, r.game_id, r.fetch_timestamp
+FROM ${ref("raw_responses")} r
+LEFT JOIN ${ref("responses_json")} j
+  ON j.record_id = r.record_id
+  AND j.fetch_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 8 DAY)
+WHERE r.fetch_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 8 DAY)
+  -- Leave out downloads saved after this run read raw
+  AND r.fetch_timestamp <= (SELECT MAX(fetch_timestamp) FROM ${ref("responses_json")})
+  AND TRIM(r.response_data) != ""
+  AND j.record_id IS NULL

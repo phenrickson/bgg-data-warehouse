@@ -1,61 +1,66 @@
 config {
-  type: "incremental",
+  type: "table",
   tags: ["core"],
   name: "games_features",
-  uniqueKey: ["game_id"]
+  description: "One row per game with its current facts and links, rebuilt whole on every run so a rename reaches every game at once. Lists are in ID order: game_features_hash depends on their order, and a change in it rescores the game."
 }
 
--- First, identify which games need processing (new/updated games only in incremental mode)
-WITH games_to_process AS (
-  SELECT game_id
-  FROM ${ref("games_active")}
-  ${when(incremental(), `WHERE load_timestamp > (SELECT MAX(load_timestamp) FROM ${self()})`) }
-),
-
-categories_agg AS (
-  SELECT gc.game_id, ARRAY_AGG(cat.name IGNORE NULLS) AS categories
+WITH categories_agg AS (
+  SELECT
+    gc.game_id,
+    ARRAY_AGG(cat.name IGNORE NULLS ORDER BY gc.category_id) AS categories,
+    ARRAY_AGG(gc.category_id ORDER BY gc.category_id) AS category_ids
   FROM ${ref("game_categories")} gc
-  INNER JOIN games_to_process gtp ON gc.game_id = gtp.game_id
   LEFT JOIN ${ref("categories")} cat ON gc.category_id = cat.category_id
   GROUP BY gc.game_id
 ),
 
 mechanics_agg AS (
-  SELECT gm.game_id, ARRAY_AGG(mech.name IGNORE NULLS) AS mechanics
+  SELECT
+    gm.game_id,
+    ARRAY_AGG(mech.name IGNORE NULLS ORDER BY gm.mechanic_id) AS mechanics,
+    ARRAY_AGG(gm.mechanic_id ORDER BY gm.mechanic_id) AS mechanic_ids
   FROM ${ref("game_mechanics")} gm
-  INNER JOIN games_to_process gtp ON gm.game_id = gtp.game_id
   LEFT JOIN ${ref("mechanics")} mech ON gm.mechanic_id = mech.mechanic_id
   GROUP BY gm.game_id
 ),
 
 publishers_agg AS (
-  SELECT gp.game_id, ARRAY_AGG(pub.name IGNORE NULLS) AS publishers
+  SELECT
+    gp.game_id,
+    ARRAY_AGG(pub.name IGNORE NULLS ORDER BY gp.publisher_id) AS publishers,
+    ARRAY_AGG(gp.publisher_id ORDER BY gp.publisher_id) AS publisher_ids
   FROM ${ref("game_publishers")} gp
-  INNER JOIN games_to_process gtp ON gp.game_id = gtp.game_id
   LEFT JOIN ${ref("publishers")} pub ON gp.publisher_id = pub.publisher_id
   GROUP BY gp.game_id
 ),
 
 designers_agg AS (
-  SELECT gd.game_id, ARRAY_AGG(des.name IGNORE NULLS) AS designers
+  SELECT
+    gd.game_id,
+    ARRAY_AGG(des.name IGNORE NULLS ORDER BY gd.designer_id) AS designers,
+    ARRAY_AGG(gd.designer_id ORDER BY gd.designer_id) AS designer_ids
   FROM ${ref("game_designers")} gd
-  INNER JOIN games_to_process gtp ON gd.game_id = gtp.game_id
   LEFT JOIN ${ref("designers")} des ON gd.designer_id = des.designer_id
   GROUP BY gd.game_id
 ),
 
 artists_agg AS (
-  SELECT ga.game_id, ARRAY_AGG(art.name IGNORE NULLS) AS artists
+  SELECT
+    ga.game_id,
+    ARRAY_AGG(art.name IGNORE NULLS ORDER BY ga.artist_id) AS artists,
+    ARRAY_AGG(ga.artist_id ORDER BY ga.artist_id) AS artist_ids
   FROM ${ref("game_artists")} ga
-  INNER JOIN games_to_process gtp ON ga.game_id = gtp.game_id
   LEFT JOIN ${ref("artists")} art ON ga.artist_id = art.artist_id
   GROUP BY ga.game_id
 ),
 
 families_agg AS (
-  SELECT gf.game_id, ARRAY_AGG(fam.name IGNORE NULLS) AS families
+  SELECT
+    gf.game_id,
+    ARRAY_AGG(fam.name IGNORE NULLS ORDER BY gf.family_id) AS families,
+    ARRAY_AGG(gf.family_id ORDER BY gf.family_id) AS family_ids
   FROM ${ref("game_families")} gf
-  INNER JOIN games_to_process gtp ON gf.game_id = gtp.game_id
   LEFT JOIN ${ref("families")} fam ON gf.family_id = fam.family_id
   GROUP BY gf.game_id
 )
@@ -89,7 +94,13 @@ SELECT
   IFNULL(a.artists, []) AS artists,
   IFNULL(f.families, []) AS families,
   g.load_timestamp,
-  CURRENT_TIMESTAMP() AS last_updated
+  g.last_updated,
+  IFNULL(c.category_ids, []) AS category_ids,
+  IFNULL(m.mechanic_ids, []) AS mechanic_ids,
+  IFNULL(p.publisher_ids, []) AS publisher_ids,
+  IFNULL(d.designer_ids, []) AS designer_ids,
+  IFNULL(a.artist_ids, []) AS artist_ids,
+  IFNULL(f.family_ids, []) AS family_ids
 FROM ${ref("games_active")} g
 LEFT JOIN categories_agg c ON g.game_id = c.game_id
 LEFT JOIN mechanics_agg m ON g.game_id = m.game_id
@@ -97,4 +108,3 @@ LEFT JOIN publishers_agg p ON g.game_id = p.game_id
 LEFT JOIN designers_agg d ON g.game_id = d.game_id
 LEFT JOIN artists_agg a ON g.game_id = a.game_id
 LEFT JOIN families_agg f ON g.game_id = f.game_id
-${when(incremental(), `WHERE g.load_timestamp > (SELECT MAX(load_timestamp) FROM ${self()})`) }

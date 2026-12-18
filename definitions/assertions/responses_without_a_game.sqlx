@@ -1,0 +1,15 @@
+config {
+  type: "assertion",
+  tags: ["core"],
+  name: "responses_without_a_game",
+  description: "Recent responses with content that gave no core.games row."
+}
+
+SELECT r.record_id, r.game_id, r.fetch_timestamp
+FROM ${ref("responses")} r
+LEFT JOIN ${ref("core", "games")} g
+  ON g.game_id = r.game_id
+  AND g.load_timestamp = r.fetch_timestamp
+  AND g.load_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 8 DAY)
+WHERE r.fetch_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 8 DAY)
+  AND g.game_id IS NULL

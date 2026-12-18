@@ -11,6 +11,7 @@ CORE = {
     "player_count_recommendations", "game_product_line", "user_collections",
     "filter_categories", "filter_mechanics", "filter_designers", "filter_publishers",
     "filter_options_combined", "game_dropdown_options",
+    "responses_untranslated", "responses_without_a_game",
     "responses_json", "responses", "latest_responses", "link_names", "games", "rankings",
     "categories", "mechanics", "families", "designers", "artists", "publishers",
     "game_categories", "game_mechanics", "game_families", "game_expansions",
