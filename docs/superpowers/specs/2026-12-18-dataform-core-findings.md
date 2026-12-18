@@ -15,7 +15,7 @@ hold, all 26 `games` columns match, except 21 publication years that are wrong i
 |---|---|---|---|
 | Responses translated | 792,408 | 792,408 | Equal |
 | `games` | 785,825 | 785,059 | Differences 1 to 5 |
-| `rankings` | 204,780 | 204,499 | Differences 1 and 3 |
+| `rankings` | 204,780 | 204,499 | Differences 1, 3 and 5 |
 | 8 link tables | | | Same links; duplicates in two of them (6) |
 | `alternate_names` | 71,782 | 71,780 | Same names; 2 duplicates (6) |
 | `player_counts`, `language_dependence`, `suggested_ages` | | | Equal |
@@ -26,10 +26,9 @@ hold, all 26 `games` columns match, except 21 publication years that are wrong i
 
 Each is an error in `core` that the new build doesn't repeat, or deliberate.
 
-1. **Rows saved under a later time.** 1,012 rows on 2025-12-05 and 999 on 2026-01-06 have no
-   response in `raw` at their time, but the same games were downloaded within the day before.
-   For all but 2 of them, a download with identical contents is in `raw`. Dataform uses the
-   download time.
+1. **Rows saved under a different time.** 1,012 rows on 2025-12-05 and 999 on 2026-01-06 have no
+   response in `raw` at their time. For all but 2 of them, `raw` has a download of the same
+   game with identical contents within a day. Dataform uses the download time.
 2. **Responses the processor failed on.** 733 downloads, from 2025-06-25 to 2026-11-23, are
    recorded as `failed` and never reached `core`. Dataform loads them. They bring 2 designer
    IDs and 1 publisher ID that `core` lacks.
@@ -52,7 +51,7 @@ Each is an error in `core` that the new build doesn't repeat, or deliberate.
 - Production `core.games` and `core.rankings` keep their rows, including those in 1 and 3.
   Dataform would add the 733 downloads in 2 only if they fall within its 7-day lookback, so
   the older ones need a one-time load.
-- A past-date build doesn't have the later times in 1, so it has the real download times.
+- A past-date build uses the real download times, not the ones in 1.
 
 ## Still to do
 
