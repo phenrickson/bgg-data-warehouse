@@ -78,8 +78,37 @@ the JSON itself), `latest_responses`, `link_names`, and `games_active` and `game
   matched again. This doesn't cover `latest_responses` and `games_active`, which already held
   that batch's data.
 
+## Past date: 2026-06-30
+
+"Run Dataform (as of)" (run 50376391689) built `feat/dataform-core` into
+`staging_asof_20260630`, `core_asof_20260630` and `analytics_asof_20260630`. It took about
+2 minutes and billed 12.5 GB.
+
+- The newest download in it is from 2026-06-30 08:23 UTC, so nothing later got in.
+- `games_features` has 139,438 rows, one for each game, all from that game's newest download
+  up to that date.
+
+Compared with production rows up to the end of that day:
+
+| Table | `core` | As of June 30 |
+|---|---|---|
+| `games` | 390,019 | 389,129 |
+| `rankings` | 97,104 | 96,847 |
+
+Every difference is one already listed above:
+
+| Difference | `games` | `rankings` |
+|---|---|---|
+| Saved under a different time, only in `core` (1) | 2,011 | 251 |
+| The 2026-01-06 rows at their real download time, only in the new build (1) | 999 | 0 |
+| Failed in the processor, only in the new build (2) | 409 | 0 |
+| Extra copies in `core` from double loading (3) | 286 | 4 |
+| BC years, different on both sides (4) | 21 | 0 |
+| The unexplained 2026-02-23 download, only in `core` (5) | 1 | 2 |
+
+The history tables are the only ones compared, because production keeps no past version of
+the others. Names are the newest known, not the names on that date, by design.
+
 ## Still to do
 
-- Past-date build in its own datasets, checked against production `core.games` up to that
-  date. Needs PR #191.
 - Decide how to load the older downloads in difference 2 at the cutover.

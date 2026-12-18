@@ -250,9 +250,9 @@ The parsing is October's, already matched to `core` on 5,000 games. Take it from
 
 ### Task 8: Prove daily updates and past dates
 
-- [ ] **Step 1: Past date.** Run "Run Dataform (as of)" for 2026-06-30 with `ref=feat/dataform-core`. With `run.py --as-of 2026-06-30`, check that no `core_asof_20260630.games` row is dated after June 30, and that its rows equal production `core.games` up to the end of that day.
+- [x] **Step 1: Past date.** Run "Run Dataform (as of)" for 2026-06-30 with `ref=feat/dataform-core`. With `run.py --as-of 2026-06-30`, check that no `core_asof_20260630.games` row is dated after June 30, and that its rows equal production `core.games` up to the end of that day.
 - [x] **Step 2: Daily updates.** Rebuild dev from scratch as of a week ago, then run one update per day through today, using the dev workflow's `as_of` option.
 - [x] **Step 3: Incremental equals from scratch.** Compare every table with a from-scratch build of the same day, by row count and fingerprint. Expected: identical. Then delete one mid-week batch, run again, and expect it back.
 - [x] **Step 4: Second run changes nothing.** Start the dev workflow twice with no download in between. Expected: equal row counts, and `staging_dev.game_features_hash.last_updated` unchanged.
-- [ ] **Step 5:** Merge `origin/main` into the branch, run the full suite, and record all results and costs in the findings file. Commit `docs(spec): record the core comparison results`.
+- [x] **Step 5:** Merge `origin/main` into the branch, run the full suite, and record all results and costs in the findings file. Commit `docs(spec): record the core comparison results`.
 - [ ] **Step 6:** Report to Phil. The branch stays open. Next are the cutover plan, and exporting past-date builds as files for the model retraining.
