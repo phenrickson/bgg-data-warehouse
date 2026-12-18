@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1](https://github.com/phenrickson/bgg-data-warehouse/compare/v0.10.0...v0.10.1) (2026-12-18)
+
+
+### Operations
+
+* **dataform:** build as of a past date, and full refreshes in dev ([#191](https://github.com/phenrickson/bgg-data-warehouse/issues/191)) ([b9161ef](https://github.com/phenrickson/bgg-data-warehouse/commit/b9161efa3b355fe9d5f358c0242848c14334f9e8))
+* **tests:** run the test suite on every PR ([#193](https://github.com/phenrickson/bgg-data-warehouse/issues/193)) ([8437090](https://github.com/phenrickson/bgg-data-warehouse/commit/8437090e8bb0a8ee2364c7d8ca4e54fffa511674))
+
 ## [0.10.0](https://github.com/phenrickson/bgg-data-warehouse/compare/v0.9.0...v0.10.0) (2026-12-18)
 
 
