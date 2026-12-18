@@ -37,9 +37,10 @@ run. The `src/api_client` module handles rate limiting (~2 req/s) and retries; t
 
 - **`fetch_new_games`** — fetches every unfetched ID in `raw.thing_ids`. Runs after
   `fetch_thing_ids` completes.
-- **`refresh_old_games`** — re-fetches games whose data is stale under the
-  publication-year policy in `config/bigquery.yaml` (recent games weekly → vintage
-  bi-annually). Runs after `fetch_new_games` completes, so one Dataform/ML
+- **`refresh_old_games`** — re-fetches games whose data is stale, most overdue
+  first, under `refresh_policy` in `config/bigquery.yaml`. How often a game is due
+  depends on its publication year and rating count: new, upcoming and popular games
+  weekly or every two weeks, down to yearly for old games with few ratings. Runs after `fetch_new_games` completes, so one Dataform/ML
   cascade per day covers both new and refreshed games.
 - **`fetch_games`** — on-demand fetch/refresh of a specific set of IDs (from the
   `GAME_IDS` env var / the `fetch_games.yml` `game_ids` input).
