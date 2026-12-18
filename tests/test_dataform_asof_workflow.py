@@ -81,4 +81,10 @@ def test_dev_can_stop_at_a_date():
     assert (option["required"], option["default"]) == (False, "")
     compile_step = next(s for s in _steps("dataform-dev.yml") if s.get("id") == "compile")
     assert compile_step["env"]["AS_OF"] == "${{ github.event.inputs.as_of }}"
-    assert 'schemaSuffix: "dev", vars: {as_of: $d}' in compile_step["run"]
+    assert 'schemaSuffix: "dev", vars: {as_of: $d, reload_from: $f}' in compile_step["run"]
+
+
+def test_dev_can_reload_from_a_date():
+    assert _inputs("dataform-dev.yml")["reload_from"]["default"] == ""
+    compile_step = next(s for s in _steps("dataform-dev.yml") if s.get("id") == "compile")
+    assert compile_step["env"]["RELOAD_FROM"] == "${{ github.event.inputs.reload_from }}"

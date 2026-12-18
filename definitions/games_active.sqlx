@@ -41,4 +41,7 @@ FROM ${ref("games")} g
 INNER JOIN game_latest_timestamps lt
   ON g.game_id = lt.game_id
   AND g.load_timestamp = lt.latest_game_timestamp
-${when(incremental(), `WHERE g.load_timestamp > (SELECT MAX(load_timestamp) FROM ${self()})`) }
+-- Per game, not against the newest row overall: that would skip a response saved late
+${when(incremental(), `WHERE NOT EXISTS (
+  SELECT 1 FROM ${self()} stored
+  WHERE stored.game_id = g.game_id AND stored.load_timestamp >= g.load_timestamp)`)}

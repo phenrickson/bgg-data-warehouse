@@ -1,0 +1,9 @@
+config {
+  type: "table",
+  tags: ["core"],
+  schema: "core",
+  name: "designers",
+  description: "Every designer ID ever seen, with its newest name."
+}
+
+${bgg.nameTable(ref("link_names"), "boardgamedesigner", "designer_id")}

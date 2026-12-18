@@ -7,7 +7,7 @@ DEFINITIONS = Path(__file__).resolve().parents[1] / "definitions"
 
 
 def _self_reading_tables() -> dict[str, str]:
-    models = {p.stem: p.read_text(encoding="utf-8") for p in DEFINITIONS.glob("*.sqlx")}
+    models = {p.stem: p.read_text(encoding="utf-8") for p in DEFINITIONS.rglob("*.sqlx")}
     return {
         name: sql
         for name, sql in models.items()

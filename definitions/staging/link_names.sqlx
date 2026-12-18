@@ -1,0 +1,36 @@
+config {
+  type: "incremental",
+  tags: ["core"],
+  schema: "staging",
+  name: "link_names",
+  description: "Every category, mechanic, family, designer, artist and publisher ID ever seen, with its newest name from BGG. Reads responses_json directly, skipping the as-of date on purpose, so an ID has the same name in every build.",
+  uniqueKey: ["link_type", "id"]
+}
+
+pre_operations {
+  DECLARE since TIMESTAMP DEFAULT ${bgg.since(incremental(), self(), "fetch_timestamp")};
+  ${bgg.functions}
+}
+
+WITH items AS (${bgg.items(ref("responses_json"))}
+),
+
+newest AS (
+  SELECT
+    JSON_VALUE(l, '$."@type"') AS link_type,
+    IFNULL(SAFE_CAST(JSON_VALUE(l, '$."@id"') AS INT64), 0) AS id,
+    IFNULL(JSON_VALUE(l, '$."@value"'), 'Unknown') AS name,
+    fetch_timestamp
+  FROM items, UNNEST(as_array(JSON_QUERY(item, '$.link'))) AS l
+  WHERE JSON_VALUE(l, '$."@type"') IN (
+    'boardgamecategory', 'boardgamemechanic', 'boardgamefamily',
+    'boardgamedesigner', 'boardgameartist', 'boardgamepublisher')
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY link_type, id ORDER BY fetch_timestamp DESC, game_id, name) = 1
+)
+
+SELECT link_type, id, name, fetch_timestamp
+FROM newest
+${when(incremental(), `WHERE NOT EXISTS (
+  SELECT 1 FROM ${self()} stored
+  WHERE stored.link_type = newest.link_type AND stored.id = newest.id
+    AND stored.fetch_timestamp >= newest.fetch_timestamp)`)}

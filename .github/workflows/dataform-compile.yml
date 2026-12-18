@@ -4,7 +4,8 @@ name: Dataform Compile Check
 # offline — no GCP credentials, no BigQuery. Catches config/type errors,
 # ref() to a nonexistent table, duplicate output targets, JS exceptions in
 # js{} blocks, and template syntax errors. Does NOT catch SQL semantic
-# errors or query cost — those need auth and only the post-merge run sees them.
+# errors or query cost. The second job covers the core models: it runs their SQL in
+# BigQuery on a few made-up games, using temporary tables only.
 
 on:
   pull_request:
@@ -15,6 +16,8 @@ on:
       - 'includes/**'
       - 'workflow_settings.yaml'
       - '.github/workflows/dataform-compile.yml'
+      - 'tests/dataform_*.py'
+      - 'tests/test_core_models_bigquery.py'
 
 jobs:
   compile:
@@ -31,3 +34,30 @@ jobs:
 
       - name: Dataform compile
         run: npx -y @dataform/cli@3.0.0 compile
+
+  core-models:
+    name: Core models on made-up games
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Google Cloud Auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY_BGG_DW }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: '3.12'
+          enable-cache: true
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run the models
+        run: uv run --locked --extra test python -m pytest -m integration tests/test_core_models_bigquery.py -q
