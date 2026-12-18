@@ -1,0 +1,60 @@
+# Dataform builds core: findings
+
+Results for the checks in [the spec](2026-12-17-dataform-core-design.md). Comparisons come
+from `scripts/core_checks/run.py`.
+
+## First dev build, 2026-12-18
+
+Branch `feat/dataform-core` at `ceb2d56`, workflow run 50351788207. The whole graph built in
+2 minutes 20 seconds, and both run checks passed. The comparison reads 7.8 GB.
+
+**No difference found so far comes from the new models.** For every download both sides
+hold, all 26 `games` columns match, except 21 publication years that are wrong in `core`.
+
+| Table | Rows in core | Rows in core_dev | Result |
+|---|---|---|---|
+| Responses translated | 792,408 | 792,408 | Equal |
+| `games` | 785,825 | 785,059 | Differences 1 to 5 |
+| `rankings` | 204,780 | 204,499 | Differences 1 and 3 |
+| 8 link tables | | | Same links; duplicates in two of them (6) |
+| `alternate_names` | 71,782 | 71,780 | Same names; 2 duplicates (6) |
+| `player_counts`, `language_dependence`, `suggested_ages` | | | Equal |
+| 6 name tables | | | Same IDs, plus 3 recovered (2); names differ as designed (7) |
+| `games_features` | 143,855 | 143,855 | 497 games: 486 from duplicates (6), 11 out of date (8) |
+
+### Differences
+
+Each is an error in `core` that the new build doesn't repeat, or deliberate.
+
+1. **Rows saved under a later time.** 1,012 rows on 2025-12-05 and 999 on 2026-01-06 have no
+   response in `raw` at their time, but the same games were downloaded within the day before.
+   For all but 2 of them, a download with identical contents is in `raw`. Dataform uses the
+   download time.
+2. **Responses the processor failed on.** 733 downloads, from 2025-06-25 to 2026-11-23, are
+   recorded as `failed` and never reached `core`. Dataform loads them. They bring 2 designer
+   IDs and 1 publisher ID that `core` lacks.
+3. **Downloads loaded more than once.** 486 extra `games` rows, on 2025-06-25 and 26,
+   2026-06-19, 07-01 and 07-10.
+4. **21 ancient games with no year.** The processor dropped negative (BC) years until #119.
+   These rows are from June 2025, before that fix.
+5. **One unexplained row**, on 2026-02-23: no response at that time, and none with the same
+   contents within 10 days.
+6. **Duplicate links.** 483 games have repeated categories (1,242 extra rows) and 3 have a
+   repeated publisher, all loaded on 2026-11-10. `games_features` repeats them.
+7. **Newest names, on purpose.** `core` keeps the first name it saw. Families 78, designers
+   124, artists 98, publishers 143; mechanics and categories 0.
+8. **11 games out of date in production `games_active`.** Their 2026-12-15 download was
+   loaded late, and `games_active` only looks past its newest row. They stay out of date
+   until their next download. The new filter handles this.
+
+### What it means for the cutover
+
+- Production `core.games` and `core.rankings` keep their rows, including those in 1 and 3.
+  Dataform would add the 733 downloads in 2 only if they fall within its 7-day lookback, so
+  the older ones need a one-time load.
+- A past-date build doesn't have the later times in 1, so it has the real download times.
+
+## Still to do
+
+- Past-date build against `core.games` up to that date.
+- Five dev runs on different days, then incremental against from scratch.
