@@ -300,7 +300,7 @@ class TestResponseRefresherIntegration:
 
     def test_config_loading(self, refresher):
         """Test that refresh policy configuration loads correctly."""
-        assert refresher.batch_size == 5000
+        assert refresher.batch_size == 6000
         assert [
             {k: v for k, v in i.items() if k != "description"}
             for i in refresher.refresh_intervals
