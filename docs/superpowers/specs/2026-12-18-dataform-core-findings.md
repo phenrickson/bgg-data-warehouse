@@ -60,7 +60,26 @@ Each is an error in `core` that the new build doesn't repeat, or deliberate.
 | 2026-12-18, first build (50351788207) | all | 19.8 GB | Compared with `core` above |
 | 2026-12-18, second run (50353995141) | none | 5.9 GB | No row count, timestamp or fingerprint changed |
 
+### Replaying the last week
+
+Instead of waiting for new mornings, dev was rebuilt from scratch as of 2026-12-11
+(run 50355270698), then updated once for each day from 12-12 to 12-18 (last run
+50358296907). Dev runs now take an `as_of` date for this.
+
+**The result is identical to the from-scratch build of the same day**, compared by row count
+and a fingerprint of every row, in 25 tables: the 20 `core` tables, `responses_json` (without
+the JSON itself), `latest_responses`, `link_names`, and `games_active` and `games_features`
+(without `last_updated`).
+
+- **Tables the date doesn't limit:** rows from 12-12 on were deleted from `responses_json`
+  (40,959) and `link_names` (47,982) before the first update, which put them all back.
+- **A batch saved late:** 2026-12-15 was deleted from `responses_json` (5,021), `games`
+  (5,021) and `rankings` (325). The next run (50358819808) put it back, and all 25 tables
+  matched again. This doesn't cover `latest_responses` and `games_active`, which already held
+  that batch's data.
+
 ## Still to do
 
-- Past-date build against `core.games` up to that date.
-- Five dev runs on different days, then incremental against from scratch.
+- Past-date build in its own datasets, checked against production `core.games` up to that
+  date. Needs PR #191.
+- Decide how to load the older downloads in difference 2 at the cutover.
