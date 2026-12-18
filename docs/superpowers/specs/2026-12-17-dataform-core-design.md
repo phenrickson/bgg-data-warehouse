@@ -55,8 +55,8 @@ BGG API ─> Python ─> raw.raw_responses (unchanged)
       core.games, core.rankings   staging.latest_responses    one row per game
       (one set per response)         │
                                   12 current core tables
-                                     │          the 6 name tables read staging.responses_json
-                                     │          directly and join in at games_features
+                                     │          staging.link_names reads responses_json
+                                     │          directly; the 6 name tables come from it
                      games_active ─> games_features ─> everything else, unchanged
 ```
 
@@ -91,15 +91,17 @@ translation is proven.
 | `staging.latest_responses` | incremental, one row per game | The parsed links, names and polls from each game's latest response |
 | `core.games`, `core.rankings` | incremental, append only | One set of rows per response, as now |
 | the 8 `game_*` link tables, `alternate_names`, `player_counts`, `language_dependence`, `suggested_ages` | table | Rebuilt each run from `latest_responses` |
-| `categories`, `mechanics`, `families`, `designers`, `artists`, `publishers` | incremental, one row per ID | Every ID ever seen, with its newest name |
+| `staging.link_names` | incremental, one row per link type and ID | Every ID ever seen, with its newest name and when it was seen |
+| `categories`, `mechanics`, `families`, `designers`, `artists`, `publishers` | table | The ID and name columns of `link_names`, one type each |
+| `analytics.games_active` | incremental, as now | As now, but a response saved late is no longer skipped |
 | `analytics.games_features` | table (incremental today) | As now, plus `mechanic_ids`, `category_ids`, `family_ids`, `publisher_ids`, `designer_ids` and `artist_ids` |
 
 Tables with one row or a few rows per game are rebuilt whole. Only tables that grow with
 every download, and the step that finds each game's newest one, are updated in pieces.
 
 The link tables are rebuilt whole, so a mechanic BGG removes disappears with no delete step.
-Only `latest_responses`, `games`, `rankings` and the six name tables read `responses_json`,
-and on a daily run they read only recent days.
+Only `latest_responses`, `games`, `rankings` and `link_names` parse JSON, and on a daily run
+they read only recent days.
 
 **Finding new responses.** Incremental models look back 7 days before their newest row and
 skip responses they already have. Comparing only with the newest timestamp would lose a
@@ -121,7 +123,8 @@ response saved late by an overlapping job.
   publishers, 125 designers, 97 artists and 78 families, but no mechanics or categories.
 - **`games_features` is rebuilt in full every run.** Today it copies names in only when a
   game is downloaded, so a rename would reach games over months, and a wrong link would
-  stay until the next download. It is about 130,000 rows.
+  stay until the next download. It is about 130,000 rows. `last_updated` is carried from
+  `games_active`, so the viewer still shows when each game last changed.
 - **`games_features` adds ID lists**, so models can use features that survive a rename.
   The existing name lists stay.
 - **Lists in `games_features` are sorted by ID.** Their order is arbitrary today, and the
@@ -137,12 +140,12 @@ A manual workflow, **Run Dataform (as of)**, takes a date.
 
 - `as_of` is a Dataform compilation variable, empty by default and validated as
   `YYYY-MM-DD`. The date is included, in UTC.
-- The filter is in `staging.responses` only. The name tables skip it on purpose, so an ID
-  has the same name in every build. A test fails if any other model reads
+- The filter is in `staging.responses` only. `staging.link_names` skips it on purpose, so an
+  ID has the same name in every build. A test fails if any other model reads
   `staging.responses_json`, or if anything but `responses_json` reads `raw.raw_responses`.
 - Results go to their own datasets, such as `core_asof_20260630` and
   `analytics_asof_20260630`. As in the dev workflow, the run refuses any target outside them.
-- It builds `games_features` and what it depends on, and nothing after it.
+- It builds every `core` table and `games_features`, and nothing after them.
 - It always builds from scratch, so rerunning a date gives the same result.
 
 Each game appears as of its last download on or before the date.
