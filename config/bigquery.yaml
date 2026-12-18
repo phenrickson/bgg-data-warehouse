@@ -10,27 +10,58 @@ datasets:
   collections: collections
 
 refresh_policy:
-  # Games per daily run; steady-state demand of the intervals below is ~3,500/day.
-  # New and upcoming games change most, so they get the shortest intervals; the
-  # overdue ordering then serves them first whenever the budget runs short.
-  # At 20 IDs per request this is ~250 BGG requests/day; with the ID probe, BGG's
-  # usage page for our app shows ~275/day. BGG publishes no usage limit.
-  batch_size: 5000
-  # Each game falls in the first interval it matches. Age = current year -
-  # year_published, matched half-open: min_age_years <= age < max_age_years; a
-  # missing bound is unbounded. Selection takes the most overdue games first
-  # (days since last fetch / refresh_days), so a short budget delays every
-  # bucket evenly instead of starving the oldest.
+  # Games per daily run: the budget. At 20 IDs per request this is ~300 BGG
+  # requests/day. Before this was raised from 5,000 games (~250 requests), BGG's
+  # usage page for our app showed ~275/day with the ID probe. BGG publishes no
+  # usage limit; lower this if 429s rise in raw.request_log. Steady-state demand
+  # of the intervals below is ~4,050 games/day (~203 requests), so the cap binds
+  # only while a backlog clears, and the extra room clears it sooner.
+  # New and upcoming games get the shortest intervals because any of them might
+  # surge (a Kickstarter, a press release, the actual release), however few
+  # ratings they have today. Once a game has been out a year or two without
+  # taking off it is unlikely to, so quiet games move to longer intervals. The
+  # budget that frees goes to games that keep gaining ratings at any age: weekly
+  # from 1,000 ratings, every 2 weeks from 100.
+  batch_size: 6000
+  # Each game falls in the first interval it matches, so order matters. An
+  # interval can bound age and/or users_rated; all its bounds must hold.
+  # Age = current year - year_published, matched half-open:
+  # min_age_years <= age < max_age_years. users_rated is the game's latest
+  # count (0 if missing), matched half-open: min_users_rated <= users_rated <
+  # max_users_rated. A missing bound is unbounded; an interval with no age
+  # bound matches every year, null included. Selection takes the most overdue
+  # games first (days since last fetch / refresh_days), so a short budget
+  # delays every bucket evenly instead of starving the oldest.
   intervals:
     - name: future
       max_age_years: 0
       refresh_days: 7
       description: "Announced for a future year - refresh weekly"
-    - name: recent
+    - name: current
       min_age_years: 0
-      max_age_years: 3
+      max_age_years: 1
       refresh_days: 7
-      description: "Published this year or the 2 before - refresh weekly"
+      description: "Published this year - refresh weekly"
+    - name: recent
+      min_age_years: 1
+      max_age_years: 3
+      min_users_rated: 25
+      refresh_days: 7
+      description: "Published in the 2 years before this one, 25+ ratings - refresh weekly"
+    - name: recent_quiet
+      min_age_years: 1
+      max_age_years: 3
+      max_users_rated: 25
+      refresh_days: 30
+      description: "Published in the 2 years before this one, under 25 ratings - refresh monthly"
+    - name: popular_1000
+      min_users_rated: 1000
+      refresh_days: 7
+      description: "1,000+ ratings, any other age or no publication year - refresh weekly"
+    - name: popular_100
+      min_users_rated: 100
+      refresh_days: 14
+      description: "100-999 ratings, any other age or no publication year - refresh every 2 weeks"
     - name: established
       min_age_years: 3
       max_age_years: 6
