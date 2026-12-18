@@ -16,8 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * **hot-games:** fetch the hot list daily, from the latest release ([a72f3de](https://github.com/phenrickson/bgg-data-warehouse/commit/a72f3ded9bdbb128b0f511a559cd375126d25882))
 * **hot-games:** keep BGG's hot list daily ([5a7aef8](https://github.com/phenrickson/bgg-data-warehouse/commit/5a7aef8855ba0eb725fc1ec6d09ddc769d7c79a1))
 * **refresh:** raise the daily budget to 6,000 games ([10345a6](https://github.com/phenrickson/bgg-data-warehouse/commit/10345a6c197428610c2139023a2be5b6b008deab))
-* **refresh:** refresh popular games monthly and quiet recent games monthly ([692dc0d](https://github.com/phenrickson/bgg-data-warehouse/commit/692dc0da55b37867ce823a6c1b628fbceef9ccad))
-* **refresh:** refresh popular games monthly and quiet recent games monthly ([7f5475d](https://github.com/phenrickson/bgg-data-warehouse/commit/7f5475dd1d406e40a0f0fd7a4f92c8dc9762d8c2))
+* **refresh:** refresh popular games every 7 or 14 days and quiet recent games monthly ([692dc0d](https://github.com/phenrickson/bgg-data-warehouse/commit/692dc0da55b37867ce823a6c1b628fbceef9ccad))
 * **refresh:** spend the freed budget on popular older games ([30a498e](https://github.com/phenrickson/bgg-data-warehouse/commit/30a498e8dca8b0308d12f577f91e2f51d6a65103))
 
 
