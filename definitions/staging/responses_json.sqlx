@@ -3,7 +3,7 @@ config {
   tags: ["core"],
   schema: "staging",
   name: "responses_json",
-  description: "Every BGG response with content, translated once from the Python text in raw.raw_responses to JSON. Blank and untranslatable responses are left out; the responses_untranslated assertion fails on the latter. Holds nothing that isn't in raw, so it can be rebuilt at any time.",
+  description: "Every BGG response with content, translated once from the Python text in raw.raw_responses to JSON. Blank responses are left out. One that can't be translated is kept with no JSON, fails the responses_untranslated check, and is tried again on each run for 7 days. Holds nothing that isn't in raw, so it can be rebuilt at any time.",
   bigquery: {
     partitionBy: "DATE(fetch_timestamp)",
     clusterBy: ["game_id"]
@@ -13,17 +13,16 @@ config {
 pre_operations {
   DECLARE since TIMESTAMP DEFAULT ${bgg.since(incremental(), self(), "fetch_timestamp")};
   ${repr_json.createFunction}
+  -- Try the ones that failed again, in case the function has been fixed
+  ${when(incremental(), `DELETE FROM ${self()} WHERE fetch_timestamp > since AND response IS NULL;`)}
 }
 
-SELECT *
-FROM (
-  SELECT
-    record_id,
-    game_id,
-    fetch_timestamp,
-    SAFE.PARSE_JSON(repr_to_json(response_data)) AS response
-  FROM ${ref("raw_responses")}
-  WHERE fetch_timestamp > since
+SELECT
+  record_id,
+  game_id,
+  fetch_timestamp,
+  SAFE.PARSE_JSON(repr_to_json(response_data)) AS response
+FROM ${ref("raw_responses")}
+WHERE fetch_timestamp > since
+  AND TRIM(response_data) != ""
   ${when(incremental(), `AND record_id NOT IN (SELECT record_id FROM ${self()} WHERE fetch_timestamp > since)`)}
-)
-WHERE response IS NOT NULL

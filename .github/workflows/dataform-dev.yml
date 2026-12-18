@@ -15,7 +15,11 @@ on:
         type: boolean
         default: false
       as_of:
-        description: 'Only use downloads up to this day (YYYY-MM-DD, UTC); empty for all'
+        description: 'Only use downloads up to this day (YYYY-MM-DD, UTC); empty for all. Without full_refresh, later data already in dev stays'
+        required: false
+        default: ''
+      reload_from:
+        description: 'Add downloads since this day (YYYY-MM-DD) that core is missing; empty for a normal run'
         required: false
         default: ''
 
@@ -41,11 +45,13 @@ jobs:
         env:
           REF: ${{ github.event.inputs.ref }}
           AS_OF: ${{ github.event.inputs.as_of }}
+          RELOAD_FROM: ${{ github.event.inputs.reload_from }}
         run: |
           ACCESS_TOKEN=$(gcloud auth print-access-token)
           API_BASE="https://dataform.googleapis.com/v1beta1/projects/${GCP_PROJECT_ID}/locations/${GCP_REGION}/repositories/${DATAFORM_REPO}"
           # The models check the date themselves; a bad one is a compilation error.
-          BODY=$(jq -n --arg r "${REF}" --arg d "${AS_OF}" '{gitCommitish: $r, codeCompilationConfig: {schemaSuffix: "dev", vars: {as_of: $d}}}')
+          BODY=$(jq -n --arg r "${REF}" --arg d "${AS_OF}" --arg f "${RELOAD_FROM}" \
+            '{gitCommitish: $r, codeCompilationConfig: {schemaSuffix: "dev", vars: {as_of: $d, reload_from: $f}}}')
           RESULT=$(curl -s -X POST "${API_BASE}/compilationResults" -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "Content-Type: application/json" -d "${BODY}")
           NAME=$(echo "${RESULT}" | jq -r '.name')
           [ -n "${NAME}" ] && [ "${NAME}" != "null" ] || { echo "${RESULT}"; exit 1; }

@@ -33,6 +33,18 @@ def test_bad_dates_stop_the_build():
             assert f'as_of must be a date (YYYY-MM-DD), got "{value}"' in message
 
 
+def test_a_bad_reload_date_stops_the_build():
+    with pytest.raises(DataformCompileError, match="reload_from must be a date"):
+        compile_project(reload_from="2026-02-31")
+
+
+def test_reload_from_replaces_the_lookback_everywhere():
+    normal, reloading = models(compile_project()), models(compile_project(reload_from="2026-06-30"))
+    for name in ("staging.responses_json", "staging.latest_responses", "staging.link_names", "core.games", "core.rankings"):
+        assert "INTERVAL 7 DAY" in normal[name]["incrementalPreOps"][0], name
+        assert 'DECLARE since TIMESTAMP DEFAULT TIMESTAMP "2026-06-30"' in reloading[name]["incrementalPreOps"][0], name
+
+
 def test_suffix_moves_every_target():
     graph = compile_project(suffix="asof_20260630", as_of="2026-06-30")
     schemas = {name.split(".")[0] for name in models(graph)}
@@ -44,7 +56,5 @@ def test_only_known_models_bypass_the_filter():
     for name, model in models(compile_project()).items():
         for source in readers.keys() & reads(model):
             readers[source].add(name.split(".")[1])
-    assert readers["raw.raw_responses"] <= {"responses_json", "responses_untranslated"}
-    assert readers["staging.responses_json"] <= {
-        "responses", "link_names", "responses_untranslated", "responses_without_a_game",
-    }
+    assert readers["raw.raw_responses"] == {"responses_json"}
+    assert readers["staging.responses_json"] == {"responses", "link_names", "responses_untranslated"}

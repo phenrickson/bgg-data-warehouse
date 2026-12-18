@@ -40,10 +40,14 @@ def test_games_active_does_not_compare_with_the_overall_maximum():
     assert "stored.load_timestamp >= g.load_timestamp" in query
 
 
-def test_run_checks_read_raw_and_core():
-    untranslated = BUILT["analytics_assertions.responses_untranslated"]
-    assert reads(untranslated) == {"raw.raw_responses", "staging.responses_json"}
-    missing = BUILT["analytics_assertions.responses_without_a_game"]
-    assert reads(missing) == {"staging.responses", "core.games"}
-    for check in (untranslated, missing):
-        assert "TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 8 DAY)" in check["query"]
+def test_run_checks_read_the_responses_and_core():
+    expected = {
+        "responses_untranslated": {"staging.responses_json"},
+        "responses_without_a_game": {"staging.responses", "core.games"},
+        "most_downloads_unusable": {"staging.responses", "core.games"},
+    }
+    for name, sources in expected.items():
+        check = BUILT[f"analytics_assertions.{name}"]
+        assert reads(check) == sources
+        # No longer than the lookback, so a run can still fix whatever a check reports
+        assert "TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)" in check["query"]

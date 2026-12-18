@@ -25,12 +25,13 @@ class DataformCompileError(Exception):
 
 
 @lru_cache(maxsize=None)
-def compile_project(suffix: str | None = None, as_of: str | None = None) -> dict:
+def compile_project(suffix: str | None = None, as_of: str | None = None, reload_from: str | None = None) -> dict:
     command = [shutil.which("npx"), "-y", "@dataform/cli@3.0.0", "compile", ".", "--json"]
     if suffix:
         command.append(f"--schema-suffix={suffix}")
-    if as_of is not None:
-        command.append(f"--vars=as_of={as_of}")
+    variables = {"as_of": as_of, "reload_from": reload_from}
+    if given := [f"{k}={v}" for k, v in variables.items() if v is not None]:
+        command.append(f"--vars={','.join(given)}")
     run = subprocess.run(command, cwd=_project_copy().name, capture_output=True, text=True, encoding="utf-8")
     start = run.stdout.find("{")
     if start < 0:

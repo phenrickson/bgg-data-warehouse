@@ -1,0 +1,28 @@
+config {
+  type: "assertion",
+  tags: ["core"],
+  name: "most_downloads_unusable",
+  description: "Fails when more than 10% of the newest day's downloads, and at least 10 of them, gave no core.games row. Something is broken, so this one stops the daily chain before scoring. A few bad downloads only fail the checks that run at the end."
+}
+
+WITH recent AS (
+  SELECT record_id, game_id, fetch_timestamp
+  FROM ${ref("responses")}
+  WHERE fetch_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
+),
+
+newest_day AS (
+  SELECT *
+  FROM recent
+  WHERE fetch_timestamp > (SELECT TIMESTAMP_SUB(MAX(fetch_timestamp), INTERVAL 1 DAY) FROM recent)
+)
+
+SELECT COUNT(*) AS downloads, COUNTIF(g.game_id IS NULL) AS unusable
+FROM newest_day r
+LEFT JOIN (
+  SELECT DISTINCT game_id, load_timestamp
+  FROM ${ref("core", "games")}
+  WHERE load_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)
+) g
+  ON g.game_id = r.game_id AND g.load_timestamp = r.fetch_timestamp
+HAVING unusable >= 10 AND unusable > 0.1 * downloads

@@ -1,10 +1,18 @@
 // Shared SQL for the models that turn BGG responses into core tables.
+const { variable } = require("includes/dates");
 
 // Where a run starts reading: 7 days before the table's newest row, which catches a
 // response saved late by an overlapping job. Use it to DECLARE a variable: BigQuery only
 // skips old partitions for a variable, not for a subquery.
+//
+// The compilation variable reload_from replaces it with a date. A run then goes back over
+// everything downloaded since, and adds only what the tables don't have. This is how to
+// repair games and rankings, which production never rebuilds.
+const reloadFrom = variable("reload_from");
+
 function since(isIncremental, table, column) {
   const start = `TIMESTAMP "2000-01-01"`;
+  if (isIncremental && reloadFrom !== "") return `TIMESTAMP "${reloadFrom}"`;
   return isIncremental
     ? `IFNULL((SELECT TIMESTAMP_SUB(MAX(${column}), INTERVAL 7 DAY) FROM ${table}), ${start})`
     : start;
