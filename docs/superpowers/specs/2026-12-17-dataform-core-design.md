@@ -25,6 +25,8 @@ that is rebuilt in full and carries IDs as well as names.
 - Change-only history tables. Phil may want them later. Every response is kept, so they can
   be built then, going back to June 2025.
 - Any change to the columns of `core`.
+- Any change to `raw` or to the downloader.
+- When and how production switches over. See [Cutover](#cutover-later).
 - How often games are refreshed (a separate piece of work).
 - Training on the historical datasets (bgg-predictive-models).
 - Retiring bgg-dash-viewer. Neither piece of work waits for the other.
@@ -32,46 +34,59 @@ that is rebuilt in full and carries IDs as well as names.
 ## Today
 
 - `response_fetcher.py` saves each response to `raw.raw_responses` as the text of a Python
-  dict, not JSON. BigQuery can't read it.
+  dict, not JSON. BigQuery's JSON functions can't read it.
 - The fetch and refresh jobs then run `ResponseProcessor`, which writes 20 `core` tables
   and records each response in `raw.processed_responses`.
 - Terraform defines the `core` tables. Dataform declares them as sources.
-- October's proof (branch `feat/sql-response-parsing`) converted all 497,879 responses to
-  JSON without loss. Its SQL matched `core` on a 5,000-game sample, except for 15 duplicate
-  `language_dependence` rows that were wrong in `core`. The full comparison and the as-of
-  test were never run.
+- October's proof (branch `feat/sql-response-parsing`) parsed the responses with SQL, after
+  converting them to JSON in Python. Its SQL matched `core` on a 5,000-game sample, except
+  for 15 duplicate `language_dependence` rows that were wrong in `core`. The full comparison
+  and the as-of test were never run.
 
 ## Design
 
 ```
-BGG API ─> Python ─> raw.game_responses (JSON)
+BGG API ─> Python ─> raw.raw_responses (unchanged)
+                          │
+                staging.responses_json         Python text translated to JSON
                           │
                 staging.responses              as-of filter
                   │                  │
       core.games, core.rankings   staging.latest_responses    one row per game
       (one set per response)         │
                                   12 current core tables
-                                     │          the 6 name tables read raw.game_responses
+                                     │          the 6 name tables read staging.responses_json
                                      │          directly and join in at games_features
                      games_active ─> games_features ─> everything else, unchanged
 ```
 
-### Saved responses: `raw.game_responses`
+### Translating responses: `staging.responses_json`
 
-A new table: `record_id`, `game_id`, `fetch_timestamp`, `response` (JSON). Partitioned by
-day on `fetch_timestamp`, clustered by `game_id`, defined in Terraform.
+An incremental table: `record_id`, `game_id`, `fetch_timestamp`, `response` (JSON).
+Partitioned by day on `fetch_timestamp`, clustered by `game_id`. Each response is translated
+once, and everything else reads the JSON.
 
-- The fetcher writes it alongside `raw.raw_responses`, with the same `record_id`.
-- Blank responses are not written. `raw.fetched_responses` already records them.
-- A one-time conversion fills in the old responses, reusing October's `convert.py` and its
-  checks. It converts only the `record_id`s that are missing, so it can be rerun to fill a
-  gap. It runs as a manual GitHub workflow.
-- `raw.raw_responses` is not changed or removed.
+- A JavaScript function inside BigQuery turns the Python text into JSON. It lives in
+  `includes/`, so it can be unit tested outside BigQuery.
+- It returns null for anything it doesn't recognise, never a guess.
+- Blank responses are left out. So are any it can't translate, and a check fails the run if
+  there are any. After fixing the function, a full refresh picks them up.
+- The table holds nothing that isn't in `raw`, so it can be rebuilt at any time.
+
+**Tested on 2026-12-18** against every saved response. All 792,408 responses with content
+came out identical to Python's own parse (`ast.literal_eval`, compared by hash), and the
+other 5,461 were blank. Translating all of them took 24 seconds and read 4.3 GB. It also
+matched on 50,000 generated cases full of quotes, escapes and unusual characters.
+
+**Considered instead:** saving JSON from Python. That needs a new `raw` table, a downloader
+change and a one-time conversion of the old responses, and gains nothing now that the
+translation is proven.
 
 ### Models
 
 | Model | Type | Contents |
 |---|---|---|
+| `staging.responses_json` | incremental, one row per response | Every response with content, as JSON |
 | `staging.responses` | view | Responses up to the as-of date, or all of them |
 | `staging.latest_responses` | incremental, one row per game | The parsed links, names and polls from each game's latest response |
 | `core.games`, `core.rankings` | incremental, append only | One set of rows per response, as now |
@@ -83,8 +98,8 @@ Tables with one row or a few rows per game are rebuilt whole. Only tables that g
 every download, and the step that finds each game's newest one, are updated in pieces.
 
 The link tables are rebuilt whole, so a mechanic BGG removes disappears with no delete step.
-Only `latest_responses`, `games`, `rankings` and the six name tables read JSON, and on a
-daily run they read only recent days.
+Only `latest_responses`, `games`, `rankings` and the six name tables read `responses_json`,
+and on a daily run they read only recent days.
 
 **Finding new responses.** Incremental models look back 7 days before their newest row and
 skip responses they already have. Comparing only with the newest timestamp would lose a
@@ -108,14 +123,13 @@ response saved late by an overlapping job.
   game is downloaded, so a rename would reach games over months, and a wrong link would
   stay until the next download. It is about 130,000 rows.
 - **`games_features` adds ID lists**, so models can use features that survive a rename.
-  The existing name lists stay. The ID columns can ship earlier, in a release of their own,
-  to be ready for the retraining planned for the Christmas break.
+  The existing name lists stay.
 - **Lists in `games_features` are sorted by ID.** Their order is arbitrary today, and the
   fingerprint that triggers rescoring depends on it.
 
 **One full rescore.** Sorting the lists in a full rebuild changes every game's fingerprint
-at once, so every game the models score is rescored. Time this with the retraining, which
-needs a full rescore anyway. After that, a rename rescores only the games it touches.
+at once, so every game the models score is rescored. This happens once, when the new
+`games_features` goes live. After that, a rename rescores only the games it touches.
 
 ### Building from a past date
 
@@ -125,7 +139,7 @@ A manual workflow, **Run Dataform (as of)**, takes a date.
   `YYYY-MM-DD`. The date is included, in UTC.
 - The filter is in `staging.responses` only. The name tables skip it on purpose, so an ID
   has the same name in every build. A test fails if any other model reads
-  `raw.game_responses`.
+  `staging.responses_json`, or if anything but `responses_json` reads `raw.raw_responses`.
 - Results go to their own datasets, such as `core_asof_20260630` and
   `analytics_asof_20260630`. As in the dev workflow, the run refuses any target outside them.
 - It builds `games_features` and what it depends on, and nothing after it.
@@ -133,49 +147,43 @@ A manual workflow, **Run Dataform (as of)**, takes a date.
 
 Each game appears as of its last download on or before the date.
 
-### Ownership
-
-Dataform takes over the `core` tables it builds. Terraform drops them from its state with
-`removed` blocks and `destroy = false`, which leaves the tables and their data in place.
-Terraform keeps the `core` dataset. Nothing here touches `core.users`.
+### Table layout
 
 Models keep the current partitioning and clustering, because BigQuery won't replace a
 table with a different layout. `core.games` and `core.rankings` are marked `protected`, so
 a full refresh can't rebuild them in production by accident.
 
-### Downloader
+## Building it in dev
 
-Its retry logic doesn't change. It already treats a successful download with no row in
-`raw.processed_responses` as usable, so that table simply stops growing. Once Python stops
-processing, failing to save the JSON must fail the job.
+All the work stays on a branch, because anything on `main` ships with the next release. Dev
+runs read production `raw` and write only `_dev` datasets, such as `core_dev`. Python keeps
+running production, and nothing in production changes.
 
-## Rollout
+As-of builds also write only to their own datasets, so they can be used as soon as the
+models pass the comparison below, without waiting for the cutover.
 
-Each step is its own PR and can be undone by itself.
+## Cutover, later
 
-1. **Save JSON.** Add `raw.game_responses`, write to it, convert the old responses. This
-   does add to production, but nothing reads the new table and `core` is unaffected.
-2. **Build in dev.** The models stay on a branch, because anything on `main` ships with the
-   next release. Dev runs write `core_dev`, while Python keeps running production.
-3. **Switch on.** Merge and release once every check below passes. Python still processes
-   too. Dataform skips the responses Python has already loaded, so they can overlap.
-4. **Switch Python off.** The jobs stop calling `ResponseProcessor`.
-5. **Delete the processor** after 30 clean days.
+Not decided here. It gets its own plan once the checks below pass. What it has to cover:
 
-**To undo:** after step 3, pin `DATAFORM_RELEASE` to the previous release. After step 4,
-also turn processing back on. Python would then reload responses Dataform already loaded,
-which adds identical rows to `core.games` and `core.rankings`. `games_active` already
-handles identical rows; the duplicates would be removed afterwards.
+- **Table ownership.** Terraform defines the `core` tables today. It would drop them from
+  its state with `removed` blocks and `destroy = false`, which leaves the tables and their
+  data in place, and keep the `core` dataset. `core.users` is not touched.
+- **Turning Python processing off.** The downloader itself doesn't change: it already treats
+  a successful download with no row in `raw.processed_responses` as usable.
+- **Going back.** Pin `DATAFORM_RELEASE` to the previous release, and turn Python processing
+  back on if it was off.
+- **The one full rescore** described above.
 
-## Checks before the switch
+## Checks before the cutover
 
-1. **Conversion:** every non-blank response is in `raw.game_responses`, and reads back equal
-   to the original.
+1. **Translation:** every response with content is in `staging.responses_json`. (Done once
+   for the whole history; the check then runs on every build.)
 2. **Full comparison:** `core_dev` against `core`, every table and every game. Each
    difference is explained as a deliberate difference above or a processor bug, or it is
    fixed.
-3. **Daily updates:** after at least 5 daily runs, the incremental tables equal a build from
-   scratch.
+3. **Daily updates:** after at least 5 dev runs on different days, the incremental tables equal a
+   build from scratch.
 4. **Downstream:** `games_features` in dev matches production, apart from list order, the
    new ID columns and renamed entries.
 5. **Past date:** every row in an as-of `core.games` is dated on or before the date, and the
@@ -186,9 +194,9 @@ handles identical rows; the duplicates would be removed afterwards.
 
 ## Risks
 
-- **Dataform becomes a single point of failure for `core`.** If it fails, `core` stays at
-  its last good state, the responses are safe in `raw`, and the next good run catches up.
-- **A response BigQuery can't parse** must not stop every other game. Values are read with
-  safe conversions, and a check fails the run if a response produces no game row.
-- **Both writing at once (step 3):** if Python fails on a response that Dataform loads,
-  Python's retry adds a duplicate row. Keep this step to a few days.
+- **After the cutover, Dataform is a single point of failure for `core`.** If it
+  fails, `core` stays at its last good state, the responses are safe in `raw`, and the next
+  good run catches up.
+- **A response BigQuery can't translate or parse** must not stop every other game. Values are
+  read with safe conversions, and a check fails the run if a response with content produces
+  no game row.
