@@ -5,6 +5,9 @@ import pytest
 
 from src.api_client.client import BGGAPIClient
 
+# Calls the live BGG API
+pytestmark = pytest.mark.integration
+
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

@@ -7,6 +7,9 @@ import pytest
 
 from src.modules.game_fetcher_processor import GameFetcher
 
+# Calls the live BGG API
+pytestmark = pytest.mark.integration
+
 # Set up logging
 logging.basicConfig(
     level=logging.INFO,
