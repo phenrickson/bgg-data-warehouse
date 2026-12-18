@@ -53,6 +53,13 @@ Each is an error in `core` that the new build doesn't repeat, or deliberate.
   the older ones need a one-time load.
 - A past-date build uses the real download times, not the ones in 1.
 
+## Daily updates
+
+| Run | New responses since the last run | Read | Result |
+|---|---|---|---|
+| 2026-12-18, first build (50351788207) | all | 19.8 GB | Compared with `core` above |
+| 2026-12-18, second run (50353995141) | none | 5.9 GB | No row count, timestamp or fingerprint changed |
+
 ## Still to do
 
 - Past-date build against `core.games` up to that date.
