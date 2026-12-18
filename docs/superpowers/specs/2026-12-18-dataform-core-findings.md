@@ -109,6 +109,34 @@ Every difference is one already listed above:
 The history tables are the only ones compared, because production keeps no past version of
 the others. Names are the newest known, not the names on that date, by design.
 
-## Still to do
+## Independent review
 
-- Decide how to load the older downloads in difference 2 at the cutover.
+A separate reviewer read the whole branch on 2026-12-18. It found no wrong data, and four
+weaknesses:
+
+1. **A day when nothing could be translated passed the checks.** Responses that fail are now
+   stored with no JSON and reported, and `most_downloads_unusable` stops the run before scoring.
+2. **Production `games` and `rankings` couldn't be repaired after 7 days.** A run can now go
+   back to a date with `reload_from`.
+3. **The tests didn't notice broken models.** `tests/test_core_models_bigquery.py` now runs the
+   real SQL on made-up games, in temporary tables. It also runs on PRs that change Dataform
+   files.
+4. **One bad response stopped the whole daily chain.** The checks now run last.
+
+Known and left alone:
+
+- A run after more than 7 days without one loads everything in the gap, but the checks only
+  report the last 7 days of it.
+- A string of several megabytes makes the translation fail the query instead of returning
+  null. Real responses are far smaller.
+- In past-date builds, the name tables also list IDs first seen after the date. They don't
+  reach `games_features`.
+
+## Still to do, at the cutover
+
+- Load the older downloads in difference 2 with `reload_from`. Going back past 2026-01-05 also
+  adds the 999 downloads in difference 1 that `core` holds under the next day's time, so those
+  games would have two nearly identical rows.
+- Test going back to the previous release. Its `games_features` is incremental and has no ID
+  columns, so it may need a full refresh first.
+- Don't release these models while the Python processor is still writing to `core`.

@@ -10,6 +10,15 @@ Dataform's incremental mode only MERGEs into existing tables — it does **not**
 
 **After any schema change to an incremental table, you must force a full refresh.**
 
+`core.games` and `core.rankings` are the exception: they are protected, so a full refresh
+leaves them alone. Change their schema with an `ALTER TABLE`.
+
+### Adding downloads that core is missing
+
+A normal run looks back 7 days. To add older downloads, start **Run Dataform** by hand with
+`reload_from` set to a date. It goes back over every download since then and adds only what
+the tables don't have, so it can't repeat or overwrite rows.
+
 ### Prior incidents
 
 - `games_features`: Converted to incremental with a new `load_timestamp` column. The existing BigQuery table never got the column, causing every run to take 4+ hours instead of 8 seconds.

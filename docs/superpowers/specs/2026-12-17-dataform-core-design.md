@@ -69,8 +69,9 @@ once, and everything else reads the JSON.
 - A JavaScript function inside BigQuery turns the Python text into JSON. It lives in
   `includes/`, so it can be unit tested outside BigQuery.
 - It returns null for anything it doesn't recognise, never a guess.
-- Blank responses are left out. So are any it can't translate, and a check fails the run if
-  there are any. After fixing the function, a full refresh picks them up.
+- Blank responses are left out. One it can't translate is kept with no JSON, so a check can
+  report it, and each run tries it again for 7 days. After that, a run with `reload_from`
+  picks it up.
 - The table holds nothing that isn't in `raw`, so it can be rebuilt at any time.
 
 **Tested on 2026-12-18** against every saved response. All 792,408 responses with content
@@ -201,5 +202,10 @@ Not decided here. It gets its own plan once the checks below pass. What it has t
   fails, `core` stays at its last good state, the responses are safe in `raw`, and the next
   good run catches up.
 - **A response BigQuery can't translate or parse** must not stop every other game. Values are
-  read with safe conversions, and a check fails the run if a response with content produces
-  no game row.
+  read with safe conversions. Two checks report any response that gives no game row. They run
+  at the end of the daily run, after scoring has been told to start, and turn it red. A third
+  check stops the run before scoring when more than 10% of the newest day's downloads, and at
+  least 10, give no game row.
+- **A download that stays broken for more than 7 days** would never reach `games` and
+  `rankings`, which production doesn't rebuild. Starting the run with `reload_from` set to a
+  date goes back over everything since then and adds only what's missing.
