@@ -1,0 +1,29 @@
+config {
+  type: "incremental",
+  tags: ["core"],
+  schema: "staging",
+  name: "responses_json",
+  description: "Every BGG response with content, translated once from the Python text in raw.raw_responses to JSON. Blank and untranslatable responses are left out; the responses_untranslated assertion fails on the latter. Holds nothing that isn't in raw, so it can be rebuilt at any time.",
+  bigquery: {
+    partitionBy: "DATE(fetch_timestamp)",
+    clusterBy: ["game_id"]
+  }
+}
+
+pre_operations {
+  DECLARE since TIMESTAMP DEFAULT ${bgg.since(incremental(), self(), "fetch_timestamp")};
+  ${repr_json.createFunction}
+}
+
+SELECT *
+FROM (
+  SELECT
+    record_id,
+    game_id,
+    fetch_timestamp,
+    SAFE.PARSE_JSON(repr_to_json(response_data)) AS response
+  FROM ${ref("raw_responses")}
+  WHERE fetch_timestamp > since
+  ${when(incremental(), `AND record_id NOT IN (SELECT record_id FROM ${self()} WHERE fetch_timestamp > since)`)}
+)
+WHERE response IS NOT NULL

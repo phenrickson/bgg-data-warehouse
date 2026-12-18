@@ -1,0 +1,88 @@
+config {
+  type: "incremental",
+  tags: ["core"],
+  schema: "staging",
+  name: "latest_responses",
+  description: "One row per game: the links, alternate names and polls in its newest response that contains the game. A blank response leaves the game's last good row in place. The core tables that only hold current data are rebuilt from this.",
+  uniqueKey: ["game_id"],
+  bigquery: {
+    clusterBy: ["game_id"]
+  }
+}
+
+pre_operations {
+  DECLARE since TIMESTAMP DEFAULT ${bgg.since(incremental(), self(), "fetch_timestamp")};
+  ${bgg.functions}
+}
+
+WITH items AS (${bgg.items(ref("responses"), when(incremental(), `NOT EXISTS (
+      SELECT 1 FROM ${self()} stored
+      WHERE stored.game_id = r.game_id AND stored.fetch_timestamp >= r.fetch_timestamp)`))}
+),
+
+newest AS (
+  SELECT *
+  FROM items
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY game_id ORDER BY fetch_timestamp DESC) = 1
+)
+
+SELECT
+  game_id,
+  record_id,
+  fetch_timestamp,
+  ARRAY(
+    SELECT AS STRUCT
+      JSON_VALUE(l, '$."@type"') AS type,
+      IFNULL(SAFE_CAST(JSON_VALUE(l, '$."@id"') AS INT64), 0) AS id,
+      IFNULL(JSON_VALUE(l, '$."@inbound"'), 'false') = 'true' AS inbound
+    FROM UNNEST(as_array(JSON_QUERY(item, '$.link'))) AS l
+    WHERE JSON_TYPE(l) = 'object'
+  ) AS links,
+  ARRAY(
+    SELECT AS STRUCT
+      IF(JSON_TYPE(n) = 'string', JSON_VALUE(n), IFNULL(JSON_VALUE(n, '$."@value"'), 'Unknown')) AS name,
+      IF(JSON_TYPE(n) = 'string', 1, IFNULL(SAFE_CAST(JSON_VALUE(n, '$."@sortindex"') AS INT64), 1)) AS sort_index
+    FROM UNNEST(as_array(JSON_QUERY(item, '$.name'))) AS n
+    WHERE JSON_TYPE(n) = 'string'
+      OR (JSON_TYPE(n) = 'object' AND IFNULL(JSON_VALUE(n, '$."@type"'), '') != 'primary')
+  ) AS alternate_names,
+  ARRAY(
+    SELECT AS STRUCT
+      JSON_VALUE(counts, '$."@numplayers"') AS player_count,
+      IFNULL((
+        SELECT SAFE_CAST(IFNULL(JSON_VALUE(v, '$."@numvotes"'), '0') AS INT64)
+        FROM UNNEST(as_array(JSON_QUERY(counts, '$.result'))) AS v WITH OFFSET position
+        WHERE JSON_VALUE(v, '$."@value"') = 'Best' ORDER BY position LIMIT 1
+      ), 0) AS best_votes,
+      IFNULL((
+        SELECT SAFE_CAST(IFNULL(JSON_VALUE(v, '$."@numvotes"'), '0') AS INT64)
+        FROM UNNEST(as_array(JSON_QUERY(counts, '$.result'))) AS v WITH OFFSET position
+        WHERE JSON_VALUE(v, '$."@value"') = 'Recommended' ORDER BY position LIMIT 1
+      ), 0) AS recommended_votes,
+      IFNULL((
+        SELECT SAFE_CAST(IFNULL(JSON_VALUE(v, '$."@numvotes"'), '0') AS INT64)
+        FROM UNNEST(as_array(JSON_QUERY(counts, '$.result'))) AS v WITH OFFSET position
+        WHERE JSON_VALUE(v, '$."@value"') = 'Not Recommended' ORDER BY position LIMIT 1
+      ), 0) AS not_recommended_votes
+    FROM UNNEST(as_array(JSON_QUERY(item, '$.poll'))) AS poll,
+      UNNEST(as_array(JSON_QUERY(poll, '$.results'))) AS counts
+    WHERE JSON_VALUE(poll, '$."@name"') = 'suggested_numplayers'
+  ) AS player_counts,
+  ARRAY(
+    SELECT AS STRUCT
+      SAFE_CAST(IFNULL(JSON_VALUE(v, '$."@level"'), '0') AS INT64) AS level,
+      IFNULL(JSON_VALUE(v, '$."@value"'), '') AS description,
+      SAFE_CAST(IFNULL(JSON_VALUE(v, '$."@numvotes"'), '0') AS INT64) AS votes
+    FROM UNNEST(as_array(JSON_QUERY(item, '$.poll'))) AS poll,
+      UNNEST(as_array(JSON_QUERY(poll, '$.results.result'))) AS v
+    WHERE JSON_VALUE(poll, '$."@name"') = 'language_dependence' AND JSON_TYPE(v) = 'object'
+  ) AS language_dependence,
+  ARRAY(
+    SELECT AS STRUCT
+      IFNULL(JSON_VALUE(v, '$."@value"'), '') AS age,
+      SAFE_CAST(IFNULL(JSON_VALUE(v, '$."@numvotes"'), '0') AS INT64) AS votes
+    FROM UNNEST(as_array(JSON_QUERY(item, '$.poll'))) AS poll,
+      UNNEST(as_array(JSON_QUERY(poll, '$.results.result'))) AS v
+    WHERE JSON_VALUE(poll, '$."@name"') = 'suggested_playerage'
+  ) AS suggested_ages
+FROM newest

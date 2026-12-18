@@ -1,0 +1,12 @@
+config {
+  type: "table",
+  tags: ["core"],
+  schema: "core",
+  name: "game_publishers",
+  description: "Each game's publishers, from its newest download.",
+  bigquery: {
+    clusterBy: ["game_id"]
+  }
+}
+
+${bgg.linkTable(ref("latest_responses"), "boardgamepublisher", "publisher_id")}

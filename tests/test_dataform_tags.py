@@ -11,6 +11,11 @@ CORE = {
     "player_count_recommendations", "game_product_line", "user_collections",
     "filter_categories", "filter_mechanics", "filter_designers", "filter_publishers",
     "filter_options_combined", "game_dropdown_options",
+    "responses_json", "responses", "latest_responses", "link_names", "games", "rankings",
+    "categories", "mechanics", "families", "designers", "artists", "publishers",
+    "game_categories", "game_mechanics", "game_families", "game_expansions",
+    "game_implementations", "game_designers", "game_artists", "game_publishers",
+    "alternate_names", "player_counts", "language_dependence", "suggested_ages",
 }
 PUBLISH = {
     "bgg_description_embeddings", "bgg_complexity_predictions", "game_first_prediction",
@@ -27,14 +32,14 @@ def _tags(sqlx: Path) -> list[str]:
 
 
 def test_every_action_is_listed_once():
-    names = {p.stem for p in DEFINITIONS.glob("*.sqlx")}
+    names = {p.stem for p in DEFINITIONS.rglob("*.sqlx")}
     assert CORE.isdisjoint(PUBLISH)
     assert names == CORE | PUBLISH
 
 
 def test_every_action_has_its_one_tag():
     wrong = {}
-    for sqlx in DEFINITIONS.glob("*.sqlx"):
+    for sqlx in DEFINITIONS.rglob("*.sqlx"):
         expected = ["core"] if sqlx.stem in CORE else ["publish"]
         if _tags(sqlx) != expected:
             wrong[sqlx.stem] = _tags(sqlx)
