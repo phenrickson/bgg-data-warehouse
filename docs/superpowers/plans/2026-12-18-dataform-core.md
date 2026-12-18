@@ -10,6 +10,27 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-17-dataform-core-design.md`
 
+## Pick up here
+
+**Status on 2026-12-18: built and tested in dev, not merged.** Production still builds `core`
+with the Python processor.
+
+**Why it waits:** it changes some publisher, designer, artist and family names, which the
+current models use as features. Switch when models trained on the new data are ready. Build
+their features from the ID columns, not the names.
+
+**Coming back to it:**
+
+1. Merge `origin/main` into this branch and run the tests. If the Python processor
+   (`src/data_processor/`) has changed since, make the same change here.
+2. Run "Run Dataform (dev)" with `ref=feat/dataform-core`, then `python scripts/core_checks/run.py`.
+   Compare the result with the [findings](../specs/2026-12-18-dataform-core-findings.md). Dev only
+   updates when someone runs it; the next run loads everything downloaded in between.
+3. Write the cutover plan. The findings list what it has to cover.
+
+**Usable before then:** "Run Dataform (as of)" with `ref=feat/dataform-core` builds the data as it
+stood on a past date, for training snapshots. `*_asof_20260630` is one such build.
+
 ## Global Constraints
 
 - Work on `feat/dataform-core`. **It is not merged by this plan**: anything in `definitions/` on `main` ships with the next release. Task 1 is the only PR to `main`. Phil merges it.
@@ -255,4 +276,4 @@ The parsing is October's, already matched to `core` on 5,000 games. Take it from
 - [x] **Step 3: Incremental equals from scratch.** Compare every table with a from-scratch build of the same day, by row count and fingerprint. Expected: identical. Then delete one mid-week batch, run again, and expect it back.
 - [x] **Step 4: Second run changes nothing.** Start the dev workflow twice with no download in between. Expected: equal row counts, and `staging_dev.game_features_hash.last_updated` unchanged.
 - [x] **Step 5:** Merge `origin/main` into the branch, run the full suite, and record all results and costs in the findings file. Commit `docs(spec): record the core comparison results`.
-- [ ] **Step 6:** Report to Phil. The branch stays open. Next are the cutover plan, and exporting past-date builds as files for the model retraining.
+- [x] **Step 6:** Report to Phil. The branch stays open. Next are the cutover plan, and exporting past-date builds as files for the model retraining.
