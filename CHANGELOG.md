@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0](https://github.com/phenrickson/bgg-data-warehouse/compare/v0.9.0...v0.10.0) (2026-12-18)
+
+
+### Features
+
+* **api:** fetch BGG's hot list, and log each request's real URL ([35e0b4e](https://github.com/phenrickson/bgg-data-warehouse/commit/35e0b4e28c6708de50dca83d3a91793259303377))
+* **dataform:** run production from releases, not main ([def396b](https://github.com/phenrickson/bgg-data-warehouse/commit/def396bdeaad246138e36f1e97cc8be6de07a9d7))
+* **hot-games:** append BGG's daily hot list to raw.hot_games ([67c26f5](https://github.com/phenrickson/bgg-data-warehouse/commit/67c26f59983cfe27bcac309742871b4c8db8f8d8))
+* **hot-games:** fetch the hot list daily, from the latest release ([a72f3de](https://github.com/phenrickson/bgg-data-warehouse/commit/a72f3ded9bdbb128b0f511a559cd375126d25882))
+* **hot-games:** keep BGG's hot list daily ([5a7aef8](https://github.com/phenrickson/bgg-data-warehouse/commit/5a7aef8855ba0eb725fc1ec6d09ddc769d7c79a1))
+* **refresh:** raise the daily budget to 6,000 games ([10345a6](https://github.com/phenrickson/bgg-data-warehouse/commit/10345a6c197428610c2139023a2be5b6b008deab))
+* **refresh:** refresh popular games monthly and quiet recent games monthly ([692dc0d](https://github.com/phenrickson/bgg-data-warehouse/commit/692dc0da55b37867ce823a6c1b628fbceef9ccad))
+* **refresh:** refresh popular games monthly and quiet recent games monthly ([7f5475d](https://github.com/phenrickson/bgg-data-warehouse/commit/7f5475dd1d406e40a0f0fd7a4f92c8dc9762d8c2))
+* **refresh:** spend the freed budget on popular older games ([30a498e](https://github.com/phenrickson/bgg-data-warehouse/commit/30a498e8dca8b0308d12f577f91e2f51d6a65103))
+
+
+### Bug Fixes
+
+* **dataform:** let game_features_hash build when it does not exist yet ([1843fe5](https://github.com/phenrickson/bgg-data-warehouse/commit/1843fe5230e93a142fec19225c1eff4feca237cf))
+* **dataform:** let game_features_hash build when it does not exist yet ([3ab30e7](https://github.com/phenrickson/bgg-data-warehouse/commit/3ab30e7d794c3d4e3941ff1bcf2acceaade9f0ef))
+* **refresh:** bucket on each game's latest year_published ([148b3ae](https://github.com/phenrickson/bgg-data-warehouse/commit/148b3aea76865695695555efb7c8f6dd8737dbcb))
+
 ## [0.9.0](https://github.com/phenrickson/bgg-data-warehouse/compare/v0.8.0...v0.9.0) (2026-12-17)
 
 
