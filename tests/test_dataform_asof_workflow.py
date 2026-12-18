@@ -74,3 +74,11 @@ def test_dev_full_refresh_is_off_by_default():
     invoke = next(s for s in _steps("dataform-dev.yml") if s.get("name") == "Invoke full graph")
     assert invoke["env"]["FULL_REFRESH"] == "${{ github.event.inputs.full_refresh }}"
     assert "fullyRefreshIncrementalTablesEnabled: $full" in invoke["run"]
+
+
+def test_dev_can_stop_at_a_date():
+    option = _inputs("dataform-dev.yml")["as_of"]
+    assert (option["required"], option["default"]) == (False, "")
+    compile_step = next(s for s in _steps("dataform-dev.yml") if s.get("id") == "compile")
+    assert compile_step["env"]["AS_OF"] == "${{ github.event.inputs.as_of }}"
+    assert 'schemaSuffix: "dev", vars: {as_of: $d}' in compile_step["run"]

@@ -14,6 +14,10 @@ on:
         description: 'Rebuild incremental tables from scratch'
         type: boolean
         default: false
+      as_of:
+        description: 'Only use downloads up to this day (YYYY-MM-DD, UTC); empty for all'
+        required: false
+        default: ''
 
 concurrency:
   group: dataform-dev
@@ -36,10 +40,12 @@ jobs:
         id: compile
         env:
           REF: ${{ github.event.inputs.ref }}
+          AS_OF: ${{ github.event.inputs.as_of }}
         run: |
           ACCESS_TOKEN=$(gcloud auth print-access-token)
           API_BASE="https://dataform.googleapis.com/v1beta1/projects/${GCP_PROJECT_ID}/locations/${GCP_REGION}/repositories/${DATAFORM_REPO}"
-          BODY=$(jq -n --arg r "${REF}" '{gitCommitish: $r, codeCompilationConfig: {schemaSuffix: "dev"}}')
+          # The models check the date themselves; a bad one is a compilation error.
+          BODY=$(jq -n --arg r "${REF}" --arg d "${AS_OF}" '{gitCommitish: $r, codeCompilationConfig: {schemaSuffix: "dev", vars: {as_of: $d}}}')
           RESULT=$(curl -s -X POST "${API_BASE}/compilationResults" -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "Content-Type: application/json" -d "${BODY}")
           NAME=$(echo "${RESULT}" | jq -r '.name')
           [ -n "${NAME}" ] && [ "${NAME}" != "null" ] || { echo "${RESULT}"; exit 1; }
