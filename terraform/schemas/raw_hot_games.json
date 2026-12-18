@@ -1,0 +1,8 @@
+[
+  {"name": "fetch_timestamp", "type": "TIMESTAMP", "mode": "REQUIRED", "description": "When the list was fetched; every row of one fetch shares it"},
+  {"name": "rank", "type": "INTEGER", "mode": "REQUIRED", "description": "Position on BGG's hot list, 1-50"},
+  {"name": "game_id", "type": "INTEGER", "mode": "REQUIRED", "description": "BGG game ID"},
+  {"name": "name", "type": "STRING", "mode": "NULLABLE", "description": "Name as the hot list gives it"},
+  {"name": "year_published", "type": "INTEGER", "mode": "NULLABLE", "description": "Year as the hot list gives it"},
+  {"name": "thumbnail", "type": "STRING", "mode": "NULLABLE", "description": "Thumbnail URL as the hot list gives it"}
+]

@@ -1,0 +1,96 @@
+name: Fetch Hot Games
+
+# BGG's hot list: its top 50 board games right now, appended to raw.hot_games once a
+# day. Runs after Fetch Thing IDs finishes, whatever its conclusion, beside the daily
+# chain rather than in it: nothing waits on this workflow, and its failure stops nothing.
+# The Python comes from the latest release tag, like dataform.yml compiles the latest
+# release: merging changes nothing until a release is cut. GitHub still runs this file
+# itself from main. See docs/superpowers/specs/2026-12-17-hot-games-design.md.
+on:
+  workflow_run:
+    workflows: ["Fetch Thing IDs"]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: fetch-hot-games
+  cancel-in-progress: false
+
+jobs:
+  fetch-hot-games:
+    name: Fetch Hot Games
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Choose release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG="$(gh release view --json tagName --jq .tagName)"
+          if ! [[ "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Not a release tag: '${TAG}'. This job only runs releases."
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Hot games release: **${TAG}**" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout the release
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+
+      # Between merging this workflow and the next release, the latest release has
+      # no job to run. Skip quietly rather than fail every morning until then.
+      - name: Check the release has the job
+        id: job
+        run: |
+          if [ -f src/pipeline/fetch_hot_games.py ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::${{ steps.release.outputs.tag }} has no fetch_hot_games job yet; skipping until a release includes it."
+            echo "Skipped: ${{ steps.release.outputs.tag }} predates the hot-games job." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Google Cloud Auth
+        if: steps.job.outputs.present == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY_BGG_DW }}
+
+      - name: Set up Cloud SDK
+        if: steps.job.outputs.present == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Set up uv
+        if: steps.job.outputs.present == 'true'
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        if: steps.job.outputs.present == 'true'
+        run: uv sync
+
+      - name: Fetch hot games
+        if: steps.job.outputs.present == 'true'
+        env:
+          BGG_API_TOKEN: ${{ secrets.BGG_API_TOKEN }}
+        run: uv run python -m src.pipeline.fetch_hot_games
+
+      - name: Write job summary
+        if: steps.job.outputs.present == 'true'
+        run: |
+          {
+            echo "## Hot games: today's top 10"
+            echo ""
+            echo '```'
+            bq query --nouse_legacy_sql --format=pretty \
+              "SELECT rank, name, year_published FROM \`bgg-data-warehouse.raw.hot_games\`
+               WHERE fetch_timestamp = (SELECT MAX(fetch_timestamp) FROM \`bgg-data-warehouse.raw.hot_games\`
+                                        WHERE DATE(fetch_timestamp) = CURRENT_DATE())
+               ORDER BY rank LIMIT 10"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

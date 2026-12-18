@@ -37,10 +37,17 @@ def check_credentials():
         pytest.skip(f"Credentials file not found: {creds_path}")
 
 
-# Mirrors config/bigquery.yaml: half-open [min_age_years, max_age_years).
+# Mirrors config/bigquery.yaml. Ages and users_rated are half-open
+# [min, max); each game takes the first interval it matches.
 INTERVALS = [
     {"name": "future", "max_age_years": 0, "refresh_days": 7},
-    {"name": "recent", "min_age_years": 0, "max_age_years": 3, "refresh_days": 7},
+    {"name": "current", "min_age_years": 0, "max_age_years": 1, "refresh_days": 7},
+    {"name": "recent", "min_age_years": 1, "max_age_years": 3,
+     "min_users_rated": 25, "refresh_days": 7},
+    {"name": "recent_quiet", "min_age_years": 1, "max_age_years": 3,
+     "max_users_rated": 25, "refresh_days": 30},
+    {"name": "popular_1000", "min_users_rated": 1000, "refresh_days": 7},
+    {"name": "popular_100", "min_users_rated": 100, "refresh_days": 14},
     {"name": "established", "min_age_years": 3, "max_age_years": 6, "refresh_days": 60},
     {"name": "classic", "min_age_years": 6, "max_age_years": 11, "refresh_days": 180},
     {"name": "vintage", "min_age_years": 11, "refresh_days": 365},
@@ -148,47 +155,88 @@ class TestResponseRefresherUnit:
                     logger.info("Dry run mode test passed")
 
 
+def _first_match(year, users_rated, current_year=2026):
+    """Python mirror of the bucket CASE: the first interval a game matches."""
+    rated = users_rated or 0
+
+    def matches(interval):
+        if interval.get("year_published_null"):
+            if year is not None:
+                return False
+        elif "min_age_years" in interval or "max_age_years" in interval:
+            first, last = _year_bounds(interval, current_year)
+            if year is None:
+                return False
+            if (first is not None and year < first) or (last is not None and year > last):
+                return False
+        if "min_users_rated" in interval and rated < interval["min_users_rated"]:
+            return False
+        if "max_users_rated" in interval and rated >= interval["max_users_rated"]:
+            return False
+        return True
+
+    return next((i["name"] for i in INTERVALS if matches(i)), None)
+
+
 class TestBuckets:
-    """Bucket assignment by year_published (current year 2026)."""
+    """Bucket assignment by year_published and latest users_rated (current year 2026)."""
 
     def test_year_bounds_are_half_open_ages(self):
-        bounds = {i["name"]: _year_bounds(i, 2026) for i in INTERVALS if "year_published_null" not in i}
+        bounds = {
+            i["name"]: _year_bounds(i, 2026) for i in INTERVALS if "year_published_null" not in i
+        }
         assert bounds == {
             "future": (2027, None),
-            "recent": (2024, 2026),
+            "current": (2026, 2026),
+            "recent": (2024, 2025),
+            "recent_quiet": (2024, 2025),
+            "popular_1000": (None, None),
+            "popular_100": (None, None),
             "established": (2021, 2023),
             "classic": (2016, 2020),
             "vintage": (None, 2015),
         }
 
-    @pytest.mark.parametrize("year, bucket", [
-        (2030, "future"), (2027, "future"),
-        (2026, "recent"), (2024, "recent"),
-        (2023, "established"), (2021, "established"),
-        (2020, "classic"), (2016, "classic"),
-        (2015, "vintage"), (-3000, "vintage"),
-        (None, "unpublished"),
+    @pytest.mark.parametrize("year, users_rated, bucket", [
+        # New and upcoming games stay weekly whatever their ratings: they may surge.
+        (2030, 0, "future"), (2027, 5000, "future"),
+        (2026, 0, "current"), (2026, 5000, "current"),
+        # The previous 2 years: weekly from 25 ratings, monthly under.
+        (2025, 25, "recent"), (2024, 10000, "recent"),
+        (2025, 24, "recent_quiet"), (2024, 0, "recent_quiet"), (2024, None, "recent_quiet"),
+        # Older games by popularity, publication year or not: weekly from 1,000
+        # ratings, every 2 weeks from 100.
+        (2023, 1000, "popular_1000"), (1995, 50000, "popular_1000"),
+        (None, 2000, "popular_1000"),
+        (2023, 999, "popular_100"), (-3000, 100, "popular_100"), (None, 100, "popular_100"),
+        # Everything else by age, as before.
+        (2023, 99, "established"), (2021, 0, "established"),
+        (2020, 99, "classic"), (2016, None, "classic"),
+        (2015, 99, "vintage"), (-3000, 0, "vintage"),
+        (None, 99, "unpublished"), (None, None, "unpublished"),
     ])
-    def test_every_year_lands_in_one_bucket(self, year, bucket):
-        def matches(interval):
-            if interval.get("year_published_null"):
-                return year is None
-            first, last = _year_bounds(interval, 2026)
-            return year is not None and (first is None or year >= first) and (last is None or year <= last)
-
-        assert [i["name"] for i in INTERVALS if matches(i)] == [bucket]
+    def test_each_game_takes_its_first_matching_bucket(self, year, users_rated, bucket):
+        assert _first_match(year, users_rated) == bucket
 
     def test_case_sql_follows_config_order(self):
         sql = _bucket_case_sql(INTERVALS, 2026)
         whens = [line.strip() for line in sql.splitlines() if "THEN '" in line]
         assert whens == [
             "WHEN year_published >= 2027 THEN 'future'",
-            "WHEN year_published BETWEEN 2024 AND 2026 THEN 'recent'",
+            "WHEN year_published BETWEEN 2026 AND 2026 THEN 'current'",
+            "WHEN year_published BETWEEN 2024 AND 2025"
+            " AND COALESCE(users_rated, 0) >= 25 THEN 'recent'",
+            "WHEN year_published BETWEEN 2024 AND 2025"
+            " AND COALESCE(users_rated, 0) < 25 THEN 'recent_quiet'",
+            "WHEN COALESCE(users_rated, 0) >= 1000 THEN 'popular_1000'",
+            "WHEN COALESCE(users_rated, 0) >= 100 THEN 'popular_100'",
             "WHEN year_published BETWEEN 2021 AND 2023 THEN 'established'",
             "WHEN year_published BETWEEN 2016 AND 2020 THEN 'classic'",
             "WHEN year_published <= 2015 THEN 'vintage'",
             "WHEN year_published IS NULL THEN 'unpublished'",
         ]
+        assert "WHEN COALESCE(users_rated, 0) >= 1000 THEN 7" in sql
+        assert "WHEN COALESCE(users_rated, 0) >= 100 THEN 14" in sql
         assert "WHEN year_published BETWEEN 2021 AND 2023 THEN 60" in sql
 
 
@@ -213,6 +261,14 @@ class TestSelection:
         order_by = select[select.index("ORDER BY"):]
         assert order_by.index("last_fetch_timestamp IS NULL DESC") < order_by.index("overdue_ratio DESC")
         assert "year_published DESC" not in select
+
+    def test_buckets_use_each_games_latest_year_and_users_rated(self, refresher):
+        refresher.get_games_to_refresh()
+        (select,) = [q for q in self._queries(refresher) if "ORDER BY" in q]
+        # core.games holds one row per download: one row per game, latest year and ratings.
+        assert "MAX_BY(year_published, load_timestamp) AS year_published" in select
+        assert "MAX_BY(users_rated, load_timestamp) AS users_rated" in select
+        assert "GROUP BY game_id" in select
 
     def test_counts_are_grouped_by_bucket(self, refresher):
         counts = refresher.count_games_needing_refresh()
@@ -244,7 +300,7 @@ class TestResponseRefresherIntegration:
 
     def test_config_loading(self, refresher):
         """Test that refresh policy configuration loads correctly."""
-        assert refresher.batch_size == 5000
+        assert refresher.batch_size == 6000
         assert [
             {k: v for k, v in i.items() if k != "description"}
             for i in refresher.refresh_intervals
