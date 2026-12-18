@@ -123,6 +123,9 @@ weaknesses:
    files.
 4. **One bad response stopped the whole daily chain.** The checks now run last.
 
+With the fixes in, a normal dev run (50400667641) succeeded with all three checks passing, and
+the comparison with `core` gave the same counts as before in every table.
+
 Known and left alone:
 
 - A run after more than 7 days without one loads everything in the gap, but the checks only
