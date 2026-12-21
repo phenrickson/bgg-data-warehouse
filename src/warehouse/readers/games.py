@@ -209,7 +209,7 @@ def _similar_all_profiles(
 ) -> dict[str, list[dict[str, Any]]]:
     """Every profile's precomputed neighbour list for one game, keyed by profile name.
 
-    One lookup on ``game_neighbors`` (clustered ``profile, game_id``) with no ``profile``
+    One lookup on ``game_neighbors`` (partitioned by ``game_id``) with no ``profile``
     filter — at most three rows. A profile with no row for this game (``sicko`` below its
     30-rating floor, ``recommender`` for the rare unrated game) maps to ``[]``, so the
     key set is always the full :data:`PROFILE_NAMES` and the caller never ``KeyError``s.
