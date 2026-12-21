@@ -96,14 +96,11 @@ PRs 1 and 2 can share a release, which saves one full Dataform and ML run.
 
 ---
 
-### Task 0: Two checks on the live project
+### Task 0: Two checks on the live project (done 2026-12-21)
 
-- [ ] **Step 1 (Ask first):** Is there already a default database?
-  `gcloud firestore databases list --project=bgg-data-warehouse`
-  Expected: none. **If there is one, stop and tell Phil**: a project has one free database, and its location can't be changed.
-- [ ] **Step 2 (Ask first):** Can the CI account create one?
-  `gcloud projects get-iam-policy bgg-data-warehouse --flatten="bindings[].members" --filter="bindings.members:bgg-data-warehouse@bgg-data-warehouse.iam.gserviceaccount.com" --format="value(bindings.role)"`
-  Expected: `roles/editor`, `roles/owner` or `roles/datastore.owner`. If none is listed, add `roles/datastore.owner` for that account to `firestore.tf` in Task 2 and make the database depend on it.
+- **No database.** The Firestore API has never been enabled on `bgg-data-warehouse`, so the free default database is unused.
+- **Terraform can create it.** `GCP_SA_KEY_BGG_DW` was set at 17:52 on 2026-01-05, a minute after `terraform-admin`'s only key was created, and `terraform-admin` is a project owner. Every workflow runs as that account, not as `bgg-data-warehouse@`, whose roles cover only BigQuery, Cloud Run, Storage, Dataform and Artifact Registry. `iam.tf` and `viewer.tf` describe the CI identity as `bgg-data-warehouse@`; that's out of date, and out of scope here.
+- **Who needs a grant:** only the API. It runs as `bgg-data-warehouse@` on Cloud Run. The sync job already has access as `terraform-admin`.
 
 ---
 
@@ -199,7 +196,7 @@ def test_nan_and_infinity_become_null():
   - `google_project_service` for `firestore.googleapis.com`, `disable_on_destroy = false`.
   - `google_firestore_database`: `name = "(default)"`, `location_id = var.region`, `type = "FIRESTORE_NATIVE"`, `delete_protection_state = "DELETE_PROTECTION_ENABLED"`, `deletion_policy = "ABANDON"`. No backups or point-in-time recovery: they cost money and the sync can rebuild everything.
   - `google_firestore_field` with `index_config {}`, `for_each` over `document`, `similar`, `embedding_version`, `synced_at`, collection `games`. This has to exist before the first sync.
-  - `google_project_iam_member`: `roles/datastore.user` for `google_service_account.bgg_pipeline`. The Actions job and the API both run as that account, so one grant covers both.
+  - `google_project_iam_member`: `roles/datastore.user` for `google_service_account.bgg_pipeline`, the API's runtime account. The sync job runs as `terraform-admin`, an owner, so it needs no grant (Task 0).
 
   `raw.game_syncs` in `bigquery.tf`, following `raw_hot_games`: day partitions on `synced_at`, clustered on `game_id`.
 
