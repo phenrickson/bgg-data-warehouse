@@ -4,7 +4,7 @@
 
 **Goal:** `GET /games/{id}` answers from one Firestore read instead of BigQuery, at no monthly cost at today's size.
 
-**Architecture:** After Dataform's `publish` piece, a Python job copies each game whose contents changed from `analytics.game_profile` and `analytics.game_neighbors` into Firestore. The API reads that record when a setting says so, and asks BigQuery when there is no record or Firestore fails. `game_neighbors` is partitioned first, so that fallback is cheap.
+**Architecture:** After Dataform's `publish` piece, a Python job syncs to Firestore each game whose contents changed in `analytics.game_profile` or `analytics.game_neighbors`. The API reads that record when a setting says so, and asks BigQuery when there is no record or Firestore fails. `game_neighbors` is partitioned first, so that fallback is cheap.
 
 **Tech Stack:** Dataform, Terraform (google provider 5.x), Python 3.12, `google-cloud-firestore`, FastAPI, GitHub Actions.
 
@@ -25,12 +25,12 @@ Firestore Standard edition, `us-central1` (Iowa), the API's region. Read on 2026
 
 | Expected cost | |
 |---|---|
-| First copy, about 144,000 records | $0.11, once |
-| Daily copy, under 10,000 writes | $0 |
+| First sync, about 144,000 records | $0.11, once |
+| Daily sync, under 10,000 writes | $0 |
 | Game pages, up to 50,000 a day | $0 |
 | 200,000 game pages a day | $1.35 a month |
-| Storage | $0 under 1 GiB; $0.15 a month at 2 GiB. Measured after the first copy |
-| BigQuery read by the copy, about 15 GB a month | $0 within the free 1 TiB, otherwise about $0.09 |
+| Storage | $0 under 1 GiB; $0.15 a month at 2 GiB. Measured after the first sync |
+| BigQuery read by the sync, about 15 GB a month | $0 within the free 1 TiB, otherwise about $0.09 |
 | A retrain or the core rebuild, rewriting everything | $0.11 each time |
 | **Worst case:** a fault rewrites every record every day | $3.35 a month |
 
@@ -44,7 +44,7 @@ Nothing here waits for it, and it doesn't need to wait for this.
 
 - **Models:** it doesn't touch `game_neighbors` or `game_profile`. It adds ID columns to `games_features`, but `game_profile` lists its columns, so they don't reach the records.
 - **Daily writes:** it rebuilds `games_features` whole every day. That doesn't cause daily rewrites, because its lists are in a fixed order and `last_updated` still changes only when a game is downloaded.
-- **Its cutover** reorders lists and renames people and publishers, so expect one near-full copy: $0.11.
+- **Its cutover** reorders lists and renames people and publishers, so expect one near-full sync: $0.11.
 - **One merge conflict, in `dataform.yml`.** #194 adds "Run the checks" straight after "Notify viewer", which Task 4 moves to its own job. Whoever merges second keeps the checks as the last step of the `dataform` job, and drops "Notify viewer (catalog artifact)" from the step names in #194's `test_the_checks_run_after_the_rest_of_the_pipeline_has_started`.
 
 ## Delivery
@@ -53,13 +53,13 @@ Nothing here waits for it, and it doesn't need to wait for this.
 |---|---|---|---|
 | Plan | `docs/game-data-serving-plan` | This plan | Nothing to deploy |
 | 1 | `feat/game-data-serving` | Task 1 | With the next release |
-| 2 | `feat/firestore-copy` | Tasks 2 to 4 | Terraform on merge; the job with the next release |
+| 2 | `feat/firestore-sync` | Tasks 2 to 4 | Terraform on merge; the job with the next release |
 | 3 | `feat/firestore-read` | Tasks 5 and 6 | API on merge, still reading BigQuery |
 | none | | Task 7: compare, then switch on | One repository variable |
 
 PRs 1 and 2 can share a release, which saves one full Dataform and ML run.
 
-**The release gate:** the copy job runs from the latest release tag, like the hot-games job, so it adds nothing outside the gate. Terraform, workflow files and the API keep their existing triggers.
+**The release gate:** the sync job runs from the latest release tag, like the hot-games job, so it adds nothing outside the gate. Terraform, workflow files and the API keep their existing triggers.
 
 ## Global Constraints
 
@@ -75,10 +75,10 @@ PRs 1 and 2 can share a release, which saves one full Dataform and ML run.
 
 ## Review Focus
 
-1. **A game added since the last copy** has no record: the page still works, from BigQuery (Task 5).
+1. **A game added since the last sync** has no record: the page still works, from BigQuery (Task 5).
 2. **A record that can't be read** (broken JSON, missing field): the same fallback, not a 500 (Task 5).
-3. **One game with a NaN prediction** must not stop the copy for every other game (Task 2).
-4. **The copy runs while `game_neighbors` is half built**: it stops before writing anything (Task 3).
+3. **One game with a NaN prediction** must not stop the sync for every other game (Task 2).
+4. **The sync runs while `game_neighbors` is half built**: it stops before writing anything (Task 3).
 5. **A game that exists nowhere** is still a 404 with Firestore on (Task 5).
 
 ## Files
@@ -87,11 +87,11 @@ PRs 1 and 2 can share a release, which saves one full Dataform and ML run.
 |---|---|
 | `definitions/game_neighbors.sqlx` | Adds the partitions |
 | `terraform/firestore.tf` | API, database, index settings, permission |
-| `terraform/bigquery.tf`, `terraform/schemas/raw_game_copies.json` | `raw.game_copies`: what was copied, and when |
+| `terraform/bigquery.tf`, `terraform/schemas/raw_game_syncs.json` | `raw.game_syncs`: what was synced, and when |
 | `src/warehouse/readers/games.py` | `shape_document` pulled out of `get_game`, for the job to share |
 | `src/warehouse/game_documents.py` | The record: encode, decode, read, and choose the source |
-| `src/pipeline/copy_games.py` | The copy job |
-| `.github/workflows/copy_games.yml` | Runs the job from the latest release; called by `dataform.yml`, or by hand |
+| `src/pipeline/sync_games.py` | The sync job |
+| `.github/workflows/sync_games.yml` | Runs the job from the latest release; called by `dataform.yml`, or by hand |
 | `scripts/compare_game_sources.py` | Compares the two sources |
 
 ---
@@ -143,14 +143,14 @@ def test_game_neighbors_is_partitioned_like_game_profile():
 
 ### Task 2: Database, tracking table and record format
 
-**Files:** Create `terraform/firestore.tf`, `terraform/schemas/raw_game_copies.json`, `src/warehouse/game_documents.py`, `tests/test_game_documents.py`. Modify `terraform/bigquery.tf`, `src/warehouse/readers/games.py`, `pyproject.toml`, `uv.lock`.
+**Files:** Create `terraform/firestore.tf`, `terraform/schemas/raw_game_syncs.json`, `src/warehouse/game_documents.py`, `tests/test_game_documents.py`. Modify `terraform/bigquery.tf`, `src/warehouse/readers/games.py`, `pyproject.toml`, `uv.lock`.
 
 **Interfaces (produces):**
 
 - `games.shape_document(row: dict) -> dict`: `get_game`'s result without `similar` and `similar_profiles`.
 - `game_documents.COLLECTION = "games"`
 - `game_documents.get_firestore_client() -> firestore.Client`, cached
-- `game_documents.encode_record(document: dict, similar_profiles: dict[str, list[dict]], copied_at: datetime) -> dict`
+- `game_documents.encode_record(document: dict, similar_profiles: dict[str, list[dict]], synced_at: datetime) -> dict`
 - `game_documents.decode_record(record: dict, profile: str) -> dict`
 
 - [ ] **Step 1:** `uv add "google-cloud-firestore>=2.21.0"`. A trial run also raised `google-api-core`, `grpcio`, `protobuf` (6.31 to 6.33) and `requests`. No other existing package should change. The client added about 0.1 s of import time on a warm disk (0.5 s cold), so the API can use it too.
@@ -169,10 +169,10 @@ DOC = {"game_id": 13, "features": {"name": "Catan", "load_timestamp": STAMP},
 
 def test_record_fields():
     record = encode_record(DOC, LISTS, STAMP)
-    assert set(record) == {"document", "similar", "embedding_version", "copied_at"}
+    assert set(record) == {"document", "similar", "embedding_version", "synced_at"}
     assert json.loads(record["similar"]) == {
         "similar": [{"game_id": 21, "distance": 0.11}], "recommender": [], "sicko": []}
-    assert record["embedding_version"] == 6 and record["copied_at"] == STAMP
+    assert record["embedding_version"] == 6 and record["synced_at"] == STAMP
 
 
 def test_round_trip_is_the_api_response_without_similar_names():
@@ -197,34 +197,34 @@ def test_nan_and_infinity_become_null():
 - [ ] **Step 4:** Implement. `document` and `similar` are both JSON text: smaller than nested Firestore values, and nothing searches them. Existing `get_game` tests must pass unchanged after `shape_document` is pulled out.
 - [ ] **Step 5: Terraform.** `firestore.tf`:
   - `google_project_service` for `firestore.googleapis.com`, `disable_on_destroy = false`.
-  - `google_firestore_database`: `name = "(default)"`, `location_id = var.region`, `type = "FIRESTORE_NATIVE"`, `delete_protection_state = "DELETE_PROTECTION_ENABLED"`, `deletion_policy = "ABANDON"`. No backups or point-in-time recovery: they cost money and the copy can rebuild everything.
-  - `google_firestore_field` with `index_config {}`, `for_each` over `document`, `similar`, `embedding_version`, `copied_at`, collection `games`. This has to exist before the first copy.
+  - `google_firestore_database`: `name = "(default)"`, `location_id = var.region`, `type = "FIRESTORE_NATIVE"`, `delete_protection_state = "DELETE_PROTECTION_ENABLED"`, `deletion_policy = "ABANDON"`. No backups or point-in-time recovery: they cost money and the sync can rebuild everything.
+  - `google_firestore_field` with `index_config {}`, `for_each` over `document`, `similar`, `embedding_version`, `synced_at`, collection `games`. This has to exist before the first sync.
   - `google_project_iam_member`: `roles/datastore.user` for `google_service_account.bgg_pipeline`. The Actions job and the API both run as that account, so one grant covers both.
 
-  `raw.game_copies` in `bigquery.tf`, following `raw_hot_games`: day partitions on `copied_at`, clustered on `game_id`.
+  `raw.game_syncs` in `bigquery.tf`, following `raw_hot_games`: day partitions on `synced_at`, clustered on `game_id`.
 
 | Column | Type | Meaning |
 |---|---|---|
-| `copied_at` | TIMESTAMP, required | When the record was written or deleted |
+| `synced_at` | TIMESTAMP, required | When the record was written or deleted |
 | `game_id` | INTEGER, required | |
-| `fingerprint` | INTEGER | Of the contents copied; null means the record was deleted |
+| `fingerprint` | INTEGER | Of the contents synced; null means the record was deleted |
 | `similar_lists` | INTEGER | Rows the game had in `game_neighbors` (0 to 3) |
 
   Rows are only added. The latest row per game is what Firestore holds, and rows per day are the write counts.
 - [ ] **Step 6:** Run the suite and `terraform fmt -check`. Commit `feat(firestore): add the database and the game record`. Push.
 
-### Task 3: The copy job
+### Task 3: The sync job
 
-**Files:** Create `src/pipeline/copy_games.py`, `tests/test_copy_games.py`.
+**Files:** Create `src/pipeline/sync_games.py`, `tests/test_sync_games.py`.
 
 **Interfaces:**
 
 - Consumes: Task 2's functions; `games.PROFILE_NAMES`.
-- Produces: `run(bq, fs, now: datetime, full: bool = False) -> CopyResult` with `written`, `deleted`, `records`, `expected`; `python -m src.pipeline.copy_games [--full]`; `CopyRefused(RuntimeError)`.
+- Produces: `run(bq, fs, now: datetime, full: bool = False) -> SyncResult` with `written`, `deleted`, `records`, `expected`; `python -m src.pipeline.sync_games [--full]`; `SyncRefused(RuntimeError)`.
 
 **How it works:**
 
-1. **Guard.** Row counts come from table metadata, which is free. Raise `CopyRefused` if `game_profile` or `game_neighbors` is empty, or has fewer than 90% of the rows at the last copy (games with a fingerprint, and the sum of `similar_lists`). With no earlier copy, only the empty check applies.
+1. **Guard.** Row counts come from table metadata, which is free. Raise `SyncRefused` if `game_profile` or `game_neighbors` is empty, or has fewer than 90% of the rows at the last sync (games with a fingerprint, and the sum of `similar_lists`). With no earlier sync, only the empty check applies.
 2. **Find changes** in one query. The fingerprint is worked out in BigQuery, so only changed games are downloaded:
 
 ```sql
@@ -240,18 +240,18 @@ games AS (
     FARM_FINGERPRINT(CONCAT(@format, TO_JSON_STRING(p), TO_JSON_STRING(l.lists))) AS fingerprint
   FROM game_profile p LEFT JOIN lists l USING (game_id)
 ),
-copied AS (
-  SELECT game_id, fingerprint FROM raw.game_copies
-  QUALIFY ROW_NUMBER() OVER (PARTITION BY game_id ORDER BY copied_at DESC) = 1
+synced AS (
+  SELECT game_id, fingerprint FROM raw.game_syncs
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY game_id ORDER BY synced_at DESC) = 1
 )
-SELECT g.* FROM games g LEFT JOIN copied c ON c.game_id = g.profile_row.game_id
+SELECT g.* FROM games g LEFT JOIN synced c ON c.game_id = g.profile_row.game_id
 WHERE @full OR c.fingerprint IS NULL OR c.fingerprint != g.fingerprint
 ```
 
    `@format` is a constant, `RECORD_FORMAT = "1"`. Raising it when the record's shape changes rewrites every record.
 3. **Write** in batches of 250 with `client.batch()`; each batch is all or nothing. Save tracking rows every 20 batches with a load job (free), and in a `finally`, for committed batches only.
 4. **Delete** records whose latest tracking row has a fingerprint and whose game has left `game_profile`; save rows with a null fingerprint.
-5. **Check.** The collection's `count()` must equal `game_profile`'s row count, and up to 20 of the records just written must read back equal. `main` exits 1 if either fails, or on `CopyRefused`.
+5. **Check.** The collection's `count()` must equal `game_profile`'s row count, and up to 20 of the records just written must read back equal. `main` exits 1 if either fails, or on `SyncRefused`.
 6. **Report** written, deleted and total records in the log and `GITHUB_STEP_SUMMARY`.
 
 `--full` rewrites everything, and also deletes any record in Firestore that isn't in `game_profile` (about $0.14 in all). It skips the 90% check but never the empty check. It's the repair for a count that doesn't match, and the way through a real drop of over 10%.
@@ -263,62 +263,62 @@ WHERE @full OR c.fingerprint IS NULL OR c.fingerprint != g.fingerprint
 | `test_writes_changed_games_and_saves_their_fingerprints` | two changed rows give documents `"13"` and `"21"`, and two tracking rows with their fingerprints |
 | `test_nothing_changed_writes_nothing` | no batch committed, no load job, exit 0 |
 | `test_deletes_games_no_longer_in_game_profile` | the document is deleted and a null-fingerprint row saved |
-| `test_refuses_empty_tables` | for each table in turn, `CopyRefused` and no writes, also with `full=True` |
-| `test_refuses_a_ten_percent_drop` | last copy 1,000: 899 refuses and 900 runs. Same for `game_neighbors`. `full=True` runs at 899 |
-| `test_first_copy_has_nothing_to_compare_with` | an empty tracking table: runs |
+| `test_refuses_empty_tables` | for each table in turn, `SyncRefused` and no writes, also with `full=True` |
+| `test_refuses_a_ten_percent_drop` | last sync 1,000: 899 refuses and 900 runs. Same for `game_neighbors`. `full=True` runs at 899 |
+| `test_first_sync_has_nothing_to_compare_with` | an empty tracking table: runs |
 | `test_a_failed_batch_keeps_what_was_committed` | the third batch raises: tracking rows for exactly the first 500 games, and the error comes out |
 | `test_count_mismatch_fails` | `count()` returns one fewer: `main` exits 1 |
 | `test_sample_mismatch_fails` | a changed read-back: `main` exits 1 |
 | `test_full_removes_strays` | a record in neither table is deleted |
-| `test_tracking_schema_matches_terraform` | the Python schema equals `raw_game_copies.json` |
+| `test_tracking_schema_matches_terraform` | the Python schema equals `raw_game_syncs.json` |
 
 - [ ] **Step 2:** Run them. Expected: FAIL, no such module.
 - [ ] **Step 3:** Implement, following `fetch_hot_games.py` for layout and logging.
 - [ ] **Step 4:** Run the suite. Expected: PASS.
-- [ ] **Step 5 (Ask first):** Dry-run the change query on live tables, without `copied`, which doesn't exist yet. Expected: it's valid SQL and reads about 0.5 GB. Record the figure.
-- [ ] **Step 6:** Commit `feat(firestore): copy changed games to Firestore`. Push.
+- [ ] **Step 5 (Ask first):** Dry-run the change query on live tables, without `synced`, which doesn't exist yet. Expected: it's valid SQL and reads about 0.5 GB. Record the figure.
+- [ ] **Step 6:** Commit `feat(firestore): sync changed games to Firestore`. Push.
 
 ### Task 4: Run it after publish
 
-**Files:** Create `.github/workflows/copy_games.yml`, `tests/test_copy_games_workflow.py`. Modify `.github/workflows/dataform.yml`, `tests/test_dataform_workflow.py`, `README.md`, `CLAUDE.md`.
+**Files:** Create `.github/workflows/sync_games.yml`, `tests/test_sync_games_workflow.py`. Modify `.github/workflows/dataform.yml`, `tests/test_dataform_workflow.py`, `README.md`, `CLAUDE.md`.
 
-**`copy_games.yml`:** triggers `workflow_call`, and `workflow_dispatch` with a boolean `full` (default false). One job, with `timeout-minutes: 30` and concurrency group `copy-games`. Copy `fetch_hot_games.yml`'s steps: choose the latest release, check it out, skip with a notice if that release has no `src/pipeline/copy_games.py`, authenticate, `uv sync`, run the job.
+**`sync_games.yml`:** triggers `workflow_call`, and `workflow_dispatch` with a boolean `full` (default false). One job, with `timeout-minutes: 30` and concurrency group `sync-games`. Copy `fetch_hot_games.yml`'s steps: choose the latest release, check it out, skip with a notice if that release has no `src/pipeline/sync_games.py`, authenticate, `uv sync`, run the job.
 
 **`dataform.yml`:**
 
 - The `dataform` job also outputs `invocation_state` and `piece` (the piece step's `tag`).
-- New job `copy-games`: `needs: dataform`, `uses: ./.github/workflows/copy_games.yml`, `secrets: inherit`. It runs when the invocation is `SUCCEEDED`, the piece is `publish` and the ref is `main`. A `full` run doesn't copy, because it sets off the ML run and then `publish`.
-- New job `notify-viewer`: `needs: [dataform, copy-games]`. Move the existing "Notify viewer (catalog artifact)" step and its comments here with the same conditions, plus `!cancelled()`, so a failed copy doesn't hold it up.
+- New job `sync-games`: `needs: dataform`, `uses: ./.github/workflows/sync_games.yml`, `secrets: inherit`. It runs when the invocation is `SUCCEEDED`, the piece is `publish` and the ref is `main`. A `full` run doesn't sync, because it sets off the ML run and then `publish`.
+- New job `notify-viewer`: `needs: [dataform, sync-games]`. Move the existing "Notify viewer (catalog artifact)" step and its comments here with the same conditions, plus `!cancelled()`, so a failed sync doesn't hold it up.
 
-A failed copy turns the run red, and the pipeline page will show "Dataform · publish failed" that day although the tables were built. The red run links to the failed job, so the page doesn't need changing.
+A failed sync turns the run red, and the pipeline page will show "Dataform · publish failed" that day although the tables were built. The red run links to the failed job, so the page doesn't need changing.
 
-- [ ] **Step 1: Write the failing tests.** For `copy_games.yml`, mirror `test_fetch_hot_games_workflow.py`: runs the release and not `main`, skips on an older release, passes `--full` only when asked. For `dataform.yml`:
+- [ ] **Step 1: Write the failing tests.** For `sync_games.yml`, mirror `test_fetch_hot_games_workflow.py`: runs the release and not `main`, skips on an older release, passes `--full` only when asked. For `dataform.yml`:
 
 ```python
 JOBS = WF["jobs"]
 
 
-def test_games_are_copied_after_publish_only():
-    job = JOBS["copy-games"]
+def test_games_are_synced_after_publish_only():
+    job = JOBS["sync-games"]
     assert job["needs"] == "dataform"
-    assert job["uses"] == "./.github/workflows/copy_games.yml"
+    assert job["uses"] == "./.github/workflows/sync_games.yml"
     assert "needs.dataform.outputs.invocation_state == 'SUCCEEDED'" in job["if"]
     assert "needs.dataform.outputs.piece == 'publish'" in job["if"]
 
 
-def test_the_viewer_hears_after_the_copy_even_if_it_failed():
+def test_the_viewer_hears_after_the_sync_even_if_it_failed():
     job = JOBS["notify-viewer"]
-    assert set(job["needs"]) == {"dataform", "copy-games"}
+    assert set(job["needs"]) == {"dataform", "sync-games"}
     assert "!cancelled()" in job["if"]
     assert "github.event.action == 'ml_complete'" in job["if"]
-    assert "success()" not in job["if"] and "needs.copy-games" not in job["if"]
+    assert "success()" not in job["if"] and "needs.sync-games" not in job["if"]
 ```
 
 - [ ] **Step 2:** Run them. Expected: FAIL. **Step 3:** Implement. **Step 4:** Run the suite. Expected: PASS.
-- [ ] **Step 5:** Add the workflow to the README's table and the copy job to `CLAUDE.md`'s release-gate table (gated: yes).
-- [ ] **Step 6:** Commit `feat(firestore): copy games after each publish`. Push, open the PR, and check that its Terraform plan only **adds**: API, database, four field settings, one permission, one table.
+- [ ] **Step 5:** Add the workflow to the README's table and the sync job to `CLAUDE.md`'s release-gate table (gated: yes).
+- [ ] **Step 6:** Commit `feat(firestore): sync games after each publish`. Push, open the PR, and check that its Terraform plan only **adds**: API, database, four field settings, one permission, one table.
 - [ ] **Step 7:** Phil merges. Confirm the Terraform run applied cleanly **before** he merges the release PR.
-- [ ] **Step 8 (Ask first):** After the release and the next publish, check the first copy: about 144,000 written, counts equal, run green, and how long it took. Look up storage in the console and write the real figures into the cost section.
+- [ ] **Step 8 (Ask first):** After the release and the next publish, check the first sync: about 144,000 written, counts equal, run green, and how long it took. Look up storage in the console and write the real figures into the cost section.
 
 If the second day writes over 20,000 records, stop and find the field that changes before going on.
 
@@ -373,10 +373,10 @@ It picks 1,000 games: the 400 most rated, 400 random games with under 30 ratings
 
 Checks 1 to 6 are the spec's. Every step here touches live resources: **ask first**.
 
-- [ ] **1. Every game has a record.** The latest copy run is green, which means the counts matched.
-- [ ] **2. Same answers.** Run `compare_game_sources.py` soon after a copy. Expected: 1,000 compared, 0 differences.
-- [ ] **3. Seven good days.** Seven daily copies in a row succeeded. Record each day's writes:
-  `SELECT DATE(copied_at) AS day, COUNTIF(fingerprint IS NOT NULL) AS written, COUNTIF(fingerprint IS NULL) AS deleted FROM raw.game_copies GROUP BY day ORDER BY day`
+- [ ] **1. Every game has a record.** The latest sync run is green, which means the counts matched.
+- [ ] **2. Same answers.** Run `compare_game_sources.py` soon after a sync. Expected: 1,000 compared, 0 differences.
+- [ ] **3. Seven good days.** Seven daily syncs in a row succeeded. Record each day's writes:
+  `SELECT DATE(synced_at) AS day, COUNTIF(fingerprint IS NOT NULL) AS written, COUNTIF(fingerprint IS NULL) AS deleted FROM raw.game_syncs GROUP BY day ORDER BY day`
 - [ ] **4. Failures still give a page.** Run the API locally with `GAME_SOURCE=firestore` twice: once with the collection name changed locally to an empty one (every record missing), once with `FIRESTORE_EMULATOR_HOST=localhost:1` (connection blocked). Expected both times: a 200 for game 13 and the fallback in the log. Ask Phil to open a game page in the viewer against it. No live record is deleted.
 - [ ] **5. Similar games are all in the catalog.** Count distinct `similar.game_id` values in `game_neighbors` whose `games_features` row isn't in the catalog, using its rule: `users_rated >= 30 OR year_published >= EXTRACT(YEAR FROM CURRENT_DATE())`. Explain any.
 - [ ] **6. No slower.** The script's Firestore median is at or below its BigQuery median.
@@ -385,7 +385,7 @@ Checks 1 to 6 are the spec's. Every step here touches live resources: **ask firs
 
 **Going back:** `gh variable set GAME_SOURCE --body bigquery`, and run the same deploy.
 
-- [ ] **9. Write the handback** for the roadmap session: what shipped, the PRs, real costs against the table above (first copy, daily writes, storage, BigQuery read by the copy), and what sign-up can now rely on. Give it to Phil to paste.
+- [ ] **9. Write the handback** for the roadmap session: what shipped, the PRs, real costs against the table above (first sync, daily writes, storage, BigQuery read by the sync), and what sign-up can now rely on. Give it to Phil to paste.
 
 ## Not in this plan
 
