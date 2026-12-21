@@ -51,7 +51,8 @@ Nothing here waits for it, and it doesn't need to wait for this.
 
 | PR | Branch | Contents | Goes live |
 |---|---|---|---|
-| 1 | `feat/game-data-serving` | This plan, Task 1 | With the next release |
+| Plan | `docs/game-data-serving-plan` | This plan | Nothing to deploy |
+| 1 | `feat/game-data-serving` | Task 1 | With the next release |
 | 2 | `feat/firestore-copy` | Tasks 2 to 4 | Terraform on merge; the job with the next release |
 | 3 | `feat/firestore-read` | Tasks 5 and 6 | API on merge, still reading BigQuery |
 | none | | Task 7: compare, then switch on | One repository variable |
