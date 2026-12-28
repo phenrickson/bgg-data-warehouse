@@ -17,7 +17,9 @@ See docs/superpowers/plans/2026-12-21-game-data-serving.md.
 """
 
 import json
+import logging
 import math
+import os
 from datetime import date, datetime, time
 from decimal import Decimal
 from functools import lru_cache
@@ -26,8 +28,12 @@ from typing import Any
 from google.cloud import firestore
 
 from src.warehouse.bq import _cfg
+from src.warehouse.readers import games
+
+logger = logging.getLogger(__name__)
 
 COLLECTION = "games"
+READ_TIMEOUT = 2  # seconds; a slow read falls back to BigQuery rather than wait
 
 
 @lru_cache(maxsize=1)
@@ -90,3 +96,33 @@ def decode_record(record: dict[str, Any], profile: str) -> dict[str, Any]:
     document = json.loads(record["document"])
     lists = json.loads(record["similar"])
     return {**document, "similar": lists[profile], "similar_profiles": lists}
+
+
+def load_game(game_id: int, profile: str = "similar") -> dict[str, Any] | None:
+    """The ``/games/{id}`` response, from Firestore if ``GAME_SOURCE`` is ``firestore``.
+
+    Any other value, or none, reads BigQuery as before. With Firestore on, a missing or
+    unreadable record falls back to BigQuery and logs
+    ``game_document_fallback reason=missing|error game_id=<id>``, so a game added since
+    the last sync, or a Firestore outage, still gets its page. ``None`` means the game
+    is in neither. An unknown ``profile`` raises ``ValueError`` before anything is read.
+    """
+    games._check_profile(profile)
+    if os.environ.get("GAME_SOURCE") != "firestore":
+        return games.get_game(game_id, profile=profile)
+
+    try:
+        snap = (
+            get_firestore_client()
+            .collection(COLLECTION)
+            .document(str(game_id))
+            .get(timeout=READ_TIMEOUT, retry=None)
+        )
+        if snap.exists:
+            return decode_record(snap.to_dict(), profile)
+        logger.warning("game_document_fallback reason=missing game_id=%d", game_id)
+    except Exception as exc:  # any failure: the page still comes from BigQuery
+        logger.warning(
+            "game_document_fallback reason=error game_id=%d error=%r", game_id, exc
+        )
+    return games.get_game(game_id, profile=profile)

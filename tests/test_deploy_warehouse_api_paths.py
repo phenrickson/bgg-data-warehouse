@@ -70,3 +70,16 @@ def test_every_imported_module_triggers_a_deploy():
 
 def test_workflow_redeploys_when_it_changes():
     assert ".github/workflows/deploy-warehouse-api.yml" in _paths()
+
+
+def test_the_deploy_passes_the_game_source_setting():
+    """GAME_SOURCE comes from a repository variable, defaulting to bigquery at both ends."""
+    wf = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    step = next(s for s in wf["jobs"]["deploy"]["steps"] if s.get("name") == "Build and deploy (Cloud Build)")
+    assert step["env"]["GAME_SOURCE"] == "${{ vars.GAME_SOURCE || 'bigquery' }}"
+    assert '--substitutions=_GAME_SOURCE="${GAME_SOURCE}"' in step["run"]
+
+    build = yaml.safe_load((ROOT / "config/cloudbuild.warehouse-api.yaml").read_text(encoding="utf-8"))
+    assert build["substitutions"]["_GAME_SOURCE"] == "bigquery"
+    deploy_args = build["steps"][-1]["args"]
+    assert "--update-env-vars=GAME_SOURCE=${_GAME_SOURCE}" in deploy_args

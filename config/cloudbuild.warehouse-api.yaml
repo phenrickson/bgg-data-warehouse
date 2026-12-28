@@ -35,6 +35,13 @@ steps:
       - '--port=8080'
       # GitHub token for GET /monitoring/pipeline (Secret Manager; see terraform/warehouse_api.tf).
       - '--set-secrets=GH_TOKEN=warehouse-api-github-token:latest'
+      # Where /games/{id} reads from: bigquery or firestore. Set by the repository variable
+      # GAME_SOURCE through deploy-warehouse-api.yml. --update, not --set: it leaves any
+      # other variable on the service alone.
+      - '--update-env-vars=GAME_SOURCE=${_GAME_SOURCE}'
+
+substitutions:
+  _GAME_SOURCE: bigquery
 
 images:
   - 'gcr.io/$PROJECT_ID/bgg-warehouse-api:latest'
