@@ -1,0 +1,89 @@
+name: Sync Games to Firestore
+
+# Copies each changed game's record from BigQuery to Firestore, where the read API's
+# /games/{id} can read it in one lookup. dataform.yml calls this after a publish run
+# succeeds; run it by hand with `full` to rewrite every record (the repair when the
+# record count is wrong, or the way through a real drop in game_profile of over 10%).
+# The Python comes from the latest release tag, like dataform.yml compiles the latest
+# release: merging changes nothing until a release is cut. GitHub still runs this file
+# itself from main. See docs/superpowers/plans/2026-12-21-game-data-serving.md.
+on:
+  workflow_call:
+    inputs:
+      full:
+        description: 'Rewrite every record and delete any not in game_profile'
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Rewrite every record and delete any not in game_profile'
+        type: boolean
+        default: false
+
+jobs:
+  sync-games:
+    name: Sync Games to Firestore
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: sync-games
+      cancel-in-progress: false
+
+    steps:
+      - name: Choose release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG="$(gh release view --json tagName --jq .tagName)"
+          if ! [[ "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Not a release tag: '${TAG}'. This job only runs releases."
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Firestore sync release: **${TAG}**" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout the release
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+
+      # Between merging this workflow and the next release, the latest release has
+      # no job to run. Skip quietly rather than fail every day until then.
+      - name: Check the release has the job
+        id: job
+        run: |
+          if [ -f src/pipeline/sync_games.py ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::${{ steps.release.outputs.tag }} has no sync_games job yet; skipping until a release includes it."
+            echo "Skipped: ${{ steps.release.outputs.tag }} predates the Firestore sync." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Google Cloud Auth
+        if: steps.job.outputs.present == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY_BGG_DW }}
+
+      - name: Set up uv
+        if: steps.job.outputs.present == 'true'
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        if: steps.job.outputs.present == 'true'
+        run: uv sync
+
+      - name: Sync games to Firestore
+        if: steps.job.outputs.present == 'true'
+        env:
+          FULL: ${{ inputs.full }}
+        run: |
+          ARGS=""
+          if [ "${FULL}" == "true" ]; then ARGS="--full"; fi
+          uv run python -m src.pipeline.sync_games ${ARGS}

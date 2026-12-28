@@ -35,6 +35,7 @@ diagrams under [docs/architecture/diagrams/](docs/architecture/diagrams/).
 | `fetch_new_games` | Fetches API responses for unfetched IDs in `raw.thing_ids` and processes them into `core` tables. | After `Fetch Thing IDs` (or a `thing_ids_fetched` dispatch from the home box, if used). |
 | `refresh_old_games` | Re-fetches stale games based on a publication-year policy (see `config/bigquery.yaml`). | After `Run Fetch New Games` completes (any conclusion), so the daily chain runs Dataform once. |
 | `fetch_hot_games` | Fetches BGG's hot list (its top 50 board games right now) and appends it to `raw.hot_games`, building a daily history of what was trending. One request a day. | After `Fetch Thing IDs` (any conclusion), beside the daily chain: nothing waits on it. Runs the latest release, not `main`. See the [hot games spec](docs/superpowers/specs/2026-12-17-hot-games-design.md). |
+| `sync_games` | Copies each game that changed since the last sync from `analytics.game_profile` and `analytics.game_neighbors` to Firestore, one record per game, for the read API's `/games/{id}`. Records each write in `raw.game_syncs`. Refuses to run on an empty table or a drop of over 10%; `--full` rewrites every record. | After each successful Dataform publish run on `main`, as a job of `dataform.yml`, or manual. Runs the latest release, not `main`. See the [game data serving plan](docs/superpowers/plans/2026-12-21-game-data-serving.md). |
 | `fetch_games` | On-demand fetch/refresh of specific game IDs. | Manual `workflow_dispatch` with a comma-separated `game_ids` input. |
 
 ### Orchestration (GitHub Actions + `repository_dispatch`)
@@ -81,6 +82,7 @@ Key workflows in `.github/workflows/`:
 | `fetch_new_games.yml` | after `Fetch Thing IDs`, `repository_dispatch: thing_ids_fetched`, or manual |
 | `refresh.yml` | after `Run Fetch New Games` (any conclusion), or manual |
 | `fetch_hot_games.yml` | after `Fetch Thing IDs` (any conclusion), or manual. Runs the latest release, not `main` |
+| `sync_games.yml` | called by `dataform.yml` after a successful publish run, or manual (`full` input). Runs the latest release, not `main` |
 | `fetch_games.yml` | manual `workflow_dispatch` (`game_ids` input) |
 | `dataform.yml` | after `Run Refresh Old Games` or `Run Fetch Games`, `repository_dispatch` from the ML repo, a release that changes Dataform, or manual. Runs the latest release, not `main` |
 | `pipeline_status.yml` | daily `0 12 * * *`, or manual (`window_hours` input) |
@@ -92,7 +94,7 @@ Key workflows in `.github/workflows/`:
 
 | Dataset | Managed by | Contents |
 |---------|-----------|----------|
-| `raw` | pipeline code | `thing_ids`, `raw_responses`, `fetched_responses`, `processed_responses`, `request_log`, `fetch_in_progress`, `hot_games` |
+| `raw` | pipeline code | `thing_ids`, `raw_responses`, `fetched_responses`, `processed_responses`, `request_log`, `fetch_in_progress`, `hot_games`, `game_syncs` |
 | `core` | pipeline code | `games` plus dimension (`categories`, `mechanics`, `families`, …), creator (`designers`, `artists`, `publishers`) and association (`game_categories`, …) tables |
 | `analytics` | Dataform | `games_active`, `games_features`, `best_player_counts`, `game_dropdown_options`, `game_similarity_search`, `filter_*` |
 | `predictions` | Dataform (from `bgg-predictive-models`) | `bgg_predictions`, `bgg_complexity_predictions`, `bgg_game_embeddings`, `bgg_description_embeddings`, `bgg_game_coordinates`, `user_collection_predictions`, `game_first_prediction` |
