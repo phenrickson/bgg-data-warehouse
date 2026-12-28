@@ -315,6 +315,23 @@ resource "google_bigquery_table" "raw_hot_games" {
   schema = file("${path.module}/schemas/raw_hot_games.json")
 }
 
+resource "google_bigquery_table" "raw_game_syncs" {
+  dataset_id          = google_bigquery_dataset.bgg_raw.dataset_id
+  table_id            = "game_syncs"
+  project             = var.project_id
+  description         = "Each game record the Firestore sync wrote or deleted, one row per game per sync. Rows are only added: the latest row per game is what Firestore holds."
+  deletion_protection = var.environment == "prod"
+
+  time_partitioning {
+    type  = "DAY"
+    field = "synced_at"
+  }
+
+  clustering = ["game_id"]
+
+  schema = file("${path.module}/schemas/raw_game_syncs.json")
+}
+
 resource "google_bigquery_table" "raw_request_log" {
   dataset_id          = google_bigquery_dataset.bgg_raw.dataset_id
   table_id            = "request_log"

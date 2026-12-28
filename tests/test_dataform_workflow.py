@@ -83,3 +83,40 @@ def test_the_full_refresh_recipe_compiles_the_live_release():
     assert '"gitCommitish": "main"' not in recipe
     assert "gh variable get DATAFORM_RELEASE" in recipe
     assert "gh release view --json tagName" in recipe
+
+
+# --- after publish: the Firestore sync, then the viewer ------------------------------
+
+JOBS = WF["jobs"]
+
+
+def test_the_dataform_job_shares_its_state_and_piece():
+    outputs = JOBS["dataform"]["outputs"]
+    assert outputs["invocation_state"] == "${{ steps.execute.outputs.invocation_state }}"
+    assert outputs["piece"] == "${{ steps.piece.outputs.tag }}"
+
+
+def test_games_are_synced_after_publish_only():
+    job = JOBS["sync-games"]
+    assert job["needs"] == "dataform"
+    assert job["uses"] == "./.github/workflows/sync_games.yml"
+    assert job["secrets"] == "inherit"
+    assert "needs.dataform.outputs.invocation_state == 'SUCCEEDED'" in job["if"]
+    assert "needs.dataform.outputs.piece == 'publish'" in job["if"]
+    assert "github.ref == 'refs/heads/main'" in job["if"]
+
+
+def test_the_viewer_hears_after_the_sync_even_if_it_failed():
+    job = JOBS["notify-viewer"]
+    assert set(job["needs"]) == {"dataform", "sync-games"}
+    assert "!cancelled()" in job["if"]
+    assert "github.event.action == 'ml_complete'" in job["if"]
+    assert "needs.dataform.outputs.invocation_state == 'SUCCEEDED'" in job["if"]
+    assert "success()" not in job["if"] and "needs.sync-games" not in job["if"]
+    assert [s["name"] for s in job["steps"]] == ["Notify viewer (catalog artifact)"]
+    assert job["steps"][0]["continue-on-error"] is True
+
+
+def test_the_viewer_step_left_the_dataform_job():
+    names = [s.get("name") for s in JOBS["dataform"]["steps"]]
+    assert "Notify viewer (catalog artifact)" not in names

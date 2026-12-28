@@ -12,6 +12,7 @@ Dataform is the first surface behind the gate. The others still deploy from `mai
 | Surface | Reaches production on | Gated by a release? |
 |---|---|---|
 | Dataform models | a release that changes them; the daily chain runs the latest release | **yes** |
+| Firestore sync (`sync_games`) | a release; `dataform.yml` runs the latest release's job after each publish | **yes** |
 | Warehouse API | push to `main` (`deploy-warehouse-api.yml` path filter) | no |
 | Pipeline jobs | push to `main` (`deploy.yml`) | no |
 | Workflows, Terraform | merge (`terraform.yml` applies on push) | no |

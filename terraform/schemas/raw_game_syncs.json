@@ -1,0 +1,6 @@
+[
+  {"name": "synced_at", "type": "TIMESTAMP", "mode": "REQUIRED", "description": "When the record was written to Firestore or deleted from it"},
+  {"name": "game_id", "type": "INTEGER", "mode": "REQUIRED", "description": "BGG game ID"},
+  {"name": "fingerprint", "type": "INTEGER", "mode": "NULLABLE", "description": "Fingerprint of the contents synced; null means the record was deleted"},
+  {"name": "similar_lists", "type": "INTEGER", "mode": "NULLABLE", "description": "Rows the game had in game_neighbors when synced, 0 to 3"}
+]

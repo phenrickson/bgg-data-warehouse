@@ -40,6 +40,8 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'repository_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     outputs:
       compilation_name: ${{ steps.compile.outputs.compilation_name }}
+      invocation_state: ${{ steps.execute.outputs.invocation_state }}
+      piece: ${{ steps.piece.outputs.tag }}
 
     steps:
       - name: Choose release
@@ -209,14 +211,40 @@ jobs:
             https://api.github.com/repos/phenrickson/bgg-predictive-models/dispatches \
             -d "{\"event_type\": \"$EVENT_TYPE\", \"client_payload\": {\"run_id\": \"${{ github.run_id }}\"}}"
 
+  # Copies changed games to Firestore for the read API. Only after a publish run on
+  # main: publish is when game_profile and game_neighbors are rebuilt. A `full` run
+  # doesn't sync, because it sets off the ML run, which ends in a publish run that does.
+  # A failed sync turns this run red although the tables were built; the red run links
+  # to the failed job.
+  sync-games:
+    name: Sync Games to Firestore
+    needs: dataform
+    if: ${{ needs.dataform.outputs.invocation_state == 'SUCCEEDED' && needs.dataform.outputs.piece == 'publish' && github.ref == 'refs/heads/main' }}
+    uses: ./.github/workflows/sync_games.yml
+    secrets: inherit
 
+  # After the sync, so the viewer rebuilds once the game records are fresh too, but
+  # whatever the sync's result (`!cancelled()`, not `success()`): a failed sync must not
+  # hold up the catalog, which doesn't read Firestore.
+  notify-viewer:
+    name: Notify viewer
+    runs-on: ubuntu-latest
+    needs: [dataform, sync-games]
+    if: |
+      !cancelled() &&
+      needs.dataform.outputs.invocation_state == 'SUCCEEDED' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'repository_dispatch' &&
+      github.event.action == 'ml_complete'
+
+    steps:
       # The viewer's in-browser catalog is rebuilt from BigQuery and published to GCS by
       # bgg-viewer's catalog-artifact.yml. It needs to know when the data actually changed —
       # which is here, at the END of the chain: the artifact joins analytics.games_features,
       # analytics.best_player_counts AND predictions.bgg_predictions, so it must be built
       # after predictions land, not after Dataform's first pass.
       #
-      # Deliberately a separate step from `Notify ML Pipeline` above rather than another
+      # Deliberately apart from the `Notify ML Pipeline` step rather than another
       # branch inside its `case`. That step sequences the ML chain; this is an unrelated
       # consumer that merely shares a trigger point, and folding them together would mean a
       # later change to one could silently break the other.
@@ -227,11 +255,6 @@ jobs:
       # the response body in the log) via --fail-with-body, so a rejected dispatch is visible
       # in the run rather than hidden behind curl's default exit-0-on-403.
       - name: Notify viewer (catalog artifact)
-        if: |
-          steps.execute.outputs.invocation_state == 'SUCCEEDED' &&
-          github.ref == 'refs/heads/main' &&
-          github.event_name == 'repository_dispatch' &&
-          github.event.action == 'ml_complete'
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.CROSS_REPO_PAT }}
