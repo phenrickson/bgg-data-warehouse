@@ -449,6 +449,23 @@ def get_game(
     if row is None:
         return None
 
+    document = shape_document(row)
+    return {
+        "game_id": game_id,
+        "features": document["features"],
+        "predictions": document["predictions"],
+        "embedding": document["embedding"],
+        "similar": similar_profiles[profile],
+        "similar_profiles": similar_profiles,
+        "provenance": document["provenance"],
+    }
+
+
+def shape_document(row: dict[str, Any]) -> dict[str, Any]:
+    """The game document from one ``game_profile`` row, without the similar lists.
+
+    Shared by ``get_game`` and the Firestore sync, so the two cannot drift.
+    """
     features = dict(row)
     # Nested blocks live alongside the feature columns in the table; lift them out so
     # the response shape matches what the API has always returned.
@@ -458,11 +475,9 @@ def get_game(
     features["player_counts"] = [dict(pc) for pc in (features.pop("player_counts", None) or [])]
 
     return {
-        "game_id": game_id,
+        "game_id": features["game_id"],
         "features": features,
         "predictions": dict(predictions) if predictions is not None else None,
         "embedding": dict(embedding) if embedding is not None else None,
-        "similar": similar_profiles[profile],
-        "similar_profiles": similar_profiles,
         "provenance": dict(provenance) if provenance is not None else None,
     }
