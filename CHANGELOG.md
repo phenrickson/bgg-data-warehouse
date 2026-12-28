@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0](https://github.com/phenrickson/bgg-data-warehouse/compare/v0.10.1...v0.11.0) (2026-12-28)
+
+
+### Features
+
+* **firestore:** sync game records to Firestore after each publish ([#199](https://github.com/phenrickson/bgg-data-warehouse/issues/199)) ([cf83994](https://github.com/phenrickson/bgg-data-warehouse/commit/cf83994d4c7f88dbec91e0a3583eb38d976557f9))
+
+
+### Performance
+
+* **dataform:** partition game_neighbors by game ([#198](https://github.com/phenrickson/bgg-data-warehouse/issues/198)) ([759bb4b](https://github.com/phenrickson/bgg-data-warehouse/commit/759bb4b24af5c3eb2251ee34bafaa36778923d4a))
+
 ## [0.10.1](https://github.com/phenrickson/bgg-data-warehouse/compare/v0.10.0...v0.10.1) (2026-12-18)
 
 
