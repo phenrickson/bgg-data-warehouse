@@ -34,7 +34,7 @@ stood on a past date, for training snapshots. `*_asof_20260630` is one such buil
 ## Global Constraints
 
 - Work on `feat/dataform-core`. **It is not merged by this plan**: anything in `definitions/` on `main` ships with the next release. Task 1 is the only PR to `main`. Phil merges it.
-- No change to `raw`, the downloader, Terraform, `core.users`, or the columns of any `core` table.
+- No change to `raw`, the downloader, Terraform, `core.users`, or the columns of any `core` table. (Later exception: `game_publishers.position`.)
 - Workflow runs and BigQuery reads or writes need Phil's OK. Ask once per task, naming the runs. Use the `bq` CLI (`PYTHONUTF8=1`), not Python's default login, which cannot read `raw`.
 - Every model carries `tags: ["core"]`. Config and `ref()` style follow the existing `.sqlx` files.
 - `core` layouts: `games` and `rankings` partition by `DATE(load_timestamp)` and cluster by `game_id`; `game_*`, `alternate_names`, `player_counts`, `language_dependence` and `suggested_ages` cluster by `game_id`; name tables have neither.

@@ -3,7 +3,7 @@ config {
   tags: ["core"],
   schema: "staging",
   name: "latest_responses",
-  description: "One row per game: the links, alternate names and polls in its newest response that contains the game. A blank response leaves the game's last good row in place. The core tables that only hold current data are rebuilt from this.",
+  description: "One row per game: the links, alternate names and polls in its newest response that contains the game. A blank response leaves the game's last good row in place. The core tables that only hold current data are rebuilt from this. Links are in BGG's order.",
   uniqueKey: ["game_id"],
   bigquery: {
     clusterBy: ["game_id"]
@@ -35,8 +35,9 @@ SELECT
       JSON_VALUE(l, '$."@type"') AS type,
       IFNULL(SAFE_CAST(JSON_VALUE(l, '$."@id"') AS INT64), 0) AS id,
       IFNULL(JSON_VALUE(l, '$."@inbound"'), 'false') = 'true' AS inbound
-    FROM UNNEST(as_array(JSON_QUERY(item, '$.link'))) AS l
+    FROM UNNEST(as_array(JSON_QUERY(item, '$.link'))) AS l WITH OFFSET spot
     WHERE JSON_TYPE(l) = 'object'
+    ORDER BY spot
   ) AS links,
   ARRAY(
     SELECT AS STRUCT
