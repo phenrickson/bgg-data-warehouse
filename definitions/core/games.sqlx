@@ -1,0 +1,61 @@
+config {
+  type: "incremental",
+  tags: ["core"],
+  schema: "core",
+  name: "games",
+  description: "One row per game per download: names, sizes, times, ratings and counts as BGG gave them at load_timestamp. Only ever gains rows.",
+  // A full refresh may rebuild the dev and as-of copies, never production's history
+  protected: !dataform.projectConfig.schemaSuffix,
+  bigquery: {
+    partitionBy: "DATE(load_timestamp)",
+    clusterBy: ["game_id"]
+  }
+}
+
+pre_operations {
+  DECLARE since TIMESTAMP DEFAULT ${bgg.since(incremental(), self(), "load_timestamp")};
+  ${bgg.functions}
+}
+
+WITH items AS (${bgg.items(ref("responses"), bgg.notLoaded(incremental(), self()))}
+)
+
+SELECT
+  game_id,
+  'boardgame' AS type,
+  IFNULL((
+    SELECT JSON_VALUE(n, '$."@value"')
+    FROM UNNEST(as_array(JSON_QUERY(item, '$.name'))) AS n WITH OFFSET position
+    WHERE JSON_TYPE(n) = 'object' AND JSON_VALUE(n, '$."@type"') = 'primary'
+    ORDER BY position DESC LIMIT 1
+  ), 'Unknown') AS primary_name,
+  -- BGG uses year 0 for unknown
+  CAST(NULLIF(SAFE_CAST(TRIM(
+    IF(JSON_TYPE(JSON_QUERY(item, '$.yearpublished')) = 'string',
+      JSON_VALUE(item, '$.yearpublished'),
+      JSON_VALUE(item, '$.yearpublished."@value"'))
+  ) AS INT64), 0) AS FLOAT64) AS year_published,
+  safe_int(JSON_VALUE(item, '$.minplayers."@value"')) AS min_players,
+  safe_int(JSON_VALUE(item, '$.maxplayers."@value"')) AS max_players,
+  safe_int(JSON_VALUE(item, '$.playingtime."@value"')) AS playing_time,
+  safe_int(JSON_VALUE(item, '$.minplaytime."@value"')) AS min_playtime,
+  safe_int(JSON_VALUE(item, '$.maxplaytime."@value"')) AS max_playtime,
+  safe_int(JSON_VALUE(item, '$.minage."@value"')) AS min_age,
+  -- A missing key is '', as the processor had it; a null one stays null
+  IF(JSON_QUERY(item, '$.description') IS NULL, '', JSON_VALUE(item, '$.description')) AS description,
+  IF(JSON_QUERY(item, '$.thumbnail') IS NULL, '', JSON_VALUE(item, '$.thumbnail')) AS thumbnail,
+  IF(JSON_QUERY(item, '$.image') IS NULL, '', JSON_VALUE(item, '$.image')) AS image,
+  safe_int(JSON_VALUE(item, '$.statistics.ratings.usersrated."@value"')) AS users_rated,
+  safe_float(JSON_VALUE(item, '$.statistics.ratings.average."@value"')) AS average_rating,
+  safe_float(JSON_VALUE(item, '$.statistics.ratings.bayesaverage."@value"')) AS bayes_average,
+  safe_float(JSON_VALUE(item, '$.statistics.ratings.stddev."@value"')) AS standard_deviation,
+  safe_float(JSON_VALUE(item, '$.statistics.ratings.median."@value"')) AS median_rating,
+  safe_int(JSON_VALUE(item, '$.statistics.ratings.owned."@value"')) AS owned_count,
+  safe_int(JSON_VALUE(item, '$.statistics.ratings.trading."@value"')) AS trading_count,
+  safe_int(JSON_VALUE(item, '$.statistics.ratings.wanting."@value"')) AS wanting_count,
+  safe_int(JSON_VALUE(item, '$.statistics.ratings.wishing."@value"')) AS wishing_count,
+  safe_int(JSON_VALUE(item, '$.statistics.ratings.numcomments."@value"')) AS num_comments,
+  safe_int(JSON_VALUE(item, '$.statistics.ratings.numweights."@value"')) AS num_weights,
+  safe_float(JSON_VALUE(item, '$.statistics.ratings.averageweight."@value"')) AS average_weight,
+  fetch_timestamp AS load_timestamp
+FROM items

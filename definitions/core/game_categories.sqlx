@@ -1,0 +1,12 @@
+config {
+  type: "table",
+  tags: ["core"],
+  schema: "core",
+  name: "game_categories",
+  description: "Each game's categories, from its newest download.",
+  bigquery: {
+    clusterBy: ["game_id"]
+  }
+}
+
+${bgg.linkTable(ref("latest_responses"), "boardgamecategory", "category_id")}

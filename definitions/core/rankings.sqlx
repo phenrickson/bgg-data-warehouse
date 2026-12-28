@@ -1,0 +1,33 @@
+config {
+  type: "incremental",
+  tags: ["core"],
+  schema: "core",
+  name: "rankings",
+  description: "Each game's ranks at each download. Ranks BGG gives as Not Ranked are left out. Only ever gains rows.",
+  // A full refresh may rebuild the dev and as-of copies, never production's history
+  protected: !dataform.projectConfig.schemaSuffix,
+  bigquery: {
+    partitionBy: "DATE(load_timestamp)",
+    clusterBy: ["game_id"]
+  }
+}
+
+pre_operations {
+  DECLARE since TIMESTAMP DEFAULT ${bgg.since(incremental(), self(), "load_timestamp")};
+  ${bgg.functions}
+}
+
+WITH items AS (${bgg.items(ref("responses"), bgg.notLoaded(incremental(), self()))}
+)
+
+SELECT
+  game_id,
+  IFNULL(JSON_VALUE(r, '$."@type"'), '') AS ranking_type,
+  IFNULL(JSON_VALUE(r, '$."@name"'), '') AS ranking_name,
+  IFNULL(JSON_VALUE(r, '$."@friendlyname"'), '') AS friendly_name,
+  safe_int(JSON_VALUE(r, '$."@value"')) AS value,
+  safe_float(JSON_VALUE(r, '$."@bayesaverage"')) AS bayes_average,
+  fetch_timestamp AS load_timestamp
+FROM items, UNNEST(as_array(JSON_QUERY(item, '$.statistics.ratings.ranks.rank'))) AS r
+WHERE JSON_TYPE(r) = 'object'
+  AND IFNULL(JSON_VALUE(r, '$."@value"'), '') != 'Not Ranked'

@@ -1,0 +1,12 @@
+config {
+  type: "table",
+  tags: ["core"],
+  schema: "core",
+  name: "game_publishers",
+  description: "Each game's publishers, from its newest download. position is the place in BGG's list, which usually puts the original publisher first and the rest in alphabetical order.",
+  bigquery: {
+    clusterBy: ["game_id"]
+  }
+}
+
+${bgg.orderedLinkTable(ref("latest_responses"), "boardgamepublisher", "publisher_id")}

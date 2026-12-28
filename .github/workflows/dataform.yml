@@ -23,6 +23,10 @@ on:
         type: choice
         options: [full, core, publish]
         default: full
+      reload_from:
+        description: 'Repair: add downloads since this day (YYYY-MM-DD) that core is missing; empty for a normal run'
+        required: false
+        default: ''
 
 concurrency:
   group: dataform
@@ -71,11 +75,14 @@ jobs:
         id: compile
         env:
           TAG: ${{ steps.release.outputs.tag }}
+          RELOAD_FROM: ${{ github.event.inputs.reload_from }}
         run: |
           ACCESS_TOKEN=$(gcloud auth print-access-token)
           API_BASE="https://dataform.googleapis.com/v1beta1/projects/${GCP_PROJECT_ID}/locations/${GCP_REGION}/repositories/${DATAFORM_REPO}"
 
-          BODY=$(jq -n --arg t "${TAG}" '{gitCommitish: $t}')
+          # The models check the date themselves; a bad one is a compilation error.
+          BODY=$(jq -n --arg t "${TAG}" --arg d "${RELOAD_FROM}" \
+            '{gitCommitish: $t} + (if $d == "" then {} else {codeCompilationConfig: {vars: {reload_from: $d}}} end)')
           COMPILATION=$(curl -s -X POST "${API_BASE}/compilationResults" \
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
             -H "Content-Type: application/json" \
@@ -114,13 +121,11 @@ jobs:
           ACCESS_TOKEN=$(gcloud auth print-access-token)
           API_BASE="https://dataform.googleapis.com/v1beta1/projects/${GCP_PROJECT_ID}/locations/${GCP_REGION}/repositories/${DATAFORM_REPO}"
 
+          # A full run names both pieces: everything but the `checks`, which run last.
           TAG="${{ steps.piece.outputs.tag }}"
-          if [ -n "${TAG}" ]; then
-            BODY=$(jq -n --arg c "${{ steps.compile.outputs.compilation_name }}" --arg t "${TAG}" \
-              '{compilationResult: $c, invocationConfig: {"includedTags": [$t], transitiveDependenciesIncluded: false, transitiveDependentsIncluded: false}}')
-          else
-            BODY=$(jq -n --arg c "${{ steps.compile.outputs.compilation_name }}" '{compilationResult: $c}')
-          fi
+          if [ -n "${TAG}" ]; then TAGS="[\"${TAG}\"]"; else TAGS='["core", "publish"]'; fi
+          BODY=$(jq -n --arg c "${{ steps.compile.outputs.compilation_name }}" --argjson t "${TAGS}" \
+            '{compilationResult: $c, invocationConfig: {"includedTags": $t, transitiveDependenciesIncluded: false, transitiveDependentsIncluded: false}}')
           EXECUTION=$(curl -s -X POST "${API_BASE}/workflowInvocations" \
             -H "Authorization: Bearer ${ACCESS_TOKEN}" \
             -H "Content-Type: application/json" \
@@ -242,6 +247,45 @@ jobs:
             -H "Accept: application/vnd.github.v3+json" \
             https://api.github.com/repos/phenrickson/bgg-viewer/dispatches \
             -d "{\"event_type\": \"catalog_refresh\", \"client_payload\": {\"run_id\": \"${{ github.run_id }}\"}}"
+
+      # Last on purpose. A bad download should turn this run red, so GitHub sends its usual
+      # email, without holding up scoring or the viewer, which have been told to start by now.
+      # A day when most downloads are bad fails earlier: most_downloads_unusable is in `core`.
+      - name: Run the checks
+        if: steps.execute.outputs.invocation_state == 'SUCCEEDED' && steps.piece.outputs.tag != 'publish'
+        env:
+          COMPILATION: ${{ steps.compile.outputs.compilation_name }}
+        run: |
+          ACCESS_TOKEN=$(gcloud auth print-access-token)
+          API_BASE="https://dataform.googleapis.com/v1beta1/projects/${GCP_PROJECT_ID}/locations/${GCP_REGION}/repositories/${DATAFORM_REPO}"
+
+          # This file runs from main, the models from a release, which may not have any checks
+          ACTIONS=$(curl -s --fail-with-body "https://dataform.googleapis.com/v1beta1/${COMPILATION}:query?pageSize=1000" -H "Authorization: Bearer ${ACCESS_TOKEN}")
+          CHECKS=$(echo "${ACTIONS}" | jq '[.compilationResultActions[] | select((.assertion.tags // []) | index("checks"))] | length')
+          if [ "${CHECKS}" == "0" ]; then echo "This release has no checks"; exit 0; fi
+
+          EXECUTION=$(curl -s -X POST "${API_BASE}/workflowInvocations" -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "Content-Type: application/json" \
+            -d "$(jq -n --arg c "${COMPILATION}" '{compilationResult: $c, invocationConfig: {includedTags: ["checks"]}}')")
+          INVOCATION_NAME=$(echo "${EXECUTION}" | jq -r '.name')
+          if [ -z "${INVOCATION_NAME}" ] || [ "${INVOCATION_NAME}" == "null" ]; then
+            echo "::error::The checks did not start: ${EXECUTION}"
+            exit 1
+          fi
+          for i in $(seq 1 60); do
+            sleep 10
+            ACCESS_TOKEN=$(gcloud auth print-access-token)
+            STATUS=$(curl -s "https://dataform.googleapis.com/v1beta1/${INVOCATION_NAME}" -H "Authorization: Bearer ${ACCESS_TOKEN}" | jq -r '.state')
+            echo "Poll $i: state=${STATUS}"
+            case "${STATUS}" in
+              SUCCEEDED) echo "All ${CHECKS} checks passed"; exit 0 ;;
+              RUNNING|CANCELING) ;;
+              *) break ;;
+            esac
+          done
+          FAILED=$(curl -s "https://dataform.googleapis.com/v1beta1/${INVOCATION_NAME}:query?pageSize=1000" -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+            | jq -r '[.workflowInvocationActions[] | select(.state != "SUCCEEDED") | .target | "\(.schema).\(.name)"] | join(", ")')
+          echo "::error::Some downloads didn't reach core. The tables are built and the rest of the pipeline has started. Look at: ${FAILED}"
+          exit 1
 
   generate-lineage:
     name: Generate Lineage Diagram

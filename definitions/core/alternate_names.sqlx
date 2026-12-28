@@ -1,0 +1,16 @@
+config {
+  type: "table",
+  tags: ["core"],
+  schema: "core",
+  name: "alternate_names",
+  description: "Each game's other names, from each game's newest download.",
+  bigquery: {
+    clusterBy: ["game_id"]
+  }
+}
+
+SELECT
+  r.game_id,
+  entry.name,
+  entry.sort_index
+FROM ${ref("latest_responses")} r, UNNEST(r.alternate_names) AS entry

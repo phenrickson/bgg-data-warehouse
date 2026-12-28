@@ -1,0 +1,12 @@
+config {
+  type: "table",
+  tags: ["core"],
+  schema: "core",
+  name: "game_implementations",
+  description: "The games each game reimplements, kept in one direction, from its newest download.",
+  bigquery: {
+    clusterBy: ["game_id"]
+  }
+}
+
+${bgg.linkTable(ref("latest_responses"), "boardgameimplementation", "implementation_id")}

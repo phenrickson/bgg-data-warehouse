@@ -70,11 +70,29 @@ def test_compiles_the_release_and_never_main():
     step = _step("compile")
     assert step["env"]["TAG"] == "${{ steps.release.outputs.tag }}"
     assert "gitCommitish: $t" in step["run"]
+    assert step["env"]["RELOAD_FROM"] == "${{ github.event.inputs.reload_from }}"
     assert '"gitCommitish": "main"' not in TEXT
 
 
 def test_compile_errors_stop_the_run():
     assert ".compilationErrors" in _step("compile")["run"]
+
+
+def test_the_checks_run_after_the_rest_of_the_pipeline_has_started():
+    names = [s.get("name") for s in STEPS]
+    assert names[-1] == "Run the checks"
+    assert {"Notify ML Pipeline", "Notify viewer (catalog artifact)"} < set(names)
+    assert 'includedTags: ["checks"]' in STEPS[-1]["run"]
+
+
+def test_a_full_run_leaves_the_checks_for_last():
+    run = _step("execute")["run"]
+    assert """TAGS='["core", "publish"]'""" in run
+    assert "'{compilationResult: $c}'" not in run
+
+
+def test_a_release_without_checks_still_passes():
+    assert 'if [ "${CHECKS}" == "0" ]; then' in STEPS[-1]["run"]
 
 
 def test_the_full_refresh_recipe_compiles_the_live_release():

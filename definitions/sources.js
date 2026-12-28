@@ -1,28 +1,7 @@
-const coreTables = [
-  "games",
-  "player_counts",
-  "categories",
-  "mechanics",
-  "publishers",
-  "designers",
-  "artists",
-  "families",
-  "game_categories",
-  "game_mechanics",
-  "game_publishers",
-  "game_designers",
-  "game_artists",
-  "game_families",
-  // reimplementation / expansion edges — feed game_product_line's propagation
-  "game_implementations",
-  "game_expansions"
-];
-
-coreTables.forEach(table => {
-  declare({
-    schema: "core",
-    name: table
-  });
+// Every response from the BGG API, saved as the text of a Python dict
+declare({
+  schema: "raw",
+  name: "raw_responses"
 });
 
 // Local raw source: BGG fetch metadata (used for per-game provenance in game_profile)
