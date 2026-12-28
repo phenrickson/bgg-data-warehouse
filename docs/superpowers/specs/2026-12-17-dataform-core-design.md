@@ -130,6 +130,10 @@ response saved late by an overlapping job.
   The existing name lists stay.
 - **Lists in `games_features` are sorted by ID.** Their order is arbitrary today, and the
   fingerprint that triggers rescoring depends on it.
+- **Publishers are in BGG's order instead.** BGG usually lists a game's original publisher
+  first, then the rest alphabetically. `core.game_publishers` has a new `position` column, and
+  `publishers` and `publisher_ids` in `games_features` are sorted by it. If BGG only reorders a
+  game's publishers, that game is rescored.
 
 **One full rescore.** Sorting the lists in a full rebuild changes every game's fingerprint
 at once, so every game the models score is rescored. This happens once, when the new

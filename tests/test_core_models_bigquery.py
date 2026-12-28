@@ -48,6 +48,9 @@ def response(*items: dict) -> str:
 
 
 DICE, CARDS = link("mechanic", 1, "Dice"), link("mechanic", 2, "Cards")
+# As BGG lists them: the original first, then the rest by name. IDs are in another order.
+KOSMOS, NINES, ALBI = (link("publisher", i, n) for i, n in [(37, "KOSMOS"), (267, "999 Games"), (4, "Albi")])
+PUBLISHERS = [KOSMOS, NINES, ALBI, NINES]
 UNREADABLE = "{'items': OrderedDict()}"
 
 
@@ -56,8 +59,8 @@ def several_days() -> Replay:
 
     # Day one, built from scratch
     r.download("a-old", 1, ago(6), response(item(1, "Old name", [link("mechanic", 1, "Dice (old)"), CARDS], "9")))
-    r.download("a-new", 1, ago(5), response(item(1, "Game one", [DICE, link("category", 10, "Travel")], "8")))
-    r.download("a-new-twin", 1, ago(5), response(item(1, "Game one", [DICE, link("category", 10, "Travel")], "8")))
+    r.download("a-new", 1, ago(5), response(item(1, "Game one", [DICE, *PUBLISHERS, link("category", 10, "Travel")], "8")))
+    r.download("a-new-twin", 1, ago(5), response(item(1, "Game one", [DICE, *PUBLISHERS, link("category", 10, "Travel")], "8")))
     r.download("b", 2, ago(5), response(item(2, "Game two", [CARDS], year="-300")))
     r.download("c", 3, ago(5), UNREADABLE)
     r.download("d", 4, ago(5), response(item(99, "Not game four", [DICE])))
@@ -130,6 +133,16 @@ def test_game_columns_come_from_the_right_fields(seen):
 def test_links_come_from_the_newest_response(seen):
     assert rows(seen, "first", "game_mechanics", "game_id", "mechanic_id") == [(1, 1), (2, 2)]
     assert rows(seen, "first", "game_categories", "game_id", "category_id") == [(1, 10)]
+
+
+def test_publishers_keep_bggs_order(seen):
+    for run in ("first", "second", "reloaded"):
+        assert rows(seen, run, "game_publishers", "game_id", "position", "publisher_id") == [
+            (1, 1, 37), (1, 2, 267), (1, 3, 4),
+        ]
+        one = features(seen, run, 1)
+        assert one["publishers"] == ["KOSMOS", "999 Games", "Albi"]
+        assert one["publisher_ids"] == [37, 267, 4]
 
 
 def test_names_are_the_newest(seen):

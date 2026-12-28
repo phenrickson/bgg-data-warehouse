@@ -36,7 +36,9 @@ FEATURES = [
 
 
 def columns(table: str) -> str:
-    return ", ".join(c["name"] for c in json.loads((SCHEMAS / f"{table}.json").read_text()))
+    names = [c["name"] for c in json.loads((SCHEMAS / f"{table}.json").read_text())]
+    # Only Dataform fills in position
+    return ", ".join(n for n in names if (table, n) != ("game_publishers", "position"))
 
 
 def difference(left: str, right: str, ctes: str = "") -> str:

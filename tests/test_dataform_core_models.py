@@ -97,4 +97,19 @@ def test_implementations_keep_one_direction():
 def test_links_are_distinct():
     links = {n: m["query"] for n, m in _core().items() if "UNNEST(r.links)" in m["query"]}
     assert len(links) == 8
+    publishers = links.pop("game_publishers")
+    assert "GROUP BY r.game_id, link.id" in publishers
     assert all("SELECT DISTINCT" in q for q in links.values())
+
+
+def test_publishers_keep_their_place_in_bggs_list():
+    query = _core()["game_publishers"]["query"]
+    assert "UNNEST(r.links) AS link WITH OFFSET spot" in query
+    assert "ROW_NUMBER() OVER (PARTITION BY r.game_id ORDER BY MIN(spot)) AS position" in query
+
+
+def test_latest_responses_stores_links_in_bggs_order():
+    model = models(compile_project())["staging.latest_responses"]
+    for query in (model["query"], model["incrementalQuery"]):
+        links = query[:query.index("AS links")]
+        assert re.search(r"'\$\.link'\)\)\) AS l WITH OFFSET spot\s+WHERE .*\s+ORDER BY spot\s+\)\s*$", links)

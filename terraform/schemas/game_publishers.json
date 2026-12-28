@@ -1,4 +1,5 @@
 [
   {"name": "game_id", "type": "INTEGER", "mode": "REQUIRED"},
-  {"name": "publisher_id", "type": "INTEGER", "mode": "REQUIRED"}
+  {"name": "publisher_id", "type": "INTEGER", "mode": "REQUIRED"},
+  {"name": "position", "type": "INTEGER", "mode": "NULLABLE"}
 ]

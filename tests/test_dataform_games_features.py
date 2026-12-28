@@ -17,10 +17,12 @@ def test_games_features_is_a_full_table():
     assert "analytics.games_features" not in FEATURES["query"].replace("`", "")
 
 
-def test_lists_are_ordered_by_id():
+def test_lists_are_ordered_by_id_and_publishers_by_bggs_order():
     lists = re.findall(r"ARRAY_AGG\(([^)]*)\)", FEATURES["query"])
     assert len(lists) == 12
-    assert [a for a in lists if not re.search(r"ORDER BY \w+\.\w+_id$", a)] == []
+    by_position = [a for a in lists if a.endswith("ORDER BY gp.position")]
+    assert [a.split()[0] for a in by_position] == ["pub.name", "gp.publisher_id"]
+    assert [a for a in lists if a not in by_position and not re.search(r"ORDER BY \w+\.\w+_id$", a)] == []
 
 
 def test_empty_lists_are_not_null():

@@ -2,7 +2,7 @@ config {
   type: "table",
   tags: ["core"],
   name: "games_features",
-  description: "One row per game with its current facts and links, rebuilt whole on every run so a rename reaches every game at once. Lists are in ID order: game_features_hash depends on their order, and a change in it rescores the game."
+  description: "One row per game with its current facts and links, rebuilt whole on every run so a rename reaches every game at once. Lists are in ID order, except publishers, which are in BGG's order: game_features_hash depends on their order, and a change in it rescores the game."
 }
 
 WITH categories_agg AS (
@@ -28,8 +28,8 @@ mechanics_agg AS (
 publishers_agg AS (
   SELECT
     gp.game_id,
-    ARRAY_AGG(pub.name IGNORE NULLS ORDER BY gp.publisher_id) AS publishers,
-    ARRAY_AGG(gp.publisher_id ORDER BY gp.publisher_id) AS publisher_ids
+    ARRAY_AGG(pub.name IGNORE NULLS ORDER BY gp.position) AS publishers,
+    ARRAY_AGG(gp.publisher_id ORDER BY gp.position) AS publisher_ids
   FROM ${ref("game_publishers")} gp
   LEFT JOIN ${ref("publishers")} pub ON gp.publisher_id = pub.publisher_id
   GROUP BY gp.game_id

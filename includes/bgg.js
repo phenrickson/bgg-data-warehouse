@@ -67,10 +67,19 @@ FROM ${source} r, UNNEST(r.links) AS link
 WHERE link.type = '${linkType}'${oneDirection}`;
 }
 
+// linkTable plus each link's place in BGG's list, from 1. A repeated link keeps its first.
+function orderedLinkTable(source, linkType, idColumn) {
+  return `SELECT r.game_id, link.id AS ${idColumn},
+  ROW_NUMBER() OVER (PARTITION BY r.game_id ORDER BY MIN(spot)) AS position
+FROM ${source} r, UNNEST(r.links) AS link WITH OFFSET spot
+WHERE link.type = '${linkType}'
+GROUP BY r.game_id, link.id`;
+}
+
 function nameTable(source, linkType, idColumn) {
   return `SELECT id AS ${idColumn}, name
 FROM ${source}
 WHERE link_type = '${linkType}'`;
 }
 
-module.exports = { since, functions, items, notLoaded, linkTable, nameTable };
+module.exports = { since, functions, items, notLoaded, linkTable, orderedLinkTable, nameTable };
