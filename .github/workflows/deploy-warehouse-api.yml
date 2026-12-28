@@ -37,7 +37,12 @@ jobs:
       - name: Set up Cloud SDK
         uses: google-github-actions/setup-gcloud@v2
 
+      # GAME_SOURCE (bigquery or firestore) is a repository variable: to switch, set it
+      # and re-run this workflow. Unset means bigquery.
       - name: Build and deploy (Cloud Build)
+        env:
+          GAME_SOURCE: ${{ vars.GAME_SOURCE || 'bigquery' }}
         run: |
           gcloud builds submit --config config/cloudbuild.warehouse-api.yaml \
-            --project=${GCP_PROJECT_ID}
+            --project=${GCP_PROJECT_ID} \
+            --substitutions=_GAME_SOURCE="${GAME_SOURCE}"

@@ -167,3 +167,45 @@ def test_similar_posted_empty_pool_is_400(monkeypatch):
 
     monkeypatch.setattr(games_router.reader, "get_similar_pooled", fake)
     assert client.post("/games/13/similar", json={}).status_code == 400
+
+
+# --- /games/{id} with Firestore on ------------------------------------------------
+
+
+class _EmptyFS:
+    def collection(self, name):
+        return self
+
+    def document(self, doc_id):
+        return self
+
+    def get(self, **kwargs):
+        class Snap:
+            exists = False
+
+        return Snap()
+
+
+def test_unknown_game_is_404_with_firestore_on(monkeypatch):
+    from src.warehouse import game_documents
+
+    monkeypatch.setenv("GAME_SOURCE", "firestore")
+    monkeypatch.setattr(game_documents, "get_firestore_client", lambda: _EmptyFS())
+    monkeypatch.setattr(
+        games_router.reader, "get_game", lambda game_id, client=None, profile="similar": None
+    )
+    assert client.get("/games/999999").status_code == 404
+
+
+def test_unknown_profile_is_400_with_firestore_on(monkeypatch):
+    from src.warehouse import game_documents
+
+    read = []
+    monkeypatch.setenv("GAME_SOURCE", "firestore")
+    monkeypatch.setattr(game_documents, "get_firestore_client", lambda: read.append("fs"))
+    monkeypatch.setattr(
+        games_router.reader, "get_game",
+        lambda game_id, client=None, profile="similar": read.append("bq"),
+    )
+    assert client.get("/games/13?profile=bogus").status_code == 400
+    assert read == []

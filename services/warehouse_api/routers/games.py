@@ -9,6 +9,7 @@ body since a real game may simply not have that block yet.
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
+from src.warehouse import game_documents
 from src.warehouse.readers import games as reader
 
 router = APIRouter(prefix="/games", tags=["games"])
@@ -29,9 +30,12 @@ def get_game(game_id: int, profile: str = "similar"):
     without a refetch; a profile with no list for this game is an empty array. The
     top-level ``similar`` block mirrors one of them, chosen by ``profile`` (default
     ``similar``), and is kept for back-compat. An unknown ``profile`` is a 400.
+
+    Read from Firestore when ``GAME_SOURCE=firestore``, where similar games carry only
+    ``game_id`` and ``distance``; otherwise, and on any Firestore miss, from BigQuery.
     """
     try:
-        return _require(reader.get_game(game_id, profile=profile), game_id)
+        return _require(game_documents.load_game(game_id, profile=profile), game_id)
     except ValueError as exc:  # unknown profile — caller error, not a bug
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

@@ -33,5 +33,25 @@ docker run -p 8080:8080 warehouse-api
 ## Deploy
 
 Gated Cloud Run service (`--no-allow-unauthenticated`), deployed via
-`config/cloudbuild.yaml` + `.github/workflows/deploy-warehouse-api.yml`. Access is
+`config/cloudbuild.warehouse-api.yaml` + `.github/workflows/deploy-warehouse-api.yml`. Access is
 granted through the invoker group per the auth-pattern spec.
+
+## Where `/games/{id}` reads from
+
+The repository variable `GAME_SOURCE` decides, and the deploy sets it on the service.
+`bigquery` (the default, also when the variable is unset) reads `game_profile` and
+`game_neighbors`. `firestore` reads the game's record in Firestore, which
+`src/pipeline/sync_games.py` writes after each publish run: one read per page. From
+Firestore, similar games carry only `game_id` and `distance`.
+
+To switch, set the variable and re-run the deploy:
+
+```bash
+gh variable set GAME_SOURCE --body firestore   # or bigquery to switch back
+gh workflow run deploy-warehouse-api.yml
+```
+
+With Firestore on, a game without a record (added since the last sync) or a read that
+fails falls back to BigQuery and logs a warning. Search the service's logs for
+`game_document_fallback`; `reason=missing` or `reason=error` says which, and an error
+line includes the exception. A game in neither source is still a 404.
