@@ -143,14 +143,12 @@ DROP TABLE IF EXISTS ${self()}
 ---
 
 CREATE OR REPLACE TABLE ${self()}
--- Partitioned like game_profile, 1,000 game IDs per partition. Clustering alone pruned
--- nothing: the table is too small to span many blocks, so a one-game lookup read all of
--- it (~168MB). A partition holds ~1,000 games, so the lookup reads one, billed at the
--- 10MB minimum. IDs past 1,000,000 land in the overflow partition.
+-- Every read filters one game_id (one profile for /similar, all three for the game
+-- document). Partitioned like game_profile, 1,000 game IDs per partition, so a lookup
+-- reads one partition, billed at the 10MB minimum. Clustering alone barely pruned on a
+-- table this small: a lookup was billed up to ~168MB. Clustering game_id first still
+-- orders rows inside each partition. IDs past 1,000,000 land in the overflow partition.
 PARTITION BY RANGE_BUCKET(game_id, GENERATE_ARRAY(0, 1000000, 1000))
--- game_id leads: every read filters one game_id (one profile for /similar, all three
--- for the game document). profile-first pruning was useless for the all-profiles read
--- and doubled its scan; game_id-first serves both from ~one block.
 CLUSTER BY game_id, profile
 AS
 ${profileQuery(PROFILES[0])}
